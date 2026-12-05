@@ -13,7 +13,9 @@ services:
     image: redis:7-alpine
     ports: ["6379:6379"]
   api:
-    build: ./apps/api
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
     environment:
       DATABASE_URL: postgresql+asyncpg://adld:change-me@db:5432/adld
       REDIS_URL: redis://redis:6379/0

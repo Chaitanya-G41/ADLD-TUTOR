@@ -1,0 +1,7 @@
+[
+ {"id":"U1","title":"Arithmetic & simplification","topics":["Signed arithmetic","Multiplication and Booth recoding","Integer division","IEEE 754","Karnaugh maps","Quine–McCluskey"]},
+ {"id":"U2","title":"Combinational & sequential logic","topics":["Parallel and carry-lookahead adders","Comparators, decoders and encoders","Multiplexers","Latches and flip-flops","Shift registers"]},
+ {"id":"U3","title":"Applications of flip-flops","topics":["Ripple and synchronous counters","Ring and Johnson counters","Self-correcting counters","Clocked sequential networks","State-table reduction"]},
+ {"id":"U4","title":"Computer organization & ISA","topics":["Functional units and performance","Memory operations","Addressing modes","Stacks and subroutines","ARM and x86 overview","Pipelining"]},
+ {"id":"U5","title":"Processing, memory & I/O","topics":["Instruction execution","Hardwired and microprogrammed control","RAM and ROM","Cache mapping","Interrupts and DMA"]}
+]
