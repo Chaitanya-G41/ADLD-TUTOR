@@ -1,2 +1,8 @@
 fastapi==0.115.12
 uvicorn==0.34.3
+sqlalchemy[asyncio]==2.0.40
+asyncpg==0.30.0
+alembic==1.15.2
+redis==5.2.1
+google-auth==2.39.0
+pydantic-settings==2.9.1

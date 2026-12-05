@@ -7,7 +7,11 @@ class EngineTests(unittest.TestCase):
     def test_shared_vectors(self):
         vectors = json.loads((Path(__file__).parents[1] / 'step-trace/register-vectors.json').read_text())
         for v in vectors:
-            self.assertEqual([s['state']['Q'] for s in register_trace(v['value'], v['mode'], v['cycles'])['steps']], v['expected'])
+            direction = v.get('direction', 'right')
+            self.assertEqual(
+                [s['state']['Q'] for s in register_trace(v['value'], v['mode'], v['cycles'], direction)['steps']],
+                v['expected'],
+            )
     def test_ring_cycle(self):
         self.assertEqual([s['state']['Q'] for s in register_trace(8, 'ring', 4)['steps']], ['1000','0100','0010','0001','1000'])
     def test_johnson_cycle(self):
