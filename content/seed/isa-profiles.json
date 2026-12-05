@@ -1,0 +1,16 @@
+[
+  {
+    "id": "manual-profile-a",
+    "status": "draft",
+    "source": {"document": "CS234AI lab manual", "pdf_page": 50, "printed_page": 47},
+    "data_bits": 4,
+    "instruction_bits": 16,
+    "register_count": 8,
+    "rom_locations": 1024,
+    "ram_locations": 256,
+    "pc_locations": 256,
+    "instructions": ["MOV", "ADD", "SUB", "AND", "XOR", "NOT"],
+    "optional_instructions": {"OR": false},
+    "requires_confirmation": ["OR appears in a sample but not in the required instruction list", "Confirm PC range relative to ROM capacity"]
+  }
+]
