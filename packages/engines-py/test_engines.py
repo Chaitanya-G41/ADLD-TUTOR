@@ -1,7 +1,13 @@
 import unittest
+import json
+from pathlib import Path
 from engines import register_trace, signed_add
 
 class EngineTests(unittest.TestCase):
+    def test_shared_vectors(self):
+        vectors = json.loads((Path(__file__).parents[1] / 'step-trace/register-vectors.json').read_text())
+        for v in vectors:
+            self.assertEqual([s['state']['Q'] for s in register_trace(v['value'], v['mode'], v['cycles'])['steps']], v['expected'])
     def test_ring_cycle(self):
         self.assertEqual([s['state']['Q'] for s in register_trace(1, 'ring', 4)['steps']], ['0001','0010','0100','1000','0001'])
     def test_johnson_cycle(self):
