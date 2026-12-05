@@ -9,7 +9,7 @@ class EngineTests(unittest.TestCase):
         for v in vectors:
             self.assertEqual([s['state']['Q'] for s in register_trace(v['value'], v['mode'], v['cycles'])['steps']], v['expected'])
     def test_ring_cycle(self):
-        self.assertEqual([s['state']['Q'] for s in register_trace(1, 'ring', 4)['steps']], ['0001','0010','0100','1000','0001'])
+        self.assertEqual([s['state']['Q'] for s in register_trace(8, 'ring', 4)['steps']], ['1000','0100','0010','0001','1000'])
     def test_johnson_cycle(self):
         self.assertEqual(register_trace(0, 'johnson', 8)['steps'][-1]['state']['Q'], '0000')
     def test_overflow(self):
