@@ -16,7 +16,7 @@ export function Syllabus() {
               <div key={topic}>
                 {topic}
                 {topic.toLowerCase().includes('register') && (
-                  <Link to="/lab">Open register bench</Link>
+                  <Link to="/lab/register">Open register bench</Link>
                 )}
               </div>
             ))}

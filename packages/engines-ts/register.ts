@@ -1,3 +1,5 @@
+import type { StepTrace, TraceStep } from './trace';
+
 export type RegisterMode = 'ring' | 'johnson' | 'left' | 'right' | 'hold';
 export type ShiftDirection = 'right' | 'left';
 
@@ -10,7 +12,7 @@ export function registerTrace(
   mode: RegisterMode,
   cycles = 8,
   direction: ShiftDirection = 'right',
-) {
+): StepTrace {
   if (!Number.isInteger(value) || value < 0 || value > 15 || !Number.isInteger(cycles) || cycles < 0 || cycles > 64) {
     throw new Error('Expected a 4-bit value and 0–64 cycles');
   }
@@ -21,7 +23,7 @@ export function registerTrace(
     throw new Error('Unknown shift direction');
   }
 
-  const steps = [];
+  const steps: TraceStep[] = [];
   for (let index = 0; index <= cycles; index++) {
     steps.push({
       index,
@@ -50,5 +52,5 @@ export function registerTrace(
     }
   }
 
-  return { version: 1, steps };
+  return { version: 1, domain: 'register', steps };
 }
