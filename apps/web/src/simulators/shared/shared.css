@@ -1,0 +1,29 @@
+/* Shared simulator pieces: the step bar, the timing diagram and the lab pages.
+   Colours follow the app palette; each has a fallback so the pieces also work outside .sim-host. */
+.sim-host{--sim-accent:#17686c;--sim-bench:#142d35;--sim-rule:#d5ddd9;--sim-muted:#52686c;--sim-trace:#8fe3a1;--sim-mark:#bb780b}
+.sim-back{display:inline-block;margin-bottom:8px;font-size:15px}
+.sim-meta{font-size:14px;margin:8px 0 0}
+.lab-cards{margin-top:24px}
+.sim-host .controls select{max-width:260px}
+
+.stepbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 10px;margin:16px 0}
+.stepbar button{min-width:76px}
+.stepbar button.quiet{background:transparent;color:var(--sim-accent,#17686c)}
+.stepbar-scrub{flex:1 1 180px;min-width:160px;max-width:none;padding:0;border:0;accent-color:var(--sim-accent,#17686c)}
+.stepbar-count{font:14px ui-monospace,Consolas,monospace;color:var(--sim-muted,#52686c);white-space:nowrap}
+.stepbar-speed{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sim-muted,#52686c)}
+.stepbar-speed select{padding:6px}
+
+.timing{background:var(--sim-bench,#142d35);border-radius:6px;padding:12px 8px 8px;margin:16px 0}
+.timing-scroll{overflow-x:auto;max-width:100%}
+.timing svg{display:block}
+.timing-grid{stroke:#c0d9d5;stroke-opacity:.14;stroke-width:1}
+.timing-now{fill:#ffffff;fill-opacity:.09;stroke:var(--sim-mark,#bb780b);stroke-width:2;stroke-dasharray:5 3}
+.timing-trace{fill:none;stroke:var(--sim-trace,#8fe3a1);stroke-width:2.5;stroke-linejoin:miter}
+.timing-clock{stroke:#c0d9d5;stroke-opacity:.7;stroke-width:1.5}
+.timing-name{font:13px ui-monospace,Consolas,monospace;fill:#c0d9d5}
+.timing-step{font:11px ui-monospace,Consolas,monospace;fill:#c0d9d5;fill-opacity:.7}
+.timing-step-now{fill:#fff;fill-opacity:1;font-weight:700}
+.timing-hit{fill:transparent;cursor:pointer}
+
+@media (max-width:800px){.stepbar button{min-width:64px;padding:10px 12px}}
