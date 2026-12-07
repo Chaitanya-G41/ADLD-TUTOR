@@ -1,0 +1,63 @@
+[
+  {
+    "fn": "fsm_trace",
+    "args": [
+      "moore",
+      ["S0", "S1", "S2"],
+      {"S0": {"0": "S0", "1": "S1"}, "S1": {"0": "S2", "1": "S1"}, "S2": {"0": "S0", "1": "S1"}},
+      "S0",
+      [1, 0, 1, 0],
+      {"S0": "0", "S1": "0", "S2": "1"}
+    ]
+  },
+  {
+    "fn": "fsm_trace",
+    "args": [
+      "mealy",
+      ["A", "B"],
+      {"A": {"0": "A", "1": "B"}, "B": {"0": "A", "1": "B"}},
+      "A",
+      [0, 1, 1, 0],
+      {"A": {"0": "0", "1": "0"}, "B": {"0": "1", "1": "0"}}
+    ]
+  },
+  {
+    "fn": "fsm_trace",
+    "args": [
+      "unknown",
+      ["S0"],
+      {"S0": {"0": "S0", "1": "S0"}},
+      "S0",
+      "0",
+      {"S0": "0"}
+    ]
+  },
+  {
+    "fn": "check_fsm",
+    "args": [
+      {
+        "machine_type": "moore",
+        "states": ["S0", "S1", "S2"],
+        "transitions": {"S0": {"0": "S0", "1": "S1"}, "S1": {"0": "S2", "1": "S1"}, "S2": {"0": "S0", "1": "S1"}},
+        "initial_state": "S0",
+        "input_sequence": "10",
+        "output_map": {"S0": "0", "S1": "0", "S2": "1"}
+      },
+      {"output_sequence": "01", "final_state": "S2"}
+    ]
+  },
+  {
+    "fn": "check_fsm",
+    "args": [
+      {
+        "machine_type": "moore",
+        "states": ["S0", "S1", "S2"],
+        "transitions": {"S0": {"0": "S0", "1": "S1"}, "S1": {"0": "S2", "1": "S1"}, "S2": {"0": "S0", "1": "S1"}},
+        "initial_state": "S0",
+        "input_sequence": "10",
+        "output_map": {"S0": "0", "S1": "0", "S2": "1"}
+      },
+      {"output_sequence": "00", "final_state": "S2"}
+    ]
+  }
+]

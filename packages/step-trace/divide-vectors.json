@@ -1,0 +1,185 @@
+[
+  {
+    "name": "8 / 3 restoring, register by register",
+    "input": {
+      "method": "restoring",
+      "dividend": 8,
+      "divisor": 3,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "quotient": 2,
+        "remainder": 2
+      },
+      "track": {
+        "keys": [
+          "divide.restore",
+          "divide.quotient_bit"
+        ],
+        "fields": [
+          "A",
+          "Q"
+        ],
+        "rows": [
+          [
+            "00001",
+            "0000"
+          ],
+          [
+            "00010",
+            "0000"
+          ],
+          [
+            "00001",
+            "0001"
+          ],
+          [
+            "00010",
+            "0010"
+          ]
+        ]
+      }
+    },
+    "source": "hand-worked restoring division (A Q after each quotient bit), confirmed with divmod(8, 3)"
+  },
+  {
+    "name": "8 / 3 non-restoring, register by register",
+    "input": {
+      "method": "nonrestoring",
+      "dividend": 8,
+      "divisor": 3,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "quotient": 2,
+        "remainder": 2
+      },
+      "track": {
+        "keys": [
+          "divide.quotient_bit"
+        ],
+        "fields": [
+          "A",
+          "Q"
+        ],
+        "rows": [
+          [
+            "111110",
+            "0000"
+          ],
+          [
+            "111111",
+            "0000"
+          ],
+          [
+            "000001",
+            "0001"
+          ],
+          [
+            "111111",
+            "0010"
+          ]
+        ]
+      }
+    },
+    "source": "hand-worked non-restoring division with one headroom bit (A Q after each quotient bit), confirmed with divmod(8, 3)"
+  },
+  {
+    "name": "15 / 1 restoring",
+    "input": {
+      "method": "restoring",
+      "dividend": 15,
+      "divisor": 1,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "quotient": 15,
+        "remainder": 0
+      }
+    },
+    "source": "oracle: python divmod"
+  },
+  {
+    "name": "15 / 1 non-restoring",
+    "input": {
+      "method": "nonrestoring",
+      "dividend": 15,
+      "divisor": 1,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "quotient": 15,
+        "remainder": 0
+      }
+    },
+    "source": "oracle: python divmod"
+  },
+  {
+    "name": "0 / 5 restoring",
+    "input": {
+      "method": "restoring",
+      "dividend": 0,
+      "divisor": 5,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "quotient": 0,
+        "remainder": 0
+      }
+    },
+    "source": "oracle: python divmod"
+  },
+  {
+    "name": "7 / 7 non-restoring",
+    "input": {
+      "method": "nonrestoring",
+      "dividend": 7,
+      "divisor": 7,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "quotient": 1,
+        "remainder": 0
+      }
+    },
+    "source": "oracle: python divmod"
+  },
+  {
+    "name": "0 / 3 non-restoring in 2 bits (needs headroom)",
+    "input": {
+      "method": "nonrestoring",
+      "dividend": 0,
+      "divisor": 3,
+      "width": 2
+    },
+    "expected": {
+      "final": {
+        "quotient": 0,
+        "remainder": 0
+      }
+    },
+    "source": "oracle: python divmod"
+  },
+  {
+    "name": "13 / 6 restoring",
+    "input": {
+      "method": "restoring",
+      "dividend": 13,
+      "divisor": 6,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "quotient": 2,
+        "remainder": 1
+      }
+    },
+    "source": "oracle: python divmod"
+  }
+]

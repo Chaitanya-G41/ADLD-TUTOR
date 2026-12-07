@@ -1,0 +1,323 @@
+[
+  {
+    "name": "-118.625 (classic worked example)",
+    "input": {
+      "kind": "encode",
+      "value": "-118.625"
+    },
+    "expected": {
+      "final": {
+        "hex": "C2ED4000",
+        "bits": "11000010111011010100000000000000"
+      }
+    },
+    "source": "worked example: -118.625 = 1.1101101 x 2^6, bits C2ED4000; confirmed with struct.pack('>f')"
+  },
+  {
+    "name": "0.15625",
+    "input": {
+      "kind": "encode",
+      "value": "0.15625"
+    },
+    "expected": {
+      "final": {
+        "hex": "3E200000",
+        "bits": "00111110001000000000000000000000"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "5.75",
+    "input": {
+      "kind": "encode",
+      "value": "5.75"
+    },
+    "expected": {
+      "final": {
+        "hex": "40B80000",
+        "bits": "01000000101110000000000000000000"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "1",
+    "input": {
+      "kind": "encode",
+      "value": "1"
+    },
+    "expected": {
+      "final": {
+        "hex": "3F800000",
+        "bits": "00111111100000000000000000000000"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "0.1 rounds to nearest",
+    "input": {
+      "kind": "encode",
+      "value": "0.1"
+    },
+    "expected": {
+      "final": {
+        "hex": "3DCCCCCD",
+        "bits": "00111101110011001100110011001101"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "negative zero",
+    "input": {
+      "kind": "encode",
+      "value": "-0"
+    },
+    "expected": {
+      "final": {
+        "hex": "80000000",
+        "bits": "10000000000000000000000000000000"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "positive zero",
+    "input": {
+      "kind": "encode",
+      "value": "0"
+    },
+    "expected": {
+      "final": {
+        "hex": "00000000",
+        "bits": "00000000000000000000000000000000"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "infinity",
+    "input": {
+      "kind": "encode",
+      "value": "inf"
+    },
+    "expected": {
+      "final": {
+        "hex": "7F800000",
+        "bits": "01111111100000000000000000000000"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "too large becomes infinity",
+    "input": {
+      "kind": "encode",
+      "value": "1e39"
+    },
+    "expected": {
+      "final": {
+        "hex": "7F800000",
+        "bits": "01111111100000000000000000000000"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "2^24 + 1 ties to even",
+    "input": {
+      "kind": "encode",
+      "value": "16777217"
+    },
+    "expected": {
+      "final": {
+        "hex": "4B800000",
+        "bits": "01001011100000000000000000000000"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "smallest subnormal",
+    "input": {
+      "kind": "encode",
+      "value": "0.00000000000000000000000000000000000000000000140129846432481707092372958328991613128026194187651577175706828388979108268586060148663818836212158203125"
+    },
+    "expected": {
+      "final": {
+        "hex": "00000001",
+        "bits": "00000000000000000000000000000001"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "smallest normal",
+    "input": {
+      "kind": "encode",
+      "value": "0.000000000000000000000000000000000000011754943508222875079687365372222456778186655567720875215087517062784172594547271728515625"
+    },
+    "expected": {
+      "final": {
+        "hex": "00800000",
+        "bits": "00000000100000000000000000000000"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "half the smallest subnormal ties to zero",
+    "input": {
+      "kind": "encode",
+      "value": "0.000000000000000000000000000000000000000000000700649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625"
+    },
+    "expected": {
+      "final": {
+        "hex": "00000000",
+        "bits": "00000000000000000000000000000000"
+      }
+    },
+    "source": "oracle: struct.pack('>f') on the value"
+  },
+  {
+    "name": "NaN encodes as the quiet NaN",
+    "input": {
+      "kind": "encode",
+      "value": "nan"
+    },
+    "expected": {
+      "final": {
+        "hex": "7FC00000"
+      }
+    },
+    "source": "IEEE 754: exponent all ones with a non-zero mantissa; 7FC00000 is the usual quiet NaN"
+  },
+  {
+    "name": "C2ED4000 is -118.625",
+    "input": {
+      "kind": "decode",
+      "bits": "C2ED4000"
+    },
+    "expected": {
+      "final": {
+        "category": "normal",
+        "value": "-118.625"
+      }
+    },
+    "source": "oracle: struct.unpack('>f') with the exact decimal expansion of the result"
+  },
+  {
+    "name": "3DCCCCCD is the float nearest 0.1",
+    "input": {
+      "kind": "decode",
+      "bits": "3DCCCCCD"
+    },
+    "expected": {
+      "final": {
+        "category": "normal",
+        "value": "0.100000001490116119384765625"
+      }
+    },
+    "source": "oracle: struct.unpack('>f') with the exact decimal expansion of the result"
+  },
+  {
+    "name": "00000001 is the smallest subnormal",
+    "input": {
+      "kind": "decode",
+      "bits": "00000001"
+    },
+    "expected": {
+      "final": {
+        "category": "subnormal",
+        "value": "0.00000000000000000000000000000000000000000000140129846432481707092372958328991613128026194187651577175706828388979108268586060148663818836212158203125"
+      }
+    },
+    "source": "oracle: struct.unpack('>f') with the exact decimal expansion of the result"
+  },
+  {
+    "name": "00800000 is the smallest normal",
+    "input": {
+      "kind": "decode",
+      "bits": "00800000"
+    },
+    "expected": {
+      "final": {
+        "category": "normal",
+        "value": "0.000000000000000000000000000000000000011754943508222875079687365372222456778186655567720875215087517062784172594547271728515625"
+      }
+    },
+    "source": "oracle: struct.unpack('>f') with the exact decimal expansion of the result"
+  },
+  {
+    "name": "7F800000 is infinity",
+    "input": {
+      "kind": "decode",
+      "bits": "7F800000"
+    },
+    "expected": {
+      "final": {
+        "category": "infinity",
+        "value": "Infinity"
+      }
+    },
+    "source": "oracle: struct.unpack('>f') with the exact decimal expansion of the result"
+  },
+  {
+    "name": "FF800000 is negative infinity",
+    "input": {
+      "kind": "decode",
+      "bits": "FF800000"
+    },
+    "expected": {
+      "final": {
+        "category": "infinity",
+        "value": "-Infinity"
+      }
+    },
+    "source": "oracle: struct.unpack('>f') with the exact decimal expansion of the result"
+  },
+  {
+    "name": "7FC00000 is NaN",
+    "input": {
+      "kind": "decode",
+      "bits": "7FC00000"
+    },
+    "expected": {
+      "final": {
+        "category": "nan",
+        "value": "NaN"
+      }
+    },
+    "source": "oracle: struct.unpack('>f') with the exact decimal expansion of the result"
+  },
+  {
+    "name": "80000000 is negative zero",
+    "input": {
+      "kind": "decode",
+      "bits": "80000000"
+    },
+    "expected": {
+      "final": {
+        "category": "zero",
+        "value": "-0"
+      }
+    },
+    "source": "oracle: struct.unpack('>f') with the exact decimal expansion of the result"
+  },
+  {
+    "name": "7F7FFFFF is the largest finite value",
+    "input": {
+      "kind": "decode",
+      "bits": "7F7FFFFF"
+    },
+    "expected": {
+      "final": {
+        "category": "normal",
+        "value": "340282346638528859811704183484516925440"
+      }
+    },
+    "source": "oracle: struct.unpack('>f') with the exact decimal expansion of the result"
+  }
+]

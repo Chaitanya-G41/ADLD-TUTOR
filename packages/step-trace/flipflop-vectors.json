@@ -1,0 +1,135 @@
+[
+  {
+    "name": "SR set: S=1,R=0 → Q=1",
+    "input": {
+      "ff_type": "sr",
+      "inputs": [{"S": 1, "R": 0}],
+      "trigger": "posedge"
+    },
+    "expected": {
+      "final": {"Q": "1", "Q_bar": "0", "action": "set"}
+    },
+    "source": "Givone, Digital Principles and Design, Chapter 6, SR flip-flop truth table"
+  },
+  {
+    "name": "SR set then reset: Q=1 then Q=0",
+    "input": {
+      "ff_type": "sr",
+      "inputs": [{"S": 1, "R": 0}, {"S": 0, "R": 1}],
+      "trigger": "posedge"
+    },
+    "expected": {
+      "final": {"Q": "0", "Q_bar": "1", "action": "reset"},
+      "track": {
+        "keys": ["flipflop.sr.set", "flipflop.sr.reset"],
+        "fields": ["Q", "action"],
+        "rows": [["1", "set"], ["0", "reset"]]
+      }
+    },
+    "source": "Givone, Digital Principles and Design, Chapter 6, SR flip-flop truth table"
+  },
+  {
+    "name": "SR hold: S=0,R=0 → Q unchanged",
+    "input": {
+      "ff_type": "sr",
+      "inputs": [{"S": 1, "R": 0}, {"S": 0, "R": 0}],
+      "trigger": "posedge"
+    },
+    "expected": {
+      "final": {"Q": "1", "action": "hold"}
+    },
+    "source": "Givone, Digital Principles and Design, Chapter 6, SR flip-flop truth table: S=R=0 means no change"
+  },
+  {
+    "name": "SR invalid: S=1,R=1 → forbidden state",
+    "input": {
+      "ff_type": "sr",
+      "inputs": [{"S": 1, "R": 1}],
+      "trigger": "posedge"
+    },
+    "expected": {
+      "final": {"Q": "_", "action": "invalid"}
+    },
+    "source": "Givone, Digital Principles and Design, Chapter 6, SR flip-flop: S=R=1 is the forbidden combination"
+  },
+  {
+    "name": "D flip-flop sequence D=[1,0,1,1,0]",
+    "input": {
+      "ff_type": "d",
+      "inputs": [{"D": 1}, {"D": 0}, {"D": 1}, {"D": 1}, {"D": 0}],
+      "trigger": "posedge"
+    },
+    "expected": {
+      "final": {"Q": "0", "action": "capture"},
+      "track": {
+        "keys": ["flipflop.d.capture"],
+        "fields": ["D", "Q"],
+        "rows": [["1", "1"], ["0", "0"], ["1", "1"], ["1", "1"], ["0", "0"]]
+      }
+    },
+    "source": "Givone, Digital Principles and Design, Chapter 6, D flip-flop: Q(t+1)=D"
+  },
+  {
+    "name": "JK toggle: J=1,K=1 toggles each cycle",
+    "input": {
+      "ff_type": "jk",
+      "inputs": [{"J": 1, "K": 1}, {"J": 1, "K": 1}, {"J": 1, "K": 1}],
+      "trigger": "posedge"
+    },
+    "expected": {
+      "final": {"Q": "1", "action": "toggle"},
+      "track": {
+        "keys": ["flipflop.jk.toggle"],
+        "fields": ["Q"],
+        "rows": [["1"], ["0"], ["1"]]
+      }
+    },
+    "source": "Givone, Digital Principles and Design, Chapter 6, JK flip-flop: J=K=1 eliminates the forbidden state by toggling"
+  },
+  {
+    "name": "JK hold: J=0,K=0 → Q unchanged",
+    "input": {
+      "ff_type": "jk",
+      "inputs": [{"J": 1, "K": 0}, {"J": 0, "K": 0}],
+      "trigger": "posedge"
+    },
+    "expected": {
+      "final": {"Q": "1", "action": "hold"}
+    },
+    "source": "Givone, Digital Principles and Design, Chapter 6, JK flip-flop truth table: J=K=0 means no change"
+  },
+  {
+    "name": "T flip-flop: T=1 toggles each cycle",
+    "input": {
+      "ff_type": "t",
+      "inputs": [{"T": 1}, {"T": 1}, {"T": 1}, {"T": 1}],
+      "trigger": "posedge"
+    },
+    "expected": {
+      "final": {"Q": "0", "action": "toggle"},
+      "track": {
+        "keys": ["flipflop.t.toggle"],
+        "fields": ["Q"],
+        "rows": [["1"], ["0"], ["1"], ["0"]]
+      }
+    },
+    "source": "Givone, Digital Principles and Design, Chapter 6, T flip-flop: Q(t+1)=T XOR Q"
+  },
+  {
+    "name": "JK master-slave: J=K=1 toggles once, race-around prevented",
+    "input": {
+      "ff_type": "jk",
+      "inputs": [{"J": 1, "K": 1}, {"J": 1, "K": 1}],
+      "trigger": "masterslave"
+    },
+    "expected": {
+      "final": {"Q": "0", "action": "toggle"},
+      "track": {
+        "keys": ["flipflop.masterslave"],
+        "fields": ["Q"],
+        "rows": [["1"], ["0"]]
+      }
+    },
+    "source": "Givone, Digital Principles and Design, Chapter 6, master-slave JK flip-flop: slave captures on trailing edge, one toggle per clock"
+  }
+]

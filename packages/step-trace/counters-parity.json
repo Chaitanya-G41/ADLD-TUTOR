@@ -1,0 +1,55 @@
+[
+  {
+    "fn": "counters_trace",
+    "args": ["ripple", 16, 8, "up", 0]
+  },
+  {
+    "fn": "counters_trace",
+    "args": ["sync", 16, 8, "up", 0]
+  },
+  {
+    "fn": "counters_trace",
+    "args": ["mod", 10, 10, "up", 0]
+  },
+  {
+    "fn": "counters_trace",
+    "args": ["selfc", 5, 10, "up", 4]
+  },
+  {
+    "fn": "counters_trace",
+    "args": ["ic74192", 10, 10, "up", 0]
+  },
+  {
+    "fn": "counters_trace",
+    "args": ["ic74192", 10, 10, "down", 9]
+  },
+  {
+    "fn": "counters_trace",
+    "args": ["selfc", 10, 4, "up", 12]
+  },
+  {
+    "fn": "check_counters",
+    "args": [{"counter_type": "sync", "mod": 16, "direction": "up", "initial": 0, "cycle": 5}, 5],
+    "expected": {"correct": true, "partial_credit": 1.0, "first_wrong_position": null, "error_category": null}
+  },
+  {
+    "fn": "check_counters",
+    "args": [{"counter_type": "mod", "mod": 10, "direction": "up", "initial": 0, "cycle": 7}, "7"],
+    "expected": {"correct": true, "partial_credit": 1.0, "first_wrong_position": null, "error_category": null}
+  },
+  {
+    "fn": "check_counters",
+    "args": [{"counter_type": "sync", "mod": 16, "direction": "up", "initial": 0, "cycle": 5}, 10],
+    "expected": {"correct": false, "partial_credit": 0.0, "first_wrong_position": null, "error_category": "wrong_count"}
+  },
+  {
+    "fn": "check_counters",
+    "args": [{"counter_type": "sync", "mod": 16, "direction": "up", "initial": 0, "cycle": 5}, "abc"],
+    "expected": {"correct": false, "partial_credit": 0, "first_wrong_position": null, "error_category": "invalid_format"}
+  },
+  {
+    "fn": "counters_trace",
+    "args": ["bogus", 10, 4, "up", 0],
+    "throws": true
+  }
+]

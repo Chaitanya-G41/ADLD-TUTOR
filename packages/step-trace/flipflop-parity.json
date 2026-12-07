@@ -1,0 +1,11 @@
+[
+  {"fn": "flipflop_trace", "args": ["sr", [{"S": 1, "R": 0}], "posedge"]},
+  {"fn": "flipflop_trace", "args": ["sr", [{"S": 0, "R": 1}], "posedge"]},
+  {"fn": "flipflop_trace", "args": ["sr", [{"S": 0, "R": 0}], "posedge"]},
+  {"fn": "flipflop_trace", "args": ["d", [{"D": 1}, {"D": 0}, {"D": 1}], "posedge"]},
+  {"fn": "flipflop_trace", "args": ["jk", [{"J": 1, "K": 1}, {"J": 0, "K": 0}], "posedge"]},
+  {"fn": "flipflop_trace", "args": ["t", [{"T": 1}, {"T": 1}, {"T": 0}], "posedge"]},
+  {"fn": "flipflop_trace", "args": ["jk", [{"J": 1, "K": 1}, {"J": 1, "K": 1}], "masterslave"]},
+  {"fn": "flipflop_trace", "args": ["d", [{"D": 0}], "negedge"]},
+  {"fn": "flipflop_trace", "args": ["sr", [{"S": 1, "R": 0}], "highlevel"]}
+]

@@ -1,0 +1,88 @@
+[
+  {
+    "name": "4-bit ripple up counter, 16 cycles from 0",
+    "source": "Givone, Digital Principles and Design, Chapter 7, ripple counter example",
+    "input": { "counter_type": "ripple", "mod": 16, "cycles": 16, "direction": "up", "initial": 0 },
+    "expected": {
+      "final": { "count": 0, "carry_out": "1", "Q": "0000" }
+    }
+  },
+  {
+    "name": "4-bit synchronous up counter, 16 cycles from 0",
+    "source": "Givone, Digital Principles and Design, Chapter 7, synchronous counter example",
+    "input": { "counter_type": "sync", "mod": 16, "cycles": 16, "direction": "up", "initial": 0 },
+    "expected": {
+      "final": { "count": 0, "carry_out": "1", "Q": "0000" }
+    }
+  },
+  {
+    "name": "Mod-10 BCD up counter, 10 cycles from 0 — RVCE Lab Exp 6",
+    "source": "RVCE Lab Manual Experiment 6, BCD counter truth table",
+    "input": { "counter_type": "mod", "mod": 10, "cycles": 10, "direction": "up", "initial": 0 },
+    "expected": {
+      "final": { "count": 0, "carry_out": "1" },
+      "track": {
+        "keys": ["counters.mod"],
+        "fields": ["count"],
+        "rows": [[1],[2],[3],[4],[5],[6],[7],[8],[9],[0]]
+      }
+    }
+  },
+  {
+    "name": "Mod-10 BCD down counter, 10 cycles from 9 — RVCE Lab Exp 6",
+    "source": "RVCE Lab Manual Experiment 6, BCD down counter truth table",
+    "input": { "counter_type": "mod", "mod": 10, "cycles": 10, "direction": "down", "initial": 9 },
+    "expected": {
+      "final": { "count": 9, "borrow_out": "1" },
+      "track": {
+        "keys": ["counters.mod"],
+        "fields": ["count"],
+        "rows": [[8],[7],[6],[5],[4],[3],[2],[1],[0],[9]]
+      }
+    }
+  },
+  {
+    "name": "Self-correcting Mod-10 counter, initial=12 (invalid state locks out)",
+    "source": "Givone, Digital Principles and Design, Chapter 7, self-correcting counter with lock-out",
+    "input": { "counter_type": "selfc", "mod": 10, "cycles": 4, "direction": "up", "initial": 12 },
+    "expected": {
+      "final": { "invalid_state": false }
+    }
+  },
+  {
+    "name": "4-6-7-3-1 counter (selfc mod=5), 10 cycles from 4 — RVCE Lab Exp 7",
+    "source": "RVCE Lab Manual Experiment 7, 4-6-7-3-1 counter sequence",
+    "input": { "counter_type": "selfc", "mod": 5, "cycles": 10, "direction": "up", "initial": 4 },
+    "expected": {
+      "track": {
+        "keys": ["counters.selfc.valid"],
+        "fields": ["count"],
+        "rows": [[6],[7],[3],[1],[4],[6],[7],[3],[1],[4]]
+      }
+    }
+  },
+  {
+    "name": "74192 BCD up counter, 10 cycles from 0 — RVCE Lab Exp 7",
+    "source": "RVCE Lab Manual Experiment 7, 74192 up-count sequence; 74192 datasheet",
+    "input": { "counter_type": "ic74192", "mod": 10, "cycles": 10, "direction": "up", "initial": 0 },
+    "expected": {
+      "final": { "count": 0, "carry_out": "1", "borrow_out": "0" }
+    }
+  },
+  {
+    "name": "74192 BCD down counter, 10 cycles from 9 — RVCE Lab Exp 7",
+    "source": "RVCE Lab Manual Experiment 7, 74192 down-count sequence; 74192 datasheet",
+    "input": { "counter_type": "ic74192", "mod": 10, "cycles": 10, "direction": "down", "initial": 9 },
+    "expected": {
+      "final": { "count": 9, "borrow_out": "1", "carry_out": "0" }
+    }
+  },
+  {
+    "name": "Self-correcting Mod-10 counter, initial=11 (invalid state locks out)",
+    "source": "Givone, Digital Principles and Design, Chapter 7, self-correcting counter lock-out states",
+    "input": { "counter_type": "selfc", "mod": 10, "cycles": 3, "direction": "up", "initial": 11 },
+    "expected": {
+      "final": { "invalid_state": false, "count": 2 }
+    }
+  }
+]

@@ -1,0 +1,95 @@
+[
+  {
+    "name": "3-variable all odd minterms",
+    "input": {
+      "minterms": [1, 3, 5, 7],
+      "dontcares": [],
+      "variables": 3
+    },
+    "expected": {
+      "final": {
+        "expression": "C"
+      }
+    },
+    "source": "brute-force truth table: f = LSB of the input, so f = C for all eight combinations"
+  },
+  {
+    "name": "3-variable minterms 0,1,2,5",
+    "input": {
+      "minterms": [0, 1, 2, 5],
+      "dontcares": [],
+      "variables": 3
+    },
+    "expected": {
+      "final": {
+        "expression": "A'C' + B'C"
+      },
+      "track": {
+        "keys": ["qm.prime"],
+        "fields": ["term"],
+        "rows": [
+          ["00-"],
+          ["0-0"],
+          ["-01"]
+        ]
+      }
+    },
+    "source": "brute-force truth table: f(A,B,C) = 1 iff index in {0,1,2,5}, verified A'C' covers {0,2} and B'C covers {1,5}"
+  },
+  {
+    "name": "4-variable classic minterms 0,1,2,5,8,9,10",
+    "input": {
+      "minterms": [0, 1, 2, 5, 8, 9, 10],
+      "dontcares": [],
+      "variables": 4
+    },
+    "expected": {
+      "final": {
+        "expression": "B'D' + A'C'D + B'C'"
+      }
+    },
+    "source": "brute-force truth table: verified expression evaluates to 1 on exactly {0,1,2,5,8,9,10} for all 16 inputs"
+  },
+  {
+    "name": "4-variable with don't-cares: minterms 2,3,7,9,11,13 dontcares 1,10,15",
+    "input": {
+      "minterms": [2, 3, 7, 9, 11, 13],
+      "dontcares": [1, 10, 15],
+      "variables": 4
+    },
+    "expected": {
+      "final": {
+        "expression": "B'C + CD + AD"
+      }
+    },
+    "source": "brute-force truth table: expression covers all minterms; don't-cares may be 0 or 1; non-minterms non-dontcares evaluate to 0"
+  },
+  {
+    "name": "4-variable heavy don't-cares: minterms 0,2,8 dontcares 4,6,10,12,14",
+    "input": {
+      "minterms": [0, 2, 8],
+      "dontcares": [4, 6, 10, 12, 14],
+      "variables": 4
+    },
+    "expected": {
+      "final": {
+        "expression": "D'"
+      }
+    },
+    "source": "brute-force truth table: including don't-cares, all even-indexed inputs covered by D'=1; minterms {0,2,8} are even"
+  },
+  {
+    "name": "2-variable minterms 1,2",
+    "input": {
+      "minterms": [1, 2],
+      "dontcares": [],
+      "variables": 2
+    },
+    "expected": {
+      "final": {
+        "expression": "A'B + AB'"
+      }
+    },
+    "source": "brute-force truth table: f(A,B) = 1 for (0,1) and (1,0) only, which is A XOR B = A'B + AB'"
+  }
+]

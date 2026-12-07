@@ -1,0 +1,300 @@
+[
+  {
+    "name": "7 + 1 overflows in 4 bits",
+    "input": {
+      "kind": "signed_arith",
+      "a": 7,
+      "b": 1,
+      "op": "add",
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "sum": "1000",
+        "overflow": true,
+        "result": -8
+      }
+    },
+    "source": "oracle: python integer arithmetic, result wrapped to the width and overflow = result outside the signed range"
+  },
+  {
+    "name": "-8 - 1 overflows in 4 bits",
+    "input": {
+      "kind": "signed_arith",
+      "a": -8,
+      "b": 1,
+      "op": "sub",
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "sum": "0111",
+        "overflow": true,
+        "result": 7
+      }
+    },
+    "source": "oracle: python integer arithmetic, result wrapped to the width and overflow = result outside the signed range"
+  },
+  {
+    "name": "5 - 3 in 4 bits",
+    "input": {
+      "kind": "signed_arith",
+      "a": 5,
+      "b": 3,
+      "op": "sub",
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "sum": "0010",
+        "overflow": false,
+        "result": 2
+      }
+    },
+    "source": "oracle: python integer arithmetic, result wrapped to the width and overflow = result outside the signed range"
+  },
+  {
+    "name": "-3 + -4 in 4 bits",
+    "input": {
+      "kind": "signed_arith",
+      "a": -3,
+      "b": -4,
+      "op": "add",
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "sum": "1001",
+        "overflow": false,
+        "result": -7
+      }
+    },
+    "source": "oracle: python integer arithmetic, result wrapped to the width and overflow = result outside the signed range"
+  },
+  {
+    "name": "-5 + -4 overflows in 4 bits",
+    "input": {
+      "kind": "signed_arith",
+      "a": -5,
+      "b": -4,
+      "op": "add",
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "sum": "0111",
+        "overflow": true,
+        "result": 7
+      }
+    },
+    "source": "oracle: python integer arithmetic, result wrapped to the width and overflow = result outside the signed range"
+  },
+  {
+    "name": "100 + 27 fits in 8 bits",
+    "input": {
+      "kind": "signed_arith",
+      "a": 100,
+      "b": 27,
+      "op": "add",
+      "width": 8
+    },
+    "expected": {
+      "final": {
+        "sum": "01111111",
+        "overflow": false,
+        "result": 127
+      }
+    },
+    "source": "oracle: python integer arithmetic, result wrapped to the width and overflow = result outside the signed range"
+  },
+  {
+    "name": "100 + 28 overflows in 8 bits",
+    "input": {
+      "kind": "signed_arith",
+      "a": 100,
+      "b": 28,
+      "op": "add",
+      "width": 8
+    },
+    "expected": {
+      "final": {
+        "sum": "10000000",
+        "overflow": true,
+        "result": -128
+      }
+    },
+    "source": "oracle: python integer arithmetic, result wrapped to the width and overflow = result outside the signed range"
+  },
+  {
+    "name": "67 - 48 (lab manual experiment 1, example 3)",
+    "input": {
+      "kind": "signed_arith",
+      "a": 67,
+      "b": 48,
+      "op": "sub",
+      "width": 8
+    },
+    "expected": {
+      "final": {
+        "sum": "00010011",
+        "overflow": false,
+        "result": 19
+      }
+    },
+    "source": "lab manual experiment 1 example 3 (67 - 48 = 19); confirmed with python integer arithmetic"
+  },
+  {
+    "name": "0 - -8 overflows in 4 bits",
+    "input": {
+      "kind": "signed_arith",
+      "a": 0,
+      "b": -8,
+      "op": "sub",
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "sum": "1000",
+        "overflow": true,
+        "result": -8
+      }
+    },
+    "source": "oracle: python integer arithmetic, result wrapped to the width and overflow = result outside the signed range"
+  },
+  {
+    "name": "1011 binary to decimal",
+    "input": {
+      "kind": "radix",
+      "value": "1011",
+      "from_base": 2,
+      "to_base": 10
+    },
+    "expected": {
+      "final": {
+        "result": "11"
+      }
+    },
+    "source": "oracle: python int(text, base) and repeated divmod"
+  },
+  {
+    "name": "255 decimal to hex",
+    "input": {
+      "kind": "radix",
+      "value": "255",
+      "from_base": 10,
+      "to_base": 16
+    },
+    "expected": {
+      "final": {
+        "result": "FF"
+      }
+    },
+    "source": "oracle: python int(text, base) and repeated divmod"
+  },
+  {
+    "name": "FF hex to binary",
+    "input": {
+      "kind": "radix",
+      "value": "FF",
+      "from_base": 16,
+      "to_base": 2
+    },
+    "expected": {
+      "final": {
+        "result": "11111111"
+      }
+    },
+    "source": "oracle: python int(text, base) and repeated divmod"
+  },
+  {
+    "name": "zero stays zero",
+    "input": {
+      "kind": "radix",
+      "value": "0",
+      "from_base": 2,
+      "to_base": 10
+    },
+    "expected": {
+      "final": {
+        "result": "0"
+      }
+    },
+    "source": "oracle: python int(text, base) and repeated divmod"
+  },
+  {
+    "name": "3E8 hex to decimal",
+    "input": {
+      "kind": "radix",
+      "value": "3E8",
+      "from_base": 16,
+      "to_base": 10
+    },
+    "expected": {
+      "final": {
+        "result": "1000"
+      }
+    },
+    "source": "oracle: python int(text, base) and repeated divmod"
+  },
+  {
+    "name": "101101 binary to octal digits via base 8",
+    "input": {
+      "kind": "radix",
+      "value": "101101",
+      "from_base": 2,
+      "to_base": 8
+    },
+    "expected": {
+      "final": {
+        "result": "55"
+      }
+    },
+    "source": "oracle: python int(text, base) and repeated divmod"
+  },
+  {
+    "name": "25 to binary, step by step",
+    "input": {
+      "kind": "radix",
+      "value": "25",
+      "from_base": 10,
+      "to_base": 2
+    },
+    "expected": {
+      "final": {
+        "result": "11001"
+      },
+      "track": {
+        "keys": [
+          "intarith.divide"
+        ],
+        "fields": [
+          "quotient",
+          "remainder"
+        ],
+        "rows": [
+          [
+            12,
+            "1"
+          ],
+          [
+            6,
+            "0"
+          ],
+          [
+            3,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            0,
+            "1"
+          ]
+        ]
+      }
+    },
+    "source": "hand-worked: 25 = 12 r1, 12 = 6 r0, 6 = 3 r0, 3 = 1 r1, 1 = 0 r1; remainders read upward give 11001"
+  }
+]

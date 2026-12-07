@@ -1,0 +1,240 @@
+[
+  {
+    "name": "Moore 1011 sequence detector - input 1011",
+    "input": {
+      "fn": "trace",
+      "machine_type": "moore",
+      "states": ["S0", "S1", "S2", "S3", "S4"],
+      "transitions": {
+        "S0": {"0": "S0", "1": "S1"},
+        "S1": {"0": "S2", "1": "S1"},
+        "S2": {"0": "S0", "1": "S3"},
+        "S3": {"0": "S2", "1": "S4"},
+        "S4": {"0": "S2", "1": "S1"}
+      },
+      "initial_state": "S0",
+      "input_sequence": [1, 0, 1, 1],
+      "output_map": {"S0": "0", "S1": "0", "S2": "0", "S3": "0", "S4": "1"}
+    },
+    "expected": {
+      "final": {
+        "state": "S4",
+        "output": "1"
+      }
+    },
+    "source": "Givone Digital Principles and Design, Chapter 8, Moore sequence detector for 1011"
+  },
+  {
+    "name": "Moore 1011 detector - longer input 10110101",
+    "input": {
+      "fn": "trace",
+      "machine_type": "moore",
+      "states": ["S0", "S1", "S2", "S3", "S4"],
+      "transitions": {
+        "S0": {"0": "S0", "1": "S1"},
+        "S1": {"0": "S2", "1": "S1"},
+        "S2": {"0": "S0", "1": "S3"},
+        "S3": {"0": "S2", "1": "S4"},
+        "S4": {"0": "S2", "1": "S1"}
+      },
+      "initial_state": "S0",
+      "input_sequence": [1, 0, 1, 1, 0, 1, 0, 1],
+      "output_map": {"S0": "0", "S1": "0", "S2": "0", "S3": "0", "S4": "1"}
+    },
+    "expected": {
+      "final": {
+        "state": "S3",
+        "output": "0"
+      }
+    },
+    "source": "Givone Digital Principles and Design, Chapter 8, Moore sequence detector for 1011, extended input"
+  },
+  {
+    "name": "Mealy overlapping 11 detector - input 011011",
+    "input": {
+      "fn": "trace",
+      "machine_type": "mealy",
+      "states": ["A", "B"],
+      "transitions": {
+        "A": {"0": "A", "1": "B"},
+        "B": {"0": "A", "1": "B"}
+      },
+      "initial_state": "A",
+      "input_sequence": [0, 1, 1, 0, 1, 1],
+      "output_map": {
+        "A": {"0": "0", "1": "0"},
+        "B": {"0": "0", "1": "1"}
+      }
+    },
+    "expected": {
+      "final": {
+        "state": "B",
+        "output": "1"
+      }
+    },
+    "source": "Givone Digital Principles and Design, Chapter 8, Mealy overlapping 11 sequence detector"
+  },
+  {
+    "name": "Mealy overlapping 11 detector - all zeros input",
+    "input": {
+      "fn": "trace",
+      "machine_type": "mealy",
+      "states": ["A", "B"],
+      "transitions": {
+        "A": {"0": "A", "1": "B"},
+        "B": {"0": "A", "1": "B"}
+      },
+      "initial_state": "A",
+      "input_sequence": [0, 0, 0, 0],
+      "output_map": {
+        "A": {"0": "0", "1": "0"},
+        "B": {"0": "0", "1": "1"}
+      }
+    },
+    "expected": {
+      "final": {
+        "state": "A",
+        "output": "0"
+      }
+    },
+    "source": "Givone Digital Principles and Design, Chapter 8, Mealy overlapping 11 detector, all-zero input"
+  },
+  {
+    "name": "T flip-flop as Moore FSM - T=1 toggles state",
+    "input": {
+      "fn": "trace",
+      "machine_type": "moore",
+      "states": ["Q0", "Q1"],
+      "transitions": {
+        "Q0": {"0": "Q0", "1": "Q1"},
+        "Q1": {"0": "Q1", "1": "Q0"}
+      },
+      "initial_state": "Q0",
+      "input_sequence": [1, 1, 1, 0],
+      "output_map": {"Q0": "0", "Q1": "1"}
+    },
+    "expected": {
+      "final": {
+        "state": "Q1",
+        "output": "1"
+      }
+    },
+    "source": "Givone Digital Principles and Design, Chapter 6, T flip-flop modelled as a 2-state Moore FSM; Q toggles on T=1"
+  },
+  {
+    "name": "T flip-flop as Moore FSM - T=1 four times returns to Q0",
+    "input": {
+      "fn": "trace",
+      "machine_type": "moore",
+      "states": ["Q0", "Q1"],
+      "transitions": {
+        "Q0": {"0": "Q0", "1": "Q1"},
+        "Q1": {"0": "Q1", "1": "Q0"}
+      },
+      "initial_state": "Q0",
+      "input_sequence": [1, 1, 1, 1],
+      "output_map": {"Q0": "0", "Q1": "1"}
+    },
+    "expected": {
+      "final": {
+        "state": "Q0",
+        "output": "0"
+      }
+    },
+    "source": "Givone Digital Principles and Design, Chapter 6, T flip-flop modelled as Moore FSM; four toggles return to initial state"
+  },
+  {
+    "name": "Moore 3-state machine - cyclic sequence",
+    "input": {
+      "fn": "trace",
+      "machine_type": "moore",
+      "states": ["P", "Q", "R"],
+      "transitions": {
+        "P": {"0": "Q", "1": "P"},
+        "Q": {"0": "R", "1": "P"},
+        "R": {"0": "P", "1": "Q"}
+      },
+      "initial_state": "P",
+      "input_sequence": [0, 0, 0],
+      "output_map": {"P": "0", "Q": "0", "R": "1"}
+    },
+    "expected": {
+      "final": {
+        "state": "P",
+        "output": "0"
+      }
+    },
+    "source": "Givone Digital Principles and Design, Chapter 8, three-state Moore machine analysis example"
+  },
+  {
+    "name": "Implication table reduction - 4-state machine with two equivalent pairs",
+    "input": {
+      "fn": "implication",
+      "machine_type": "moore",
+      "states": ["A", "B", "C", "D"],
+      "transitions": {
+        "A": {"0": "B", "1": "C"},
+        "B": {"0": "A", "1": "D"},
+        "C": {"0": "D", "1": "A"},
+        "D": {"0": "C", "1": "B"}
+      },
+      "output_map": {"A": "0", "B": "0", "C": "1", "D": "1"}
+    },
+    "expected": {
+      "final": {
+        "equivalent_pairs": ["A-B", "C-D"]
+      }
+    },
+    "source": "Givone Digital Principles and Design, Chapter 8, state minimisation by implication table; states A,B equivalent and C,D equivalent"
+  },
+  {
+    "name": "Moore 1011 detector - no match input 0000",
+    "input": {
+      "fn": "trace",
+      "machine_type": "moore",
+      "states": ["S0", "S1", "S2", "S3", "S4"],
+      "transitions": {
+        "S0": {"0": "S0", "1": "S1"},
+        "S1": {"0": "S2", "1": "S1"},
+        "S2": {"0": "S0", "1": "S3"},
+        "S3": {"0": "S2", "1": "S4"},
+        "S4": {"0": "S2", "1": "S1"}
+      },
+      "initial_state": "S0",
+      "input_sequence": [0, 0, 0, 0],
+      "output_map": {"S0": "0", "S1": "0", "S2": "0", "S3": "0", "S4": "1"}
+    },
+    "expected": {
+      "final": {
+        "state": "S0",
+        "output": "0"
+      }
+    },
+    "source": "Givone Digital Principles and Design, Chapter 8, Moore 1011 detector with all-zero input stays in S0"
+  },
+  {
+    "name": "Mealy overlapping 11 detector - single 1 produces no output",
+    "input": {
+      "fn": "trace",
+      "machine_type": "mealy",
+      "states": ["A", "B"],
+      "transitions": {
+        "A": {"0": "A", "1": "B"},
+        "B": {"0": "A", "1": "B"}
+      },
+      "initial_state": "A",
+      "input_sequence": [1, 0, 1, 0],
+      "output_map": {
+        "A": {"0": "0", "1": "0"},
+        "B": {"0": "0", "1": "1"}
+      }
+    },
+    "expected": {
+      "final": {
+        "state": "A",
+        "output": "0"
+      }
+    },
+    "source": "Givone Digital Principles and Design, Chapter 8, Mealy overlapping 11 detector, interleaved 1s produce no output"
+  }
+]

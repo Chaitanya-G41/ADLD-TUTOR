@@ -18,6 +18,14 @@ export interface StepTrace {
   steps: TraceStep[];
 }
 
+/** Result of checking a student's answer. Same keys as packages/engines-py/grading.py. */
+export interface Verdict {
+  correct: boolean;
+  partial_credit: number;
+  first_wrong_position: number | null;
+  error_category: string | null;
+}
+
 export const TRACE_VERSION = 1;
 const DOMAIN_PATTERN = /^[a-z][a-z0-9]*$/;
 const EXPLANATION_KEY_PATTERN = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/;

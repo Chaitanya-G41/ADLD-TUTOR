@@ -4,7 +4,7 @@ Every teaching engine (shift registers, Booth multiplication, K-maps, cache, IC 
 
 ## 1. Domains and files
 
-A **domain** is one engine area. Its id is lowercase letters and digits only, for example `register`, `multiply`, `ieee754`, `kmap`.
+A **domain** is one engine area. Its id is lowercase letters and digits only, for example `register`, `multiply`, `ieee754`, `kmap`. The id must not match the name of a Python standard-library module (`numbers`, `trace`, `random`, `types` and so on), because `<domain>.py` would replace the standard module and break other imports. The guard test enforces this.
 
 A domain adds these files and edits **nothing else**:
 
@@ -15,11 +15,12 @@ A domain adds these files and edits **nothing else**:
 | `packages/engines-ts/<domain>.ts` | Browser twin for live feedback. Never trusted for grading. |
 | `packages/engines-ts/test-<domain>.mjs` | TypeScript tests, loading the same vectors. |
 | `packages/step-trace/<domain>-vectors.json` | Shared test vectors (section 4). |
+| `packages/step-trace/<domain>-parity.json` | Calls for the parity test (section 5): `[{"fn": "multiply_trace", "args": [3, -2, "booth", 4]}]`, using the Python function names. Include valid calls, invalid calls that both languages must refuse, and right and wrong answers for the checker. |
 | `apps/web/src/simulators/<domain>/index.tsx` | Simulator screen, with any other files in that folder. |
 
-`packages/engines-py/test_contract.py` fails CI if a vectors file is missing any of the Python or TypeScript files above.
+`packages/engines-py/test_contract.py` fails CI if a vectors file is missing any of the files above, or if a domain id collides with a standard-library module.
 
-The shared files (`steptrace.py`, `trace.ts`, `schema.json`, `simulators/shared/*`, `registry.ts`, `LabRoutes.tsx`, `main.tsx`) belong to the platform owner. Ask for changes instead of editing them.
+The shared files (`steptrace.py`, `trace.ts`, `schema.json`, `vectorcheck.py`, `vectorcheck.mjs`, `dump_traces.py`, `run-tests.mjs`, `test-parity.mjs`, `test_contract.py`, `simulators/shared/*`, `registry.ts`, `LabRoutes.tsx`, `main.tsx`) belong to the platform owner. Ask for changes instead of editing them. A domain never needs to touch them.
 
 ## 2. Functions
 
@@ -34,6 +35,7 @@ Rules for both:
 
 - Pure and deterministic: no randomness, clock, network or global state.
 - Validate every input. Bad input raises `ValueError` (Python) or throws `Error` (TypeScript) with a message a developer can act on.
+- Answers passed to a checker are parsed strictly and the same way in both languages: whole numbers, integer-valued numbers and plain integer text are accepted, everything else is `invalid_format`.
 - Python and TypeScript return identical JSON for identical input. Use the same key names (`snake_case`) in both.
 - Python: standard library only, works on 3.12 and 3.13.
 - TypeScript: Node runs these files directly by stripping types, so use plain TypeScript. No `enum`, `namespace` or parameter properties. Import types with `import type`. Do not import one engine file from another; share only the types in `trace.ts`.
@@ -82,7 +84,12 @@ Validate with `validate_trace` (`steptrace.py`) in Python and `assertTrace` (`tr
 - a page of the RVCE lab manual
 - a named independent oracle, such as `python int multiplication`, `struct.pack for IEEE 754`, `brute force over the truth table`, `reference LRU cache model`
 
-Both the Python and TypeScript tests load the same file. `register-vectors.json` predates this format and is exempt.
+`expected` may contain:
+
+- `final`: an object of state keys that must equal the last step's state exactly.
+- `track`: `{ "keys": [explanation keys], "fields": [state keys], "rows": [[values], ...] }`. For the steps whose `explanation_key` is in `keys`, in order, the listed `fields` must equal `rows`. Use this to check a hand-worked table register by register.
+
+Both the Python and TypeScript tests load the same file through the shared helpers `vectorcheck.py` and `vectorcheck.mjs`. `register-vectors.json` predates this format and is exempt.
 
 Numeric and algorithmic engines must also have property tests against an oracle, for example: Booth and bit-pair results equal `a * b`, division equals `divmod`, IEEE 754 encoding equals `struct`, a minimised K-map or Quine-McCluskey result matches the original truth table on every input, and a cache model agrees with a simple reference implementation.
 
@@ -94,6 +101,8 @@ node packages/engines-ts/run-tests.mjs
 npm run build --prefix apps/web
 ```
 
+`test-parity.mjs` runs every `<domain>-parity.json` call through both the Python and the TypeScript engine and requires identical output, including step labels and verdicts. It needs Python (CI has it; locally it is skipped with a message if Python is not found).
+
 Node 22.6 or newer is required for the TypeScript tests (CI uses 24).
 
 ## 6. Simulator screens
@@ -104,4 +113,4 @@ A simulator folder exports `simulator` from `index.tsx`:
 export const simulator: SimulatorMeta = { id, title, unit, summary, experiments, component }
 ```
 
-It is then listed at `/lab` and served at `/lab/<id>` with no shared file edited. Build the screen from `simulators/shared`: `useStepper` for position, play and speed, `StepBar` for the controls, and `TimingDiagram` for waveforms. See `simulators/register` for a complete example. Every simulator needs step forward and back, play, speed, reset, keyboard use, and text that says what changed at each step.
+It is then listed at `/lab` and served at `/lab/<id>` with no shared file edited. Build the screen from `simulators/shared`: `useStepper` for position, play and speed, `StepBar` for the controls, `TimingDiagram` for waveforms, `RegisterRows` for registers (a row that changed is marked in words as well as colour), `StateTable` for the textbook-style table of every step, and `useTrace` to keep the last good run on screen while the learner types an invalid input. Write one sentence per `explanation_key` in an `explain.ts` next to the screen. See `simulators/register` for a complete example. Every simulator needs step forward and back, play, speed, reset, keyboard use, and text that says what changed at each step.

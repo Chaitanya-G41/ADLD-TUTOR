@@ -27,3 +27,52 @@
 .timing-hit{fill:transparent;cursor:pointer}
 
 @media (max-width:800px){.stepbar button{min-width:64px;padding:10px 12px}}
+
+/* Registers drawn as rows of bits */
+.regs{background:var(--sim-bench,#142d35);border-radius:6px;padding:10px 14px;margin:16px 0;color:#e6f1ee}
+.reg{display:grid;grid-template-columns:76px 1fr 64px;align-items:center;gap:8px;padding:6px 8px;border-left:4px solid transparent;border-radius:3px}
+.reg-changed{border-left-color:var(--sim-mark,#bb780b);background:rgba(255,255,255,.07)}
+.reg-name{font:14px ui-monospace,Consolas,monospace;color:#c0d9d5}
+.reg-bits{display:flex;flex-wrap:wrap;gap:3px}
+.bit{display:inline-grid;place-items:center;width:26px;height:34px;border:1px solid #3d5c63;border-radius:3px;font:19px ui-monospace,Consolas,monospace;color:#9fb4b0}
+.bit-1{background:#24463f;border-color:var(--sim-trace,#8fe3a1);color:#d6ffe0;font-weight:700}
+.bit-x{border-style:dashed;color:#6d8a8c}
+.bit-gap{margin-left:8px}
+.reg-flag{font-size:12px;color:#f0c777;text-align:right}
+
+/* Explanation under the registers */
+.why{margin:14px 0 0;padding:10px 12px;border-left:3px solid var(--sim-accent,#17686c);background:#eef3f1;max-width:70ch}
+.why strong{display:block;margin-bottom:2px;overflow-wrap:anywhere}
+.sim-result{margin:12px 0;padding:10px 12px;border:1px solid var(--sim-rule,#d5ddd9);border-radius:6px;background:#fff;font-size:18px;max-width:70ch}
+.sim-result code{font:18px ui-monospace,Consolas,monospace}
+.sim-error{color:#a3342b;margin:6px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tabs button[aria-pressed="false"]{background:transparent;color:var(--sim-accent,#17686c)}
+
+/* Step table */
+.statetable{overflow:auto;max-height:360px;margin:16px 0;border:1px solid var(--sim-rule,#d5ddd9);border-radius:6px;background:#fff}
+.statetable table{border-collapse:collapse;width:100%;font-size:14px}
+.statetable caption{text-align:left;padding:8px 10px;font-weight:600}
+.statetable th,.statetable td{padding:6px 10px;border-top:1px solid var(--sim-rule,#d5ddd9);text-align:left;white-space:nowrap}
+.statetable td{font-family:ui-monospace,Consolas,monospace}
+.statetable thead th{position:sticky;top:0;background:#f4f7f5}
+.statetable tbody th{font-weight:400;white-space:normal;min-width:200px;max-width:340px;overflow-wrap:anywhere}
+.statetable tbody th button{all:unset;cursor:pointer;color:var(--sim-accent,#17686c);text-decoration:underline;text-underline-offset:3px}
+.statetable tbody th button:focus-visible{outline:3px solid var(--sim-mark,#bb780b);outline-offset:2px}
+.statetable tr.now{background:#fff6e0;box-shadow:inset 4px 0 0 var(--sim-mark,#bb780b)}
+.statetable td.changed{font-weight:700}
+
+/* IEEE 754 bit editor */
+.bitedit{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0}
+.bitgroup{display:flex;flex-direction:column;gap:4px}
+.bitgroup-label{font-size:13px;color:var(--sim-muted,#52686c)}
+.bitgroup-bits{display:flex;gap:2px;flex-wrap:wrap}
+.bitedit button{min-width:0;width:26px;height:36px;padding:0;font:18px ui-monospace,Consolas,monospace;background:#fff;color:var(--sim-ink,#1c303c);border:1px solid #8aa0a2}
+.bitedit button[aria-pressed="true"]{background:var(--sim-accent,#17686c);color:#fff;border-color:var(--sim-accent,#17686c);font-weight:700}
+
+@media (max-width:800px){.statetable tbody th{min-width:130px;max-width:150px}.statetable th,.statetable td{padding:6px 8px}.reg{grid-template-columns:48px 1fr}.reg-flag{display:none}.bit{width:22px;height:30px;font-size:16px}}
+
+.sim-result code{overflow-wrap:anywhere}
+.facts{margin:8px 0;display:grid;grid-template-columns:max-content 1fr;gap:2px 14px;font-size:15px}
+.facts dt{color:var(--sim-muted,#52686c)}
+.facts dd{margin:0;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}

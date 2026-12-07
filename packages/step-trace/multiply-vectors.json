@@ -1,0 +1,248 @@
+[
+  {
+    "name": "13 x 11 unsigned, register by register",
+    "input": {
+      "method": "unsigned",
+      "multiplicand": 13,
+      "multiplier": 11,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "product": 143
+      },
+      "track": {
+        "keys": [
+          "multiply.shift"
+        ],
+        "fields": [
+          "C",
+          "A",
+          "Q"
+        ],
+        "rows": [
+          [
+            "0",
+            "0110",
+            "1101"
+          ],
+          [
+            "0",
+            "1001",
+            "1110"
+          ],
+          [
+            "0",
+            "0100",
+            "1111"
+          ],
+          [
+            "0",
+            "1000",
+            "1111"
+          ]
+        ]
+      }
+    },
+    "source": "hand-worked shift-and-add (C A Q after each shift), confirmed 13 x 11 = 143"
+  },
+  {
+    "name": "15 x 15 unsigned",
+    "input": {
+      "method": "unsigned",
+      "multiplicand": 15,
+      "multiplier": 15,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "product": 225
+      }
+    },
+    "source": "oracle: python integer multiplication"
+  },
+  {
+    "name": "0 x 9 unsigned",
+    "input": {
+      "method": "unsigned",
+      "multiplicand": 0,
+      "multiplier": 9,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "product": 0
+      }
+    },
+    "source": "oracle: python integer multiplication"
+  },
+  {
+    "name": "3 x -2 Booth, register by register",
+    "input": {
+      "method": "booth",
+      "multiplicand": 3,
+      "multiplier": -2,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "product": -6
+      },
+      "track": {
+        "keys": [
+          "multiply.shift"
+        ],
+        "fields": [
+          "A",
+          "Q",
+          "Q_1"
+        ],
+        "rows": [
+          [
+            "0000",
+            "0111",
+            "0"
+          ],
+          [
+            "1110",
+            "1011",
+            "1"
+          ],
+          [
+            "1111",
+            "0101",
+            "1"
+          ],
+          [
+            "1111",
+            "1010",
+            "1"
+          ]
+        ]
+      }
+    },
+    "source": "hand-worked Booth radix-2 (A Q Q-1 after each arithmetic shift), confirmed 3 x -2 = -6"
+  },
+  {
+    "name": "-8 x -8 Booth (most negative operand)",
+    "input": {
+      "method": "booth",
+      "multiplicand": -8,
+      "multiplier": -8,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "product": 64
+      }
+    },
+    "source": "oracle: python integer multiplication"
+  },
+  {
+    "name": "-8 x 7 Booth",
+    "input": {
+      "method": "booth",
+      "multiplicand": -8,
+      "multiplier": 7,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "product": -56
+      }
+    },
+    "source": "oracle: python integer multiplication"
+  },
+  {
+    "name": "7 x 7 Booth",
+    "input": {
+      "method": "booth",
+      "multiplicand": 7,
+      "multiplier": 7,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "product": 49
+      }
+    },
+    "source": "oracle: python integer multiplication"
+  },
+  {
+    "name": "-5 x 6 Booth in 5 bits",
+    "input": {
+      "method": "booth",
+      "multiplicand": -5,
+      "multiplier": 6,
+      "width": 5
+    },
+    "expected": {
+      "final": {
+        "product": -30
+      }
+    },
+    "source": "oracle: python integer multiplication"
+  },
+  {
+    "name": "3 x -2 bit-pair recoding",
+    "input": {
+      "method": "bitpair",
+      "multiplicand": 3,
+      "multiplier": -2,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "product": -6,
+        "P": "11111010"
+      },
+      "track": {
+        "keys": [
+          "multiply.bitpair.recode"
+        ],
+        "fields": [
+          "recoded"
+        ],
+        "rows": [
+          [
+            [
+              -2,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    "source": "hand-worked: multiplier 1110 recodes to digits -2 then 0 (least significant pair first); partial product -6 = 11111010"
+  },
+  {
+    "name": "7 x -8 bit-pair recoding",
+    "input": {
+      "method": "bitpair",
+      "multiplicand": 7,
+      "multiplier": -8,
+      "width": 4
+    },
+    "expected": {
+      "final": {
+        "product": -56
+      }
+    },
+    "source": "oracle: python integer multiplication"
+  },
+  {
+    "name": "-7 x -7 bit-pair recoding in 6 bits",
+    "input": {
+      "method": "bitpair",
+      "multiplicand": -7,
+      "multiplier": -7,
+      "width": 6
+    },
+    "expected": {
+      "final": {
+        "product": 49
+      }
+    },
+    "source": "oracle: python integer multiplication"
+  }
+]

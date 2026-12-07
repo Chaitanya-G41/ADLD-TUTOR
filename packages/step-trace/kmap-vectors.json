@@ -1,0 +1,122 @@
+[
+  {
+    "name": "2-variable XOR, no don't-cares, SOP",
+    "input": {
+      "minterms": [1, 2],
+      "dontcares": [],
+      "variables": 2,
+      "form": "sop"
+    },
+    "expected": {
+      "final": {
+        "expression": "A'B + AB'"
+      }
+    },
+    "source": "brute-force truth table evaluation: minterm 1 (AB=01) and minterm 2 (AB=10) give A XOR B"
+  },
+  {
+    "name": "2-variable XNOR (minterms 0 and 3), no don't-cares, SOP",
+    "input": {
+      "minterms": [0, 3],
+      "dontcares": [],
+      "variables": 2,
+      "form": "sop"
+    },
+    "expected": {
+      "final": {
+        "expression": "AB + A'B'"
+      }
+    },
+    "source": "brute-force truth table evaluation: minterm 0 (AB=00) and minterm 3 (AB=11) give A XNOR B"
+  },
+  {
+    "name": "3-variable, even minterms with don't-care at 1 (Givone style), SOP",
+    "input": {
+      "minterms": [0, 2, 4, 6],
+      "dontcares": [1],
+      "variables": 3,
+      "form": "sop"
+    },
+    "expected": {
+      "final": {
+        "expression": "C'"
+      }
+    },
+    "source": "Givone Digital Principles and Design: even minterms with don't-care allow grouping all C=0 cells giving C'"
+  },
+  {
+    "name": "4-variable classic textbook, no don't-cares, SOP (minterms 0,1,2,5,8,9,10)",
+    "input": {
+      "minterms": [0, 1, 2, 5, 8, 9, 10],
+      "dontcares": [],
+      "variables": 4,
+      "form": "sop"
+    },
+    "expected": {
+      "final": {
+        "expression": "B'C' + B'D' + A'C'D"
+      }
+    },
+    "source": "brute-force truth table evaluation: verified expression B'C' + B'D' + A'C'D evaluates to 1 at exactly minterms 0,1,2,5,8,9,10"
+  },
+  {
+    "name": "4-variable with don't-cares, SOP",
+    "input": {
+      "minterms": [0, 1, 3, 5, 7, 8, 9, 11, 13, 15],
+      "dontcares": [2, 10],
+      "variables": 4,
+      "form": "sop"
+    },
+    "expected": {
+      "final": {
+        "expression": "D + B'"
+      }
+    },
+    "source": "brute-force truth table evaluation: D + B' covers all minterms and no forbidden zeros"
+  },
+  {
+    "name": "4-variable POS form (zeros at 0,1,2,3)",
+    "input": {
+      "minterms": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "dontcares": [],
+      "variables": 4,
+      "form": "pos"
+    },
+    "expected": {
+      "final": {
+        "expression": "(A + B)"
+      }
+    },
+    "source": "brute-force truth table evaluation: zeros at 0,1,2,3 (AB=00) group into single maxterm (A+B)"
+  },
+  {
+    "name": "4-variable tautology (all ones), SOP",
+    "input": {
+      "minterms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "dontcares": [],
+      "variables": 4,
+      "form": "sop"
+    },
+    "expected": {
+      "final": {
+        "expression": "1"
+      }
+    },
+    "source": "brute-force truth table evaluation: all inputs map to 1, minimal expression is constant 1"
+  },
+  {
+    "name": "4-variable contradiction (all zeros), SOP",
+    "input": {
+      "minterms": [],
+      "dontcares": [],
+      "variables": 4,
+      "form": "sop"
+    },
+    "expected": {
+      "final": {
+        "expression": "0"
+      }
+    },
+    "source": "brute-force truth table evaluation: no minterms, function is constant 0"
+  }
+]

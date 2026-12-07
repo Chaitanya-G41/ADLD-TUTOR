@@ -1,0 +1,116 @@
+[
+  {
+    "name": "RCA: 10+6, carry ripple tracked",
+    "input": { "A": 10, "B": 6, "cin": 0, "adder": "rca" },
+    "expected": {
+      "final": { "sum": "0000", "cout": "1", "gate_delay": 9 },
+      "track": {
+        "keys": ["adders.rca.bit"],
+        "fields": ["carry_chain"],
+        "rows": [
+          [["0", "?", "?", "?"]],
+          [["0", "0", "?", "?"]],
+          [["0", "0", "1", "?"]],
+          [["0", "0", "1", "1"]]
+        ]
+      }
+    },
+    "source": "brute-force integer addition oracle (10+6+0=16, 16 mod 16=0 sum=0000 cout=1); carry chain hand-verified bit by bit"
+  },
+  {
+    "name": "RCA: 5+3, no carry-out",
+    "input": { "A": 5, "B": 3, "cin": 0, "adder": "rca" },
+    "expected": {
+      "final": { "sum": "1000", "cout": "0", "gate_delay": 9 }
+    },
+    "source": "brute-force integer addition oracle (5+3+0=8, 8 mod 16=8 sum=1000 cout=0)"
+  },
+  {
+    "name": "RCA: 15+1 overflow",
+    "input": { "A": 15, "B": 1, "cin": 0, "adder": "rca" },
+    "expected": {
+      "final": { "sum": "0000", "cout": "1", "gate_delay": 9 }
+    },
+    "source": "brute-force integer addition oracle (15+1+0=16, 16 mod 16=0 sum=0000 cout=1)"
+  },
+  {
+    "name": "RCA: 5+3 with cin=1",
+    "input": { "A": 5, "B": 3, "cin": 1, "adder": "rca" },
+    "expected": {
+      "final": { "sum": "1001", "cout": "0", "gate_delay": 9 }
+    },
+    "source": "brute-force integer addition oracle (5+3+1=9, 9 mod 16=9 sum=1001 cout=0)"
+  },
+  {
+    "name": "CLA: 10+6, G and P verified",
+    "input": { "A": 10, "B": 6, "cin": 0, "adder": "cla" },
+    "expected": {
+      "final": { "sum": "0000", "cout": "1", "gate_delay": 4 },
+      "track": {
+        "keys": ["adders.cla.gp"],
+        "fields": ["G", "P"],
+        "rows": [
+          [["0", "1", "0", "0"], ["0", "0", "1", "1"]]
+        ]
+      }
+    },
+    "source": "brute-force integer addition oracle (10+6+0=16); G,P hand-verified: A=1010 B=0110 bit-by-bit"
+  },
+  {
+    "name": "CLA: 7+3 with cin=1",
+    "input": { "A": 7, "B": 3, "cin": 1, "adder": "cla" },
+    "expected": {
+      "final": { "sum": "1011", "cout": "0", "gate_delay": 4 },
+      "track": {
+        "keys": ["adders.cla.gp"],
+        "fields": ["G", "P"],
+        "rows": [
+          [["1", "1", "0", "0"], ["0", "0", "1", "0"]]
+        ]
+      }
+    },
+    "source": "brute-force integer addition oracle (7+3+1=11, 11 mod 16=11 sum=1011 cout=0)"
+  },
+  {
+    "name": "CLA: all zeros",
+    "input": { "A": 0, "B": 0, "cin": 0, "adder": "cla" },
+    "expected": {
+      "final": { "sum": "0000", "cout": "0", "gate_delay": 4 },
+      "track": {
+        "keys": ["adders.cla.gp"],
+        "fields": ["G", "P"],
+        "rows": [
+          [["0", "0", "0", "0"], ["0", "0", "0", "0"]]
+        ]
+      }
+    },
+    "source": "brute-force integer addition oracle (0+0+0=0)"
+  },
+  {
+    "name": "CLA: 15+15 max overflow",
+    "input": { "A": 15, "B": 15, "cin": 0, "adder": "cla" },
+    "expected": {
+      "final": { "sum": "1110", "cout": "1", "gate_delay": 4 }
+    },
+    "source": "brute-force integer addition oracle (15+15+0=30, 30 mod 16=14 sum=1110 cout=1)"
+  },
+  {
+    "name": "Compare: 5+3 delay comparison",
+    "input": { "A": 5, "B": 3, "cin": 0, "adder": "compare" },
+    "expected": {
+      "final": {
+        "sum": "1000", "cout": "0",
+        "rca_delay": 9, "cla_delay": 4, "speedup": "2.25x"
+      }
+    },
+    "source": "brute-force integer addition oracle (5+3+0=8); gate delays from spec: RCA=2n+1=9, CLA=4"
+  },
+  {
+    "name": "RCA: 0+0 edge case",
+    "input": { "A": 0, "B": 0, "cin": 0, "adder": "rca" },
+    "expected": {
+      "final": { "sum": "0000", "cout": "0", "gate_delay": 9 }
+    },
+    "source": "brute-force integer addition oracle (0+0+0=0)"
+  }
+]

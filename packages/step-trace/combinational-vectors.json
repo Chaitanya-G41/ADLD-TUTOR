@@ -1,0 +1,213 @@
+[
+  {
+    "name": "1-bit comparator: A=1, B=0 → GT",
+    "input": {
+      "circuit": "comparator_1",
+      "inputs": {"A": "1", "B": "0"}
+    },
+    "expected": {
+      "final": {
+        "EQ": "0",
+        "GT": "1",
+        "LT": "0"
+      }
+    },
+    "source": "1 > 0"
+  },
+  {
+    "name": "4-bit comparator: A=1010 (10), B=0110 (6) → GT",
+    "input": {
+      "circuit": "comparator_4",
+      "inputs": {"A": "1010", "B": "0110"}
+    },
+    "expected": {
+      "final": {
+        "EQ": "0",
+        "GT": "1",
+        "LT": "0"
+      }
+    },
+    "source": "10 > 6"
+  },
+  {
+    "name": "4-bit comparator: A=1010, B=1010 → EQ",
+    "input": {
+      "circuit": "comparator_4",
+      "inputs": {"A": "1010", "B": "1010"}
+    },
+    "expected": {
+      "final": {
+        "EQ": "1",
+        "GT": "0",
+        "LT": "0"
+      }
+    },
+    "source": "equality check"
+  },
+  {
+    "name": "4-bit comparator: A=0110 (6), B=1010 (10) → LT",
+    "input": {
+      "circuit": "comparator_4",
+      "inputs": {"A": "0110", "B": "1010"}
+    },
+    "expected": {
+      "final": {
+        "EQ": "0",
+        "GT": "0",
+        "LT": "1"
+      }
+    },
+    "source": "6 < 10"
+  },
+  {
+    "name": "2:4 decoder: address 10 (2) → output line 2 high",
+    "input": {
+      "circuit": "decoder_2_4",
+      "inputs": {"address": "10"}
+    },
+    "expected": {
+      "final": {
+        "active_line": 2,
+        "outputs": "0100"
+      }
+    },
+    "source": "address 2 → bit 2 from LSB is set (0100)"
+  },
+  {
+    "name": "2:4 decoder: address 00 (0) → output line 0 high",
+    "input": {
+      "circuit": "decoder_2_4",
+      "inputs": {"address": "00"}
+    },
+    "expected": {
+      "final": {
+        "active_line": 0,
+        "outputs": "0001"
+      }
+    },
+    "source": "address 0 → LSB is set"
+  },
+  {
+    "name": "3:8 decoder: address 101 (5) → output line 5 high",
+    "input": {
+      "circuit": "decoder_3_8",
+      "inputs": {"address": "101"}
+    },
+    "expected": {
+      "final": {
+        "active_line": 5,
+        "outputs": "00100000"
+      }
+    },
+    "source": "address 5 → bit 5 from LSB"
+  },
+  {
+    "name": "3:8 decoder: address 111 (7) → output line 7 high",
+    "input": {
+      "circuit": "decoder_3_8",
+      "inputs": {"address": "111"}
+    },
+    "expected": {
+      "final": {
+        "active_line": 7,
+        "outputs": "10000000"
+      }
+    },
+    "source": "address 7 → MSB is set"
+  },
+  {
+    "name": "4:2 priority encoder: inputs=0101 → highest active is line 2",
+    "input": {
+      "circuit": "encoder_4_2",
+      "inputs": {"inputs": "0101"}
+    },
+    "expected": {
+      "final": {
+        "encoded": "10",
+        "valid": "1"
+      }
+    },
+    "source": "MSB-to-LSB priority: 0101 → line 2 (bit 2 from LSB) is highest active → encoded=10"
+  },
+  {
+    "name": "4:2 priority encoder: inputs=0000 → no active input",
+    "input": {
+      "circuit": "encoder_4_2",
+      "inputs": {"inputs": "0000"}
+    },
+    "expected": {
+      "final": {
+        "encoded": "00",
+        "valid": "0"
+      }
+    },
+    "source": "all inputs low → valid=0"
+  },
+  {
+    "name": "8:3 priority encoder: inputs=00001000 → line 3 active",
+    "input": {
+      "circuit": "encoder_8_3",
+      "inputs": {"inputs": "00001000"}
+    },
+    "expected": {
+      "final": {
+        "encoded": "011",
+        "valid": "1"
+      }
+    },
+    "source": "line 3 is highest active → 3 in binary = 011"
+  },
+  {
+    "name": "8:3 priority encoder: inputs=10000001 → line 7 is highest",
+    "input": {
+      "circuit": "encoder_8_3",
+      "inputs": {"inputs": "10000001"}
+    },
+    "expected": {
+      "final": {
+        "encoded": "111",
+        "valid": "1"
+      }
+    },
+    "source": "MSB is line 7 → 7 in binary = 111"
+  },
+  {
+    "name": "MUX function generator: minterms [0,1,3,5,6]",
+    "input": {
+      "circuit": "mux_function",
+      "inputs": {"minterms": [0, 1, 3, 5, 6], "variables": 4}
+    },
+    "expected": {
+      "final": {
+        "data_inputs": ["1", "D", "D", "D'", "0", "0", "0", "0"]
+      }
+    },
+    "source": "tabular method: for each ABC select, check minterms where D=0 vs D=1"
+  },
+  {
+    "name": "MUX function generator: all zeros (empty minterms)",
+    "input": {
+      "circuit": "mux_function",
+      "inputs": {"minterms": [], "variables": 4}
+    },
+    "expected": {
+      "final": {
+        "data_inputs": ["0", "0", "0", "0", "0", "0", "0", "0"]
+      }
+    },
+    "source": "no minterms → all data inputs are 0"
+  },
+  {
+    "name": "MUX function generator: all ones (minterms 0-15)",
+    "input": {
+      "circuit": "mux_function",
+      "inputs": {"minterms": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "variables": 4}
+    },
+    "expected": {
+      "final": {
+        "data_inputs": ["1", "1", "1", "1", "1", "1", "1", "1"]
+      }
+    },
+    "source": "all minterms → all data inputs are 1"
+  }
+]

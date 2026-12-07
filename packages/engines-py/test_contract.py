@@ -1,11 +1,12 @@
 """Guards the engine contract (docs/engine-contract.md) so new domains cannot drift from it.
 
-For every packages/step-trace/<domain>-vectors.json there must be a Python test
-and a TypeScript test that load the same file, so both implementations are
-checked against identical vectors.
+For every packages/step-trace/<domain>-vectors.json there must be a Python test and a
+TypeScript test that load the same file, plus a <domain>-parity.json of calls that the
+parity test runs through both languages and compares exactly.
 """
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -40,6 +41,8 @@ class ContractTests(unittest.TestCase):
                 self.assertTrue((PY / f'test_{domain}.py').exists(), f'missing test_{domain}.py')
                 self.assertTrue((TS / f'{domain}.ts').exists(), f'missing {domain}.ts')
                 self.assertTrue((TS / f'test-{domain}.mjs').exists(), f'missing test-{domain}.mjs')
+                self.assertTrue((VECTORS / f'{domain}-parity.json').exists(),
+                                f'missing {domain}-parity.json (Python and TypeScript must be compared on the same calls)')
 
     def test_vectors_declare_where_expected_values_came_from(self):
         for domain in domains():
@@ -54,6 +57,14 @@ class ContractTests(unittest.TestCase):
                     self.assertTrue(str(case['name']).strip())
                     self.assertTrue(str(case['source']).strip(),
                                     'source must name a textbook example, lab manual page or independent oracle')
+
+    def test_domain_ids_do_not_shadow_the_standard_library(self):
+        # A module called numbers.py or trace.py would replace the standard one and break other imports.
+        for domain in domains():
+            self.assertNotIn(domain, sys.stdlib_module_names, f'{domain} would shadow a standard-library module')
+        for path in PY.glob('*.py'):
+            if not path.name.startswith('test_'):
+                self.assertNotIn(path.stem, sys.stdlib_module_names, f'{path.name} shadows a standard-library module')
 
     def test_ci_runner_exists(self):
         self.assertTrue((TS / 'run-tests.mjs').exists())
