@@ -1,0 +1,262 @@
+import type {
+  DataRecordEntry,
+  PracticeQuestion,
+  PreLabPinQuestion,
+  PreLabVivaQuestion,
+} from '../types/domain';
+import { addLocalNotification } from './notifications';
+
+const DATA_RECORDS_KEY = 'adld_prelab_records_v1';
+
+export const PIN_QUIZ_BANK: PreLabPinQuestion[] = [
+  {
+    id: 'PIN-7400-1',
+    icNumber: '7400',
+    icName: 'Quad 2-Input NAND Gate',
+    pinCount: 14,
+    targetPin: 7,
+    prompt: 'On a 14-pin DIP 7400 IC, what is the function of Pin 7 and Pin 14?',
+    choices: [
+      'Pin 7 = GND, Pin 14 = Vcc (+5V)',
+      'Pin 7 = Vcc (+5V), Pin 14 = GND',
+      'Pin 7 = Gate 2 Output, Pin 14 = Gate 4 Output',
+      'Pin 7 = Clock, Pin 14 = Clear',
+    ],
+    expectedChoice: 'Pin 7 = GND, Pin 14 = Vcc (+5V)',
+    explanation:
+      'Standard 14-pin TTL logic gates (7400, 7402, 7404, 7408, 7432, 7486) place GND at Pin 7 and Vcc (+5V) at Pin 14.',
+    pinLabels: {
+      1: '1A', 2: '1B', 3: '1Y', 4: '2A', 5: '2B', 6: '2Y', 7: 'GND',
+      8: '3Y', 9: '3A', 10: '3B', 11: '4Y', 12: '4A', 13: '4B', 14: 'Vcc',
+    },
+  },
+  {
+    id: 'PIN-7483-1',
+    icNumber: '7483',
+    icName: '4-Bit Binary Full Adder',
+    pinCount: 16,
+    targetPin: 5,
+    prompt: 'Unlike corner-powered 16-pin ICs, where are Vcc and GND located on the 7483?',
+    choices: [
+      'Pin 16 = Vcc, Pin 8 = GND',
+      'Pin 5 = Vcc (+5V), Pin 12 = GND',
+      'Pin 4 = Vcc (+5V), Pin 13 = GND',
+      'Pin 1 = Vcc (+5V), Pin 16 = GND',
+    ],
+    expectedChoice: 'Pin 5 = Vcc (+5V), Pin 12 = GND',
+    explanation:
+      'The 7483 uses non-corner power pins: Pin 5 is Vcc and Pin 12 is GND. Wiring Pin 16 to Vcc damages or fails to power the chip (Pin 16 is B4, Pin 13 is C0, Pin 14 is C4).',
+    pinLabels: {
+      1: 'A4', 2: 'S3', 3: 'A3', 4: 'B3', 5: 'Vcc', 6: 'S2', 7: 'B2', 8: 'A2',
+      9: 'S1', 10: 'A1', 11: 'B1', 12: 'GND', 13: 'C0', 14: 'C4', 15: 'S4', 16: 'B4',
+    },
+  },
+  {
+    id: 'PIN-7447-1',
+    icNumber: '7447',
+    icName: 'BCD-to-7-Segment Decoder/Driver',
+    pinCount: 16,
+    targetPin: 3,
+    prompt: 'On the 7447 (16-pin DIP), what does Pin 3 (/LT) do when pulled LOW (0)?',
+    choices: [
+      'Blanks the entire display',
+      'Lamp Test: lights all 7 segments (active-LOW)',
+      'Selects common-cathode mode',
+      'Latches the current BCD input',
+    ],
+    expectedChoice: 'Lamp Test: lights all 7 segments (active-LOW)',
+    explanation:
+      'Pin 3 (/LT = Lamp Test) is active-LOW: pulling it to 0 forces all segment outputs a–g LOW so every segment illuminates on a common-anode display (when /BI-RBO is HIGH).',
+    pinLabels: {
+      1: 'B', 2: 'C', 3: '/LT', 4: '/BI-RBO', 5: '/RBI', 6: 'D', 7: 'A', 8: 'GND',
+      9: 'e', 10: 'd', 11: 'c', 12: 'b', 13: 'a', 14: 'g', 15: 'f', 16: 'Vcc',
+    },
+  },
+  {
+    id: 'PIN-7476-1',
+    icNumber: '7476',
+    icName: 'Dual J-K Flip-Flop with Preset & Clear',
+    pinCount: 16,
+    targetPin: 13,
+    prompt: 'Where are Vcc and GND on the 16-pin DIP 7476 Dual J-K Flip-Flop?',
+    choices: [
+      'Pin 16 = Vcc, Pin 8 = GND',
+      'Pin 5 = Vcc (+5V), Pin 13 = GND',
+      'Pin 5 = Vcc (+5V), Pin 12 = GND',
+      'Pin 4 = Vcc (+5V), Pin 12 = GND',
+    ],
+    expectedChoice: 'Pin 5 = Vcc (+5V), Pin 13 = GND',
+    explanation:
+      'Like the 7483, the 7476 has non-corner power pins: Pin 5 is Vcc and Pin 13 is GND. /PRE and /CLR are active-LOW asynchronous inputs.',
+    pinLabels: {
+      1: '1CLK', 2: '1/PRE', 3: '1/CLR', 4: '1J', 5: 'Vcc', 6: '2CLK', 7: '2/PRE', 8: '2/CLR',
+      9: '2J', 10: '2/Q', 11: '2Q', 12: '2K', 13: 'GND', 14: '1/Q', 15: '1Q', 16: '1K',
+    },
+  },
+];
+
+export const PRELAB_TRUTH_TABLES: PracticeQuestion[] = [
+  {
+    id: 'PRELAB-7400-NAND',
+    topic: 'U2-COMBINATIONAL',
+    stem: 'Pre-lab check (IC 7400): Fill the 2-input NAND gate output column Y = ~(A·B).',
+    kind: 'trace',
+    expected: ['1', '1', '1', '0'],
+    difficulty: 1,
+    co: 'CO2',
+    uiFormat: 'truth_table',
+    truthTable: {
+      inputs: ['A', 'B'],
+      outputLabel: 'Y (7400)',
+      rows: [
+        ['0', '0'],
+        ['0', '1'],
+        ['1', '0'],
+        ['1', '1'],
+      ],
+    },
+    hints: [
+      'NAND is the inversion of AND.',
+      'Y = 0 only when both inputs A and B are 1.',
+      'Rows (0,0), (0,1), (1,0) all output 1.',
+      'Output vector: [1, 1, 1, 0].',
+    ],
+    status: 'published',
+    ai_generated: false,
+    version: 1,
+  },
+  {
+    id: 'PRELAB-7447-SEGA',
+    topic: 'U2-COMBINATIONAL',
+    stem: 'Pre-lab check (IC 7447): Fill active-LOW segment a for BCD digits 0, 1, 2, 3 (0 = ON, 1 = OFF).',
+    kind: 'trace',
+    expected: ['0', '1', '0', '0'],
+    difficulty: 2,
+    co: 'CO2',
+    uiFormat: 'truth_table',
+    truthTable: {
+      inputs: ['D', 'C', 'B', 'A'],
+      outputLabel: 'a (active-LOW)',
+      rows: [
+        ['0', '0', '0', '0'],
+        ['0', '0', '0', '1'],
+        ['0', '0', '1', '0'],
+        ['0', '0', '1', '1'],
+      ],
+    },
+    hints: [
+      'Segment a is the top horizontal bar.',
+      '7447 outputs 0 to light a segment and 1 to keep it dark.',
+      'Digit 1 has no top bar (a = 1); digits 0, 2, 3 light the top bar (a = 0).',
+      'Active-LOW segment a for 0..3 is [0, 1, 0, 0].',
+    ],
+    status: 'published',
+    ai_generated: false,
+    version: 1,
+    misconceptionId: '7447-active-low',
+  },
+];
+
+export const VIVA_BANK: PreLabVivaQuestion[] = [
+  {
+    id: 'VIVA-TTL-1',
+    experiment: 'General TTL Bench Setup',
+    icNumber: '74xx',
+    kind: 'mcq',
+    prompt: 'What happens if an active-HIGH TTL input pin is left unconnected (floating) on the breadboard?',
+    choices: [
+      'It reliably reads as logic 0',
+      'It reads as logic 1 and picks up noise',
+      'It enters high-impedance tri-state output',
+      'It short-circuits Vcc to GND',
+    ],
+    expectedAnswer: 'It reads as logic 1 and picks up noise',
+    explanation:
+      'Open TTL inputs float HIGH (logic 1) due to internal emitter bias, causing unexpected logic behavior—always tie unused inputs to GND or Vcc.',
+  },
+  {
+    id: 'VIVA-7483-2',
+    experiment: '4-Bit Adder / Subtractor',
+    icNumber: '7483',
+    kind: 'short',
+    prompt: 'How do you perform A - B using an IC 7483 without an inverter IC on the carry path? State what B inputs and C0 receive.',
+    expectedAnswer: 'XOR gates invert B and C0 = 1',
+    explanation:
+      'Feed each Bi through an XOR gate (7486) with a mode control bit M = 1 (producing ~B) and connect M = 1 to C0 so the 7483 computes A + ~B + 1.',
+  },
+  {
+    id: 'VIVA-7447-3',
+    experiment: 'BCD to 7-Segment Display',
+    icNumber: '7447',
+    kind: 'mcq',
+    prompt: 'Which type of 7-segment LED display must be paired with an IC 7447?',
+    choices: [
+      'Common-cathode display (common pin to GND)',
+      'Common-anode display (common pin to +5V via resistor)',
+      'Either type with no wiring change',
+      'AC-coupled LCD panel',
+    ],
+    expectedAnswer: 'Common-anode display (common pin to +5V via resistor)',
+    explanation:
+      'The 7447 has active-LOW open-collector outputs that sink current, so the display must have a common anode tied to +5V (with current-limiting resistors).',
+  },
+  {
+    id: 'VIVA-7476-4',
+    experiment: 'Flip-Flops & Counters',
+    icNumber: '7476',
+    kind: 'short',
+    prompt: 'In an IC 7476, what voltage level activates /PRE and /CLR, and what happens if both are pulled LOW at the same time?',
+    expectedAnswer: 'Active-LOW (0); both Q and /Q go HIGH (invalid state)',
+    explanation:
+      '/PRE and /CLR are active-LOW. Pulling both to 0 forces both Q and /Q to 1 simultaneously, which is an indeterminate/disallowed state.',
+  },
+];
+
+export async function fetchDataRecords(): Promise<DataRecordEntry[]> {
+  try {
+    const response = await fetch('/api/prelab/records', { credentials: 'include' });
+    const ct = response.headers.get('content-type') ?? '';
+    if (response.ok && ct.includes('application/json')) {
+      return (await response.json()) as DataRecordEntry[];
+    }
+  } catch {
+    // Fall back to local storage until Chaitanya's prelab endpoint lands.
+  }
+  const raw = localStorage.getItem(DATA_RECORDS_KEY);
+  if (!raw) return [];
+  try {
+    return JSON.parse(raw) as DataRecordEntry[];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveDataRecord(entry: DataRecordEntry): Promise<DataRecordEntry[]> {
+  try {
+    await fetch('/api/prelab/records', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    });
+  } catch {
+    // Local fallback below.
+  }
+
+  const existing = await fetchDataRecords();
+  const exists = existing.some((item) => item.id === entry.id);
+  const next = exists
+    ? existing.map((item) => (item.id === entry.id ? entry : item))
+    : [entry, ...existing];
+  localStorage.setItem(DATA_RECORDS_KEY, JSON.stringify(next));
+
+  if (entry.status === 'saved') {
+    addLocalNotification({
+      kind: 'lab-update',
+      title: 'Pre-Lab data sheet saved',
+      message: `${entry.experimentNumber}: ${entry.experimentTitle} (${entry.icUsed})`,
+      targetRoute: '/prelab',
+    });
+  }
+  return next;
+}

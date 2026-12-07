@@ -1,0 +1,94 @@
+:root {
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg: #f7f8f4;
+  --surface: #ffffff;
+  --surface-muted: #f0f3ed;
+  --surface-feature: #eaf1ed;
+  --grid-line: rgba(23, 59, 76, 0.06);
+  --border: #d5ddd9;
+  --border-strong: #9fb4ae;
+
+  --text: #162630;
+  --text-muted: #43575b;
+
+  --accent: #145e63;
+  --accent-strong: #0e474b;
+  --accent-soft: #dbe9e4;
+  --accent-text: #ffffff;
+
+  --faculty-accent: #5e3896;
+  --faculty-accent-strong: #472875;
+  --faculty-soft: #efe9fa;
+  --faculty-border: #cbbbe8;
+
+  --bench-bg: #132b33;
+  --bench-border: #557977;
+  --bench-text: #eef6f4;
+  --bench-muted: #b7d2cd;
+  --bench-high-bg: #1f4f42;
+  --bench-high-text: #b7f1bb;
+
+  --info-bg: #edf5f8;
+  --info-border: #b6d3df;
+  --warn-bg: #fef7e6;
+  --warn-border: #e5c478;
+  --warn-text: #5d4004;
+  --danger-bg: #fdf0ef;
+  --danger-border: #e3b2ad;
+  --danger-text: #7b1e18;
+  --success-bg: #ebf7ee;
+  --success-border: #9fd1ac;
+  --success-text: #14532d;
+
+  --focus-ring: #b86f00;
+  --shadow-sm: 0 1px 2px rgba(16, 36, 44, 0.05);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+}
+
+[data-theme='dark'] {
+  --bg: #0f171a;
+  --surface: #162227;
+  --surface-muted: #131d21;
+  --surface-feature: #192b2c;
+  --grid-line: rgba(154, 214, 206, 0.06);
+  --border: #2a3e44;
+  --border-strong: #435f66;
+
+  --text: #e8f0ee;
+  --text-muted: #a6bcc0;
+
+  --accent: #5cd0c8;
+  --accent-strong: #17787c;
+  --accent-soft: #1b383a;
+  --accent-text: #ffffff;
+
+  --faculty-accent: #c39ef8;
+  --faculty-accent-strong: #6741a3;
+  --faculty-soft: #261d39;
+  --faculty-border: #4d3975;
+
+  --bench-bg: #0c1b20;
+  --bench-border: #3d6363;
+  --bench-text: #eef6f4;
+  --bench-muted: #9ec0bb;
+  --bench-high-bg: #1e4d3f;
+  --bench-high-text: #b7f1bb;
+
+  --info-bg: #142831;
+  --info-border: #2a4f5e;
+  --warn-bg: #2b2210;
+  --warn-border: #6f5420;
+  --warn-text: #f5d88a;
+  --danger-bg: #2f1717;
+  --danger-border: #763331;
+  --danger-text: #f6b2ad;
+  --success-bg: #132a1c;
+  --success-border: #2b6640;
+  --success-text: #9fe0b5;
+
+  --focus-ring: #f0b243;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
