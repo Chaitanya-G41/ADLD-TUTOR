@@ -1,0 +1,72 @@
+[
+  {
+    "id": "7483-inverted-carry",
+    "title": "7483 Inverted Carry in 2's Complement Subtraction",
+    "topicId": "U2-ADDERS",
+    "simulatorId": "register",
+    "symptom": "Treating Cout = 1 from a 7483 adder-subtractor as an overflow or borrow flag, or expecting Cout = 0 when A >= B.",
+    "explanation": "When subtracting A - B using 2's complement (A + ~B + 1 with C0 = 1), the 7483 performs unsigned addition on A and ~B + 1. Cout = 1 means A >= B (no borrow; result is non-negative). Cout = 0 means A < B (borrow occurred; result is negative in 2's complement).",
+    "fixRule": "Borrow = ~Cout for unsigned magnitude interpretation. Do not confuse Cout with signed 2's complement overflow (V = Cn XOR Cn-1).",
+    "example": "4 - 6 on 4 bits: 0100 + 1001 + 1 = 1110 with Cout = 0 (negative, -2). 6 - 4: 0110 + 1011 + 1 = 1 0010 -> Cout = 1, sum = 0010 (+2)."
+  },
+  {
+    "id": "7447-active-low",
+    "title": "7447 Active-Low Outputs on Common-Anode Display",
+    "topicId": "U2-COMBINATIONAL",
+    "simulatorId": null,
+    "symptom": "Assuming output = 1 lights a segment on the 7447 BCD-to-7-segment decoder.",
+    "explanation": "The 7447 drives common-anode 7-segment displays using open-collector active-LOW outputs (a through g). A logic 0 sinks current and turns a segment ON; a logic 1 turns the segment OFF.",
+    "fixRule": "Check active-LOW bubble conventions: for BCD 0 (0000), segments a–f are 0 (ON) and segment g is 1 (OFF). Control pins /LT and /RBI are also active-LOW.",
+    "example": "For BCD input 0001 (digit 1), only b=0 and c=0 are LOW (ON); a, d, e, f, g are 1 (OFF)."
+  },
+  {
+    "id": "booth-sign-extension",
+    "title": "Booth Algorithm Sign Extension & Initial Q-1",
+    "topicId": "U1-BOOTH",
+    "simulatorId": null,
+    "symptom": "Shifting 0 into the MSB of A during Booth right-shift, or initializing Q-1 to 1 instead of 0.",
+    "explanation": "Booth multiplication operates on signed 2's complement numbers. Every right shift of (A, Q, Q-1) must be an arithmetic right shift (ASR) that replicates the sign bit A[n-1] into itself. Q-1 always starts at 0 before cycle 1.",
+    "fixRule": "At each cycle inspect (Q0, Q-1): 01 -> A = A + M; 10 -> A = A - M; 00 or 11 -> no arithmetic op. Then perform ASR(A, Q, Q-1) keeping A's MSB unchanged.",
+    "example": "If A = 1101 (-3), Q = 0110, Q-1 = 0, ASR gives A = 1110, Q = 1011, Q-1 = 0 (sign bit 1 stays 1)."
+  },
+  {
+    "id": "ieee754-bias-hidden-bit",
+    "title": "IEEE 754 Single-Precision Bias (127) & Hidden Bit",
+    "topicId": "U1-IEEE754",
+    "simulatorId": null,
+    "symptom": "Forgetting the 127 bias, forgetting the implicit leading 1. for normal numbers, or using 2^-127 instead of 2^-126 for subnormals.",
+    "explanation": "In IEEE 754 binary32 (1 sign, 8 exponent, 23 fraction), stored exponent E = e + 127. Normal numbers (1 <= E <= 254) represent (-1)^S * (1.fraction) * 2^(E-127). Subnormal numbers (E = 0, fraction != 0) drop the hidden 1 and use fixed exponent -126: (-1)^S * (0.fraction) * 2^-126.",
+    "fixRule": "Check E first: E=0 & F=0 -> +/-0; E=0 & F!=0 -> subnormal (0.F * 2^-126); 1<=E<=254 -> normal (1.F * 2^(E-127)); E=255 -> Inf (F=0) or NaN (F!=0).",
+    "example": "Decimal -6.5 = -1.101 * 2^2 -> S=1, E = 2 + 127 = 129 (10000001), fraction = 101000...0 -> 0xC0D00000."
+  },
+  {
+    "id": "kmap-wrap-around",
+    "title": "K-Map Gray Code Order & Edge Wrap-Around",
+    "topicId": "U1-KMAP",
+    "simulatorId": null,
+    "symptom": "Labeling K-map axes 00, 01, 10, 11 instead of 00, 01, 11, 10, or missing wrap-around pairs/quads.",
+    "explanation": "Adjacent cells in a Karnaugh map may differ in only 1 bit (Gray code: 00, 01, 11, 10). Because of cyclic adjacency, top/bottom edges, left/right edges, and all four corners can form valid power-of-2 groups.",
+    "fixRule": "Verify axis order is 00, 01, 11, 10 before placing minterms. Group size must be 1, 2, 4, 8, or 16; prefer the largest valid groups covering every 1.",
+    "example": "Minterms m0, m2, m8, m10 in a 4-variable map sit at the four corners and merge into a single quad (B'D')."
+  },
+  {
+    "id": "floating-ttl-input",
+    "title": "Floating TTL Inputs Default to Logic 1",
+    "topicId": "U2-COMBINATIONAL",
+    "simulatorId": null,
+    "symptom": "Assuming an unconnected input pin on a 74xx TTL IC behaves as logic 0.",
+    "explanation": "Standard 74xx TTL inputs source current through an internal multi-emitter transistor when left open, so floating pins typically read as logic HIGH (1) and pick up noise.",
+    "fixRule": "Never leave TTL inputs floating: tie unused active-HIGH inputs to GND/Vcc as required by the gate, and check for floating inputs when debugging hardware benches.",
+    "example": "Leaving one input of a 7408 AND gate open makes it behave as if tied HIGH, passing the other input straight through."
+  },
+  {
+    "id": "johnson-unused-states",
+    "title": "Ring & Johnson Counter Lock-Out in Unused States",
+    "topicId": "U3-RING-JOHNSON",
+    "simulatorId": "register",
+    "symptom": "Expecting a 4-bit ring or Johnson counter to recover automatically from arbitrary power-up bit patterns.",
+    "explanation": "A 4-flip-flop register has 16 possible states. A standard ring counter cycles through 4 states and a Johnson counter cycles through 8 states; without self-correcting logic or reset, unused states form separate closed loops.",
+    "fixRule": "Always check power-up / preset initialization (e.g., 1000 for ring, 0000 for Johnson) or design self-correcting feedback.",
+    "example": "In a 4-bit Johnson counter, state 0101 transitions 0101 -> 1010 -> 0101... and never enters the main 8-state sequence."
+  }
+]

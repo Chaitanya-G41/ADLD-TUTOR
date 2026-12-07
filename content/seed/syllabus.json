@@ -1,7 +1,324 @@
-[
- {"id":"U1","title":"Arithmetic & simplification","topics":["Signed arithmetic","Multiplication and Booth recoding","Integer division","IEEE 754","Karnaugh maps","Quine–McCluskey"]},
- {"id":"U2","title":"Combinational & sequential logic","topics":["Parallel and carry-lookahead adders","Comparators, decoders and encoders","Multiplexers","Latches and flip-flops","Shift registers"]},
- {"id":"U3","title":"Applications of flip-flops","topics":["Ripple and synchronous counters","Ring and Johnson counters","Self-correcting counters","Clocked sequential networks","State-table reduction"]},
- {"id":"U4","title":"Computer organization & ISA","topics":["Functional units and performance","Memory operations","Addressing modes","Stacks and subroutines","ARM and x86 overview","Pipelining"]},
- {"id":"U5","title":"Processing, memory & I/O","topics":["Instruction execution","Hardwired and microprogrammed control","RAM and ROM","Cache mapping","Interrupts and DMA"]}
-]
+{
+  "course": "CS234AI",
+  "title": "Applied Digital Logic Design & Computer Organization",
+  "institution": "RVCE",
+  "units": [
+    {
+      "unit": 1,
+      "title": "Arithmetic & simplification",
+      "co": "CO1",
+      "hours": null,
+      "topics": [
+        {
+          "id": "U1-SIGNED",
+          "title": "Signed arithmetic",
+          "co": "CO1",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U1-BOOTH",
+          "title": "Multiplication and Booth recoding",
+          "co": "CO1",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U1-DIVISION",
+          "title": "Integer division",
+          "co": "CO1",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U1-IEEE754",
+          "title": "IEEE 754",
+          "co": "CO1",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U1-KMAP",
+          "title": "Karnaugh maps",
+          "co": "CO1",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U1-QM",
+          "title": "Quine–McCluskey",
+          "co": "CO1",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        }
+      ]
+    },
+    {
+      "unit": 2,
+      "title": "Combinational & sequential logic",
+      "co": "CO2",
+      "hours": null,
+      "topics": [
+        {
+          "id": "U2-ADDERS",
+          "title": "Parallel and carry-lookahead adders",
+          "co": "CO2",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "verified",
+          "readings": [
+            {
+              "book": "Givone",
+              "section": "5.1",
+              "label": "Adders"
+            }
+          ]
+        },
+        {
+          "id": "U2-COMBINATIONAL",
+          "title": "Comparators, decoders and encoders",
+          "co": "CO2",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "verified",
+          "readings": [
+            {
+              "book": "Givone",
+              "section": "5.3",
+              "label": "Comparators"
+            },
+            {
+              "book": "Givone",
+              "section": "5.4",
+              "label": "Decoders"
+            },
+            {
+              "book": "Givone",
+              "section": "5.5",
+              "label": "Encoders"
+            }
+          ]
+        },
+        {
+          "id": "U2-MUX",
+          "title": "Multiplexers",
+          "co": "CO2",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "verified",
+          "readings": [
+            {
+              "book": "Givone",
+              "section": "5.6",
+              "label": "Multiplexers"
+            }
+          ]
+        },
+        {
+          "id": "U2-LATCHES",
+          "title": "Latches and flip-flops",
+          "co": "CO2",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "verified",
+          "readings": [
+            {
+              "book": "Givone",
+              "section": "6.2",
+              "label": "Latches"
+            }
+          ]
+        },
+        {
+          "id": "U2-REGISTERS",
+          "title": "Shift registers",
+          "co": "CO2",
+          "hours": null,
+          "simulatorId": "register",
+          "readingsStatus": "pending_verification",
+          "readings": []
+        }
+      ]
+    },
+    {
+      "unit": 3,
+      "title": "Applications of flip-flops",
+      "co": "CO3",
+      "hours": null,
+      "topics": [
+        {
+          "id": "U3-COUNTERS",
+          "title": "Ripple and synchronous counters",
+          "co": "CO3",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U3-RING-JOHNSON",
+          "title": "Ring and Johnson counters",
+          "co": "CO3",
+          "hours": null,
+          "simulatorId": "register",
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U3-SELF-CORRECTING",
+          "title": "Self-correcting counters",
+          "co": "CO3",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U3-SEQUENTIAL",
+          "title": "Clocked sequential networks",
+          "co": "CO3",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U3-STATE-REDUCTION",
+          "title": "State-table reduction",
+          "co": "CO3",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        }
+      ]
+    },
+    {
+      "unit": 4,
+      "title": "Computer organization & ISA",
+      "co": "CO4",
+      "hours": null,
+      "topics": [
+        {
+          "id": "U4-ORG-PERF",
+          "title": "Functional units and performance",
+          "co": "CO4",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U4-MEMORY-OPS",
+          "title": "Memory operations",
+          "co": "CO4",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U4-ADDRESSING",
+          "title": "Addressing modes",
+          "co": "CO4",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U4-STACKS",
+          "title": "Stacks and subroutines",
+          "co": "CO4",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U4-ARM-X86",
+          "title": "ARM and x86 overview",
+          "co": "CO4",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U4-PIPELINING",
+          "title": "Pipelining",
+          "co": "CO4",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        }
+      ]
+    },
+    {
+      "unit": 5,
+      "title": "Processing, memory & I/O",
+      "co": "CO5",
+      "hours": null,
+      "topics": [
+        {
+          "id": "U5-EXECUTION",
+          "title": "Instruction execution",
+          "co": "CO5",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U5-CONTROL",
+          "title": "Hardwired and microprogrammed control",
+          "co": "CO5",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U5-RAM-ROM",
+          "title": "RAM and ROM",
+          "co": "CO5",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U5-CACHE",
+          "title": "Cache mapping",
+          "co": "CO5",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        },
+        {
+          "id": "U5-INTERRUPTS-DMA",
+          "title": "Interrupts and DMA",
+          "co": "CO5",
+          "hours": null,
+          "simulatorId": null,
+          "readingsStatus": "pending_verification",
+          "readings": []
+        }
+      ]
+    }
+  ]
+}
