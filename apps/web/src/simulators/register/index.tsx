@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { registerTrace, type RegisterMode, type ShiftDirection } from '../../../../../packages/engines-ts/register';
+import { registerTrace, type RegisterMode, type ShiftDirection, type UniversalOp } from '../../../../../packages/engines-ts/register';
 import { StepBar } from '../shared/StepBar';
 import { TimingDiagram, type TimingSignal } from '../shared/TimingDiagram';
 import { useStepper } from '../shared/useStepper';
@@ -8,22 +8,33 @@ import type { SimulatorMeta } from '../types';
 const MODES: { value: RegisterMode; label: string }[] = [
   { value: 'ring', label: 'Ring counter' },
   { value: 'johnson', label: 'Johnson counter' },
-  { value: 'right', label: 'Shift right' },
-  { value: 'left', label: 'Shift left' },
+  { value: 'siso', label: 'SISO (Serial-In Serial-Out)' },
+  { value: 'sipo', label: 'SIPO (Serial-In Parallel-Out)' },
+  { value: 'piso', label: 'PISO (Parallel-In Serial-Out)' },
+  { value: 'pipo', label: 'PIPO (Parallel-In Parallel-Out)' },
+  { value: 'universal', label: 'Universal 4-bit (Hold/Left/Right/Load)' },
+  { value: 'right', label: 'Shift right (0-fill)' },
+  { value: 'left', label: 'Shift left (0-fill)' },
   { value: 'hold', label: 'Hold' },
 ];
 
-const CYCLES = 16;
+const CYCLES = 8;
 const BIT_NAMES = ['Q3', 'Q2', 'Q1', 'Q0'];
 
 function defaultStart(mode: RegisterMode, direction: ShiftDirection, previous: string) {
-  if (mode === 'johnson') return '0000';
+  if (mode === 'johnson' || mode === 'siso' || mode === 'sipo') return '0000';
+  if (mode === 'piso' || mode === 'pipo' || mode === 'universal') return '1011';
   if (mode === 'ring') return direction === 'right' ? '1000' : '0001';
   return previous;
 }
 
 function describe(mode: RegisterMode, direction: ShiftDirection) {
   if (mode === 'hold') return 'Hold: the register keeps its value on every clock edge.';
+  if (mode === 'siso') return 'SISO: data enters serially 1 bit per clock and exits from the opposite end.';
+  if (mode === 'sipo') return 'SIPO: data enters serially 1 bit per clock and all 4 bits Q3..Q0 are read in parallel.';
+  if (mode === 'piso') return 'PISO: all 4 bits are loaded in parallel, then shifted out serially one bit per clock.';
+  if (mode === 'pipo') return 'PIPO: all 4 input bits are latched simultaneously onto Q3..Q0 on the clock edge.';
+  if (mode === 'universal') return 'Universal 4-bit shift register: select Hold (00), Shift Right (01), Shift Left (10), or Parallel Load (11) per clock.';
   const moves = direction === 'right' ? 'Bits move from Q3 toward Q0.' : 'Bits move from Q0 toward Q3.';
   const from = direction === 'right' ? 'Q0' : 'Q3';
   const into = direction === 'right' ? 'Q3' : 'Q0';
@@ -36,16 +47,30 @@ function RegisterSimulator() {
   const [mode, setMode] = useState<RegisterMode>('ring');
   const [direction, setDirection] = useState<ShiftDirection>('right');
   const [start, setStart] = useState('1000');
+  const [serialSeq, setSerialSeq] = useState('1011');
+  const [univOp, setUnivOp] = useState<'hold' | 'right' | 'left' | 'load'>('right');
 
-  const supportsDirection = mode === 'ring' || mode === 'johnson';
+  const supportsDirection = mode === 'ring' || mode === 'johnson' || mode === 'siso' || mode === 'sipo' || mode === 'piso';
   const effectiveDirection: ShiftDirection = mode === 'left' ? 'left' : mode === 'right' ? 'right' : direction;
 
-  const trace = useMemo(
-    () => registerTrace(parseInt(start || '0', 2), mode, CYCLES, effectiveDirection),
-    [start, mode, effectiveDirection],
-  );
+  const trace = useMemo(() => {
+    const val = parseInt(start.padEnd(4, '0').slice(0, 4) || '0', 2);
+    if (mode === 'universal') {
+      const ops: UniversalOp[] =
+        univOp === 'load'
+          ? [{ op: 'load', data: val }, { op: 'hold' }, { op: 'right', serial_in: 1 }, { op: 'left', serial_in: 0 }]
+          : Array.from({ length: CYCLES }, (_, i) => ({
+              op: univOp,
+              serial_in: Number(serialSeq[i % Math.max(1, serialSeq.length)] ?? '0'),
+              data: val,
+            }));
+      return registerTrace(val, 'universal', ops.length, effectiveDirection, 0, ops);
+    }
+    return registerTrace(val, mode, CYCLES, effectiveDirection, serialSeq || '0');
+  }, [start, mode, effectiveDirection, serialSeq, univOp]);
+
   const stepper = useStepper(trace.steps.length, { loop: true });
-  const current = trace.steps[stepper.step];
+  const current = trace.steps[stepper.step] ?? trace.steps[0];
   const bits = String(current.state.Q);
 
   const signals: TimingSignal[] = BIT_NAMES.map((name, i) => ({
@@ -68,7 +93,7 @@ function RegisterSimulator() {
   return (
     <>
       <h1>Watch the bits move</h1>
-      <p>Step a four-bit register one clock edge at a time. The default follows the trainer kit: bits move from Q3 toward Q0.</p>
+      <p>Step a four-bit register one clock edge at a time: ring, Johnson, SISO, SIPO, PISO, PIPO, and universal modes.</p>
 
       <section>
         <div className="controls">
@@ -91,8 +116,19 @@ function RegisterSimulator() {
               </select>
             </label>
           )}
+          {mode === 'universal' && (
+            <label>
+              Control (S1 S0)
+              <select value={univOp} onChange={(e) => { setUnivOp(e.target.value as 'hold' | 'right' | 'left' | 'load'); stepper.reset(); }}>
+                <option value="hold">00 — Hold</option>
+                <option value="right">01 — Shift right</option>
+                <option value="left">10 — Shift left</option>
+                <option value="load">11 — Parallel load demo</option>
+              </select>
+            </label>
+          )}
           <label>
-            Starting bits
+            Starting / parallel bits
             <input
               value={start}
               maxLength={4}
@@ -103,6 +139,20 @@ function RegisterSimulator() {
               }}
             />
           </label>
+          {(mode === 'siso' || mode === 'sipo' || mode === 'universal') && (
+            <label>
+              Serial input sequence
+              <input
+                value={serialSeq}
+                maxLength={8}
+                inputMode="numeric"
+                onChange={(event) => {
+                  setSerialSeq(event.target.value.replace(/[^01]/g, ''));
+                  stepper.reset();
+                }}
+              />
+            </label>
+          )}
         </div>
         <p>{describe(mode, effectiveDirection)}</p>
 
@@ -119,7 +169,11 @@ function RegisterSimulator() {
               </div>
             ))}
           </div>
-          <p aria-live={stepper.playing ? 'off' : 'polite'}>Register value: {bits}</p>
+          <p aria-live={stepper.playing ? 'off' : 'polite'}>
+            Register value: {bits}
+            {current.state.serial_out !== undefined ? ` · Serial out: ${String(current.state.serial_out)}` : ''}
+            {current.state.S1S0 !== undefined ? ` · S1S0: ${String(current.state.S1S0)}` : ''}
+          </p>
         </div>
 
         <StepBar stepper={stepper} label={current.label} />
@@ -144,7 +198,7 @@ export const simulator: SimulatorMeta = {
   id: 'register',
   title: 'Shift register and counters',
   unit: 2,
-  summary: 'Step a 4-bit register through shift, ring and Johnson modes and watch its timing diagram build.',
+  summary: 'Step a 4-bit register through SISO, SIPO, PISO, PIPO, universal, ring, and Johnson modes.',
   experiments: [6],
   component: RegisterSimulator,
 };
