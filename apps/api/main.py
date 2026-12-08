@@ -23,9 +23,12 @@ from auth import (
 )
 from config import Settings, load_settings
 from content import Question, load_questions, public_question
+from doubts import DoubtHubStore
+from lab import LabStore
 from practice import PracticeStore
 from store import InMemoryAuthStore, hash_token
 from totp import generate_totp_secret, verify_totp
+from tutor import TutorStore
 
 
 class AttemptSubmitRequest(BaseModel):
@@ -50,6 +53,63 @@ class PublishQuestionRequest(BaseModel):
 
 class CsvImportRequest(BaseModel):
     csv_text: str = Field(min_length=1)
+
+
+class CreateThreadRequest(BaseModel):
+    topic: str = Field(min_length=1, max_length=120)
+    title: str = Field(min_length=3, max_length=200)
+    what_i_tried: str = Field(min_length=1, max_length=4000)
+    where_stuck: str = Field(min_length=1, max_length=4000)
+    is_anonymous: bool = False
+    question_id: str | None = None
+    wrong_attempt: str | None = None
+    simulator_snapshot: dict | None = None
+
+
+class CreatePostRequest(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+    is_anonymous: bool = False
+
+
+class ReactionRequest(BaseModel):
+    kind: Literal["helpful", "clear", "needs_detail", "off_track"]
+
+
+class ModeratePostRequest(BaseModel):
+    action: Literal["restore", "hide"]
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class VerifyPostRequest(BaseModel):
+    pin_faq: bool = False
+
+
+class RevealAuthorRequest(BaseModel):
+    target_type: Literal["thread", "post"]
+    target_id: str = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class TutorAskRequest(BaseModel):
+    topic: str = Field(min_length=1, max_length=120)
+    prompt: str = Field(min_length=1, max_length=2000)
+    question_id: str | None = None
+    hint_level: int = Field(default=1, ge=1, le=4)
+
+
+class TutorFeedbackRequest(BaseModel):
+    rating: Literal["up", "down"]
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class TutorKillSwitchRequest(BaseModel):
+    enabled: bool
+
+
+class PrelabSubmitRequest(BaseModel):
+    pin_answers: dict[str, str]
+    truth_table: list[dict]
+    sketch_ref: str | None = None
 
 
 class GoogleLoginRequest(BaseModel):
@@ -78,6 +138,9 @@ def create_app(
     auth_store: InMemoryAuthStore | None = None,
     token_verifier: Callable[[str, str], dict] | None = None,
     practice_store: PracticeStore | None = None,
+    doubt_store: DoubtHubStore | None = None,
+    tutor_store: TutorStore | None = None,
+    lab_store: LabStore | None = None,
 ) -> FastAPI:
     app = FastAPI(title="ADLD Tutor", version="0.1.0")
     resolved_settings = settings or load_settings()
@@ -92,6 +155,9 @@ def create_app(
         except (ValueError, OSError):
             seeded_questions = []
         app.state.practice_store = PracticeStore(seeded_questions)
+    app.state.doubt_store = doubt_store or DoubtHubStore()
+    app.state.tutor_store = tutor_store or TutorStore()
+    app.state.lab_store = lab_store or LabStore()
 
     @app.get("/health")
     def health():
@@ -416,6 +482,275 @@ def create_app(
         except (ValueError, KeyError) as err:
             raise HTTPException(status_code=400, detail=f"Invalid CSV: {err}")
         return {"imported": len(imported), "ids": [q.id for q in imported]}
+
+    # --- Phase 3: Doubt Hub, Moderation, Notifications ---
+    @app.get("/api/doubts/similar")
+    def doubts_similar(
+        q: str,
+        request: Request,
+        topic: str | None = None,
+        _: Principal = Depends(current_principal),
+    ):
+        return {"matches": request.app.state.doubt_store.find_similar(q, topic=topic)}
+
+    @app.post("/api/doubts/threads")
+    def doubts_create_thread(
+        body: CreateThreadRequest,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        try:
+            thread = request.app.state.doubt_store.create_thread(
+                author_id=principal.user_id,
+                topic=body.topic,
+                title=body.title,
+                what_i_tried=body.what_i_tried,
+                where_stuck=body.where_stuck,
+                is_anonymous=body.is_anonymous,
+                question_id=body.question_id,
+                wrong_attempt=body.wrong_attempt,
+                simulator_snapshot=body.simulator_snapshot,
+            )
+        except PermissionError as err:
+            raise HTTPException(status_code=429, detail=str(err))
+        return request.app.state.doubt_store.serialize_thread(thread, get_store(request))
+
+    @app.get("/api/doubts/threads/{thread_id}")
+    def doubts_get_thread(
+        thread_id: str,
+        request: Request,
+        _: Principal = Depends(current_principal),
+    ):
+        thread = request.app.state.doubt_store.threads.get(thread_id)
+        if not thread:
+            raise HTTPException(status_code=404, detail="Thread not found")
+        return request.app.state.doubt_store.serialize_thread(thread, get_store(request))
+
+    @app.post("/api/doubts/threads/{thread_id}/posts")
+    def doubts_create_post(
+        thread_id: str,
+        body: CreatePostRequest,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        try:
+            post = request.app.state.doubt_store.create_post(
+                thread_id=thread_id,
+                author_id=principal.user_id,
+                body=body.body,
+                is_anonymous=body.is_anonymous,
+            )
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Thread not found")
+        except PermissionError as err:
+            raise HTTPException(status_code=429, detail=str(err))
+        return request.app.state.doubt_store.serialize_post(post, get_store(request))
+
+    @app.post("/api/doubts/posts/{post_id}/react")
+    def doubts_react(
+        post_id: str,
+        body: ReactionRequest,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        try:
+            post = request.app.state.doubt_store.react(post_id, principal.user_id, body.kind)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Post not found")
+        except ValueError as err:
+            raise HTTPException(status_code=400, detail=str(err))
+        return request.app.state.doubt_store.serialize_post(post, get_store(request))
+
+    @app.post("/api/doubts/threads/{thread_id}/solve/{post_id}")
+    def doubts_mark_solved(
+        thread_id: str,
+        post_id: str,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        try:
+            thread = request.app.state.doubt_store.mark_solved(thread_id, post_id, principal.user_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Thread or post not found")
+        except PermissionError as err:
+            raise HTTPException(status_code=403, detail=str(err))
+        return {"ok": True, "state": thread.state, "solved_post_id": thread.solved_post_id}
+
+    @app.post("/api/doubts/posts/{post_id}/verify")
+    def doubts_verify_post(
+        post_id: str,
+        body: VerifyPostRequest,
+        request: Request,
+        _: Principal = Depends(require_roles("ta", "faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        try:
+            post = request.app.state.doubt_store.verify_post(post_id, pin_faq=body.pin_faq)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Post not found")
+        return request.app.state.doubt_store.serialize_post(post, get_store(request))
+
+    @app.get("/api/moderation/queue")
+    def moderation_queue(
+        request: Request,
+        _: Principal = Depends(require_roles("ta", "faculty", "admin")),
+    ):
+        return {"items": request.app.state.doubt_store.moderation_queue()}
+
+    @app.post("/api/moderation/posts/{post_id}")
+    def moderation_act(
+        post_id: str,
+        body: ModeratePostRequest,
+        request: Request,
+        principal: Principal = Depends(require_roles("ta", "faculty", "admin")),
+        _: Principal = Depends(require_csrf),
+    ):
+        ip = request.client.host if request.client else None
+        try:
+            post = request.app.state.doubt_store.moderate_post(
+                post_id, body.action, body.reason, principal.user_id, get_store(request), ip=ip
+            )
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Post not found")
+        except ValueError as err:
+            raise HTTPException(status_code=400, detail=str(err))
+        return request.app.state.doubt_store.serialize_post(post, get_store(request))
+
+    @app.post("/api/admin/doubts/reveal")
+    def admin_reveal_anonymous(
+        body: RevealAuthorRequest,
+        request: Request,
+        principal: Principal = Depends(require_roles("admin")),
+        _: Principal = Depends(require_csrf),
+    ):
+        ip = request.client.host if request.client else None
+        try:
+            return request.app.state.doubt_store.reveal_anonymous_author(
+                body.target_type, body.target_id, body.reason, principal.user_id, get_store(request), ip=ip
+            )
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Target not found")
+        except ValueError as err:
+            raise HTTPException(status_code=400, detail=str(err))
+
+    @app.get("/api/notifications")
+    def list_notifications(
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        items = [
+            {
+                "id": n.id,
+                "kind": n.kind,
+                "payload": n.payload,
+                "read": n.read,
+                "created_at": n.created_at.isoformat(),
+            }
+            for n in request.app.state.doubt_store.notifications
+            if n.user_id == principal.user_id
+        ]
+        return {"notifications": items}
+
+    # --- Phase 3: AI Tutor ---
+    @app.post("/api/tutor/ask")
+    def tutor_ask(
+        body: TutorAskRequest,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        return request.app.state.tutor_store.ask(
+            user_id=principal.user_id,
+            topic=body.topic,
+            prompt=body.prompt,
+            doubt_store=request.app.state.doubt_store,
+            practice_store=request.app.state.practice_store,
+            question_id=body.question_id,
+            hint_level=body.hint_level,
+        )
+
+    @app.post("/api/tutor/messages/{message_id}/feedback")
+    def tutor_feedback(
+        message_id: str,
+        body: TutorFeedbackRequest,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        try:
+            msg = request.app.state.tutor_store.record_feedback(
+                message_id, principal.user_id, body.rating, body.reason
+            )
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Tutor message not found")
+        except ValueError as err:
+            raise HTTPException(status_code=400, detail=str(err))
+        return {"ok": True, "feedback": msg.feedback}
+
+    @app.post("/api/admin/tutor/kill-switch")
+    def admin_tutor_kill_switch(
+        body: TutorKillSwitchRequest,
+        request: Request,
+        principal: Principal = Depends(require_roles("admin")),
+        _: Principal = Depends(require_csrf),
+    ):
+        before = request.app.state.tutor_store.kill_switch_enabled
+        request.app.state.tutor_store.kill_switch_enabled = body.enabled
+        ip = request.client.host if request.client else None
+        get_store(request).record_audit(
+            actor_id=principal.user_id,
+            action="tutor.kill_switch",
+            target_type="feature_flag",
+            target_id="ai_tutor_kill_switch",
+            before_json={"enabled": before},
+            after_json={"enabled": body.enabled},
+            ip=ip,
+        )
+        return {"ok": True, "kill_switch_enabled": body.enabled}
+
+    # --- Phase 3: Pre-Lab Passport ---
+    @app.post("/api/lab/prelab/{experiment_id}")
+    def submit_prelab(
+        experiment_id: int,
+        body: PrelabSubmitRequest,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        try:
+            rec = request.app.state.lab_store.submit_prelab(
+                user_id=principal.user_id,
+                experiment_id=experiment_id,
+                pin_answers=body.pin_answers,
+                truth_table=body.truth_table,
+                sketch_ref=body.sketch_ref,
+            )
+        except ValueError as err:
+            raise HTTPException(status_code=400, detail=str(err))
+        return {"id": rec.id, "experiment_id": rec.experiment_id, "ready": rec.ready}
+
+    @app.get("/api/lab/prelab/{experiment_id}")
+    def get_prelab(
+        experiment_id: int,
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        rec = request.app.state.lab_store.get_student_prelab(principal.user_id, experiment_id)
+        if not rec:
+            raise HTTPException(status_code=404, detail="Pre-lab submission not found")
+        return {
+            "id": rec.id,
+            "experiment_id": rec.experiment_id,
+            "pin_answers": rec.pin_answers,
+            "truth_table": rec.truth_table,
+            "sketch_ref": rec.sketch_ref,
+            "ready": rec.ready,
+        }
+
+    @app.get("/api/faculty/lab/prelab/{experiment_id}")
+    def faculty_prelab_readiness(
+        experiment_id: int,
+        request: Request,
+        _: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        return {"students": request.app.state.lab_store.list_experiment_readiness(experiment_id)}
 
     @app.get("/api/admin/allowlist")
     def list_allowlist(
