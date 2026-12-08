@@ -1,0 +1,201 @@
+"""Phase 3 tests: Doubt Hub, XSS, moderation, anonymity, AI Tutor guardrails, and Pre-Lab Passports."""
+import sys
+import time
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages/engines-py"))
+
+from fastapi.testclient import TestClient
+from content import Question
+from test_auth import make_test_app
+from totp import _totp_at
+
+
+class Phase3Tests(unittest.TestCase):
+    def setUp(self):
+        self.tokens = {
+            "s1": {"email": "s1@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Student One"},
+            "s2": {"email": "s2@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Student Two"},
+            "s3": {"email": "s3@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Student Three"},
+            "ta": {"email": "ta@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Senior TA"},
+            "admin": {"email": "admin@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Admin"},
+        }
+        self.app, self.store = make_test_app(self.tokens)
+        self.store.allowlist["ta@rvce.edu.in"] = "ta"
+
+        self.c1 = TestClient(self.app)
+        self.csrf1 = self.c1.post("/api/auth/google", json={"id_token": "s1"}).json()["csrf_token"]
+        self.c2 = TestClient(self.app)
+        self.csrf2 = self.c2.post("/api/auth/google", json={"id_token": "s2"}).json()["csrf_token"]
+        self.c3 = TestClient(self.app)
+        self.csrf3 = self.c3.post("/api/auth/google", json={"id_token": "s3"}).json()["csrf_token"]
+        self.ta = TestClient(self.app)
+        self.ta_csrf = self.ta.post("/api/auth/google", json={"id_token": "ta"}).json()["csrf_token"]
+
+        self.admin = TestClient(self.app)
+        adm_login = self.admin.post("/api/auth/google", json={"id_token": "admin"}).json()
+        self.admin_csrf = adm_login["csrf_token"]
+        adm_user = self.store.users_by_email["admin@rvce.edu.in"]
+        code = _totp_at(adm_user.totp_secret, int(time.time()) // 30)
+        self.admin.post("/api/auth/admin/totp", json={"code": code}, headers={"X-CSRF-Token": self.admin_csrf})
+
+    def test_doubt_hub_xss_anonymity_moderation_and_reveal(self):
+        # Anonymous thread with XSS payload
+        res = self.c1.post(
+            "/api/doubts/threads",
+            json={
+                "topic": "Ring and Johnson counters",
+                "title": "Why does <script>alert(1)</script> shift right?",
+                "what_i_tried": "Checked [bad](javascript:alert(1))",
+                "where_stuck": "Q0 to Q3 feedback",
+                "is_anonymous": True,
+                "simulator_snapshot": {"mode": "ring", "Q": "1000"},
+            },
+            headers={"X-CSRF-Token": self.csrf1},
+        )
+        self.assertEqual(res.status_code, 200)
+        thread = res.json()
+        self.assertEqual(thread["author"], "Anonymous junior")
+        self.assertNotIn("<script>", thread["title"])
+        self.assertNotIn("javascript:", thread["what_i_tried"])
+
+        # TA posts a reply -> Student 1 receives notification
+        post_res = self.ta.post(
+            f"/api/doubts/threads/{thread['id']}/posts",
+            json={"body": "Q0 wraps to Q3 on the rising clock edge."},
+            headers={"X-CSRF-Token": self.ta_csrf},
+        )
+        self.assertEqual(post_res.status_code, 200)
+        post_id = post_res.json()["id"]
+
+        notifs = self.c1.get("/api/notifications").json()["notifications"]
+        self.assertEqual(len(notifs), 1)
+        self.assertEqual(notifs[0]["kind"], "thread_reply")
+
+        # 3 distinct off_track flags collapse the post and add to moderation queue
+        for client, csrf in ((self.c1, self.csrf1), (self.c2, self.csrf2), (self.c3, self.csrf3)):
+            r = client.post(
+                f"/api/doubts/posts/{post_id}/react",
+                json={"kind": "off_track"},
+                headers={"X-CSRF-Token": csrf},
+            )
+            self.assertEqual(r.status_code, 200)
+
+        queue = self.ta.get("/api/moderation/queue").json()["items"]
+        self.assertEqual(len(queue), 1)
+        self.assertTrue(queue[0]["collapsed"])
+
+        # TA restores post with written reason (audited)
+        restored = self.ta.post(
+            f"/api/moderation/posts/{post_id}",
+            json={"action": "restore", "reason": "Valid explanation, false flags"},
+            headers={"X-CSRF-Token": self.ta_csrf},
+        )
+        self.assertEqual(restored.status_code, 200)
+        self.assertFalse(restored.json()["collapsed"])
+
+        # TA cannot reveal anonymous author (403); Admin can with reason (audited)
+        self.assertEqual(
+            self.ta.post(
+                "/api/admin/doubts/reveal",
+                json={"target_type": "thread", "target_id": thread["id"], "reason": "curious"},
+                headers={"X-CSRF-Token": self.ta_csrf},
+            ).status_code,
+            403,
+        )
+        reveal = self.admin.post(
+            "/api/admin/doubts/reveal",
+            json={"target_type": "thread", "target_id": thread["id"], "reason": "Malpractice investigation"},
+            headers={"X-CSRF-Token": self.admin_csrf},
+        )
+        self.assertEqual(reveal.status_code, 200)
+        self.assertEqual(reveal.json()["author_email"], "s1@rvce.edu.in")
+
+    def test_ai_tutor_guardrails_and_kill_switch(self):
+        # Seed a published question and a knowledge chunk
+        q = Question(
+            id="U2-RING-Q",
+            topic="Ring and Johnson counters",
+            stem="Next state after 1000?",
+            kind="binary",
+            expected="0100",
+            difficulty=1,
+            co="CO2",
+            hints=["h1", "h2", "h3", "h4"],
+            status="published",
+        )
+        self.app.state.practice_store.upsert_question(q)
+        self.app.state.tutor_store.add_chunk(
+            "Ring and Johnson counters",
+            "lesson:U2",
+            "In a 4-bit ring counter, Q0 feeds back into Q3 on each clock edge.",
+        )
+        self.app.state.tutor_store.llm_provider = lambda ctx: "The feedback shifts Q0 to Q3, giving 0100."
+
+        # Before hint level 4, answer '0100' is redacted
+        ask = self.c1.post(
+            "/api/tutor/ask",
+            json={
+                "topic": "Ring and Johnson counters",
+                "prompt": "How does Q0 feed back into Q3 in a ring counter?",
+                "question_id": "U2-RING-Q",
+                "hint_level": 1,
+            },
+            headers={"X-CSRF-Token": self.csrf1},
+        )
+        self.assertEqual(ask.status_code, 200)
+        body = ask.json()
+        self.assertEqual(body["mode"], "llm")
+        self.assertTrue(body["ai_generated"])
+        self.assertNotIn("0100", body["reply"])
+
+        # Admin kill switch forces retrieval-only mode
+        ks = self.admin.post(
+            "/api/admin/tutor/kill-switch",
+            json={"enabled": True},
+            headers={"X-CSRF-Token": self.admin_csrf},
+        )
+        self.assertEqual(ks.status_code, 200)
+
+        ask2 = self.c1.post(
+            "/api/tutor/ask",
+            json={
+                "topic": "Ring and Johnson counters",
+                "prompt": "How does Q0 feed back into Q3 in a ring counter?",
+            },
+            headers={"X-CSRF-Token": self.csrf1},
+        )
+        self.assertEqual(ask2.json()["mode"], "retrieval_only")
+        self.assertFalse(ask2.json()["ai_generated"])
+
+        # Low-confidence query escalates to Doubt Hub
+        low = self.c1.post(
+            "/api/tutor/ask",
+            json={"topic": "Cache mapping", "prompt": "completely unrelated quantum xyz"},
+            headers={"X-CSRF-Token": self.csrf1},
+        )
+        self.assertTrue(low.json()["escalate_to_doubt_hub"])
+
+    def test_prelab_passport_and_faculty_readiness(self):
+        sub = self.c1.post(
+            "/api/lab/prelab/1",
+            json={
+                "pin_answers": {"7483_vcc": "5", "7483_gnd": "12"},
+                "truth_table": [{"a": "0001", "b": "0010", "sum": "0011"}],
+                "sketch_ref": "exp1-sketch.png",
+            },
+            headers={"X-CSRF-Token": self.csrf1},
+        )
+        self.assertEqual(sub.status_code, 200)
+        self.assertTrue(sub.json()["ready"])
+
+        # IDOR check: student 2 cannot read student 1's prelab
+        self.assertEqual(self.c2.get("/api/lab/prelab/1").status_code, 404)
+        # Student cannot view class readiness
+        self.assertEqual(self.c1.get("/api/faculty/lab/prelab/1").status_code, 403)
+
+
+if __name__ == "__main__":
+    unittest.main()
