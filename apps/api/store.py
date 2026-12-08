@@ -1,0 +1,203 @@
+"""State store for users, sessions, role allow-lists, consent, and audit logs."""
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+import hashlib
+import secrets
+import uuid
+
+
+def hash_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+@dataclass
+class UserRecord:
+    id: str
+    email: str
+    name: str
+    role: str = "student"
+    section: str | None = None
+    status: str = "active"
+    totp_secret: str | None = None
+    consent_version: str | None = None
+
+
+@dataclass
+class SessionRecord:
+    id: str
+    user_id: str
+    token_hash: str
+    csrf_token: str
+    expires_at: datetime
+    last_seen_at: datetime
+    totp_verified: bool = False
+
+
+@dataclass
+class AuditRecord:
+    id: int
+    actor_id: str | None
+    action: str
+    target_type: str
+    target_id: str | None
+    before_json: dict | None
+    after_json: dict | None
+    ip: str | None
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class InMemoryAuthStore:
+    """In-memory store used for fast unit tests and local development without Postgres."""
+
+    def __init__(self, admin_emails: frozenset[str] = frozenset()):
+        self.users_by_id: dict[str, UserRecord] = {}
+        self.users_by_email: dict[str, UserRecord] = {}
+        self.allowlist: dict[str, str] = {email: "admin" for email in admin_emails}
+        self.sessions_by_hash: dict[str, SessionRecord] = {}
+        self.audit_log: list[AuditRecord] = []
+        self._audit_seq = 0
+
+    def resolve_role(self, email: str) -> str:
+        return self.allowlist.get(email.lower(), "student")
+
+    def upsert_user(self, email: str, name: str) -> UserRecord:
+        normalized = email.lower()
+        role = self.resolve_role(normalized)
+        existing = self.users_by_email.get(normalized)
+        if existing:
+            existing.name = name
+            existing.role = role
+            return existing
+        user = UserRecord(
+            id=str(uuid.uuid4()),
+            email=normalized,
+            name=name,
+            role=role,
+        )
+        self.users_by_id[user.id] = user
+        self.users_by_email[normalized] = user
+        return user
+
+    def create_session(
+        self,
+        user_id: str,
+        ttl_seconds: int,
+        now: datetime | None = None,
+    ) -> tuple[str, SessionRecord]:
+        current = now or datetime.now(timezone.utc)
+        raw_token = secrets.token_urlsafe(32)
+        record = SessionRecord(
+            id=str(uuid.uuid4()),
+            user_id=user_id,
+            token_hash=hash_token(raw_token),
+            csrf_token=secrets.token_urlsafe(24),
+            expires_at=current + timedelta(seconds=ttl_seconds),
+            last_seen_at=current,
+        )
+        self.sessions_by_hash[record.token_hash] = record
+        return raw_token, record
+
+    def get_session(
+        self,
+        raw_token: str,
+        idle_timeout_seconds: int,
+        now: datetime | None = None,
+    ) -> tuple[SessionRecord, UserRecord] | None:
+        current = now or datetime.now(timezone.utc)
+        token_hash = hash_token(raw_token)
+        session = self.sessions_by_hash.get(token_hash)
+        if not session:
+            return None
+        if current >= session.expires_at:
+            self.sessions_by_hash.pop(token_hash, None)
+            return None
+        if (current - session.last_seen_at).total_seconds() > idle_timeout_seconds:
+            self.sessions_by_hash.pop(token_hash, None)
+            return None
+        user = self.users_by_id.get(session.user_id)
+        if not user or user.status != "active":
+            return None
+        session.last_seen_at = current
+        return session, user
+
+    def delete_session(self, raw_token: str) -> None:
+        self.sessions_by_hash.pop(hash_token(raw_token), None)
+
+    def delete_user_sessions(self, user_id: str) -> int:
+        to_delete = [
+            key
+            for key, sess in self.sessions_by_hash.items()
+            if sess.user_id == user_id
+        ]
+        for key in to_delete:
+            del self.sessions_by_hash[key]
+        return len(to_delete)
+
+    def set_allowlist_role(
+        self,
+        email: str,
+        role: str,
+        actor_id: str | None,
+        ip: str | None = None,
+    ) -> None:
+        normalized = email.lower()
+        before = self.allowlist.get(normalized)
+        self.allowlist[normalized] = role
+        if normalized in self.users_by_email:
+            self.users_by_email[normalized].role = role
+        self.record_audit(
+            actor_id=actor_id,
+            action="allowlist.set",
+            target_type="role_allowlist",
+            target_id=normalized,
+            before_json={"role": before} if before else None,
+            after_json={"role": role},
+            ip=ip,
+        )
+
+    def deactivate_user(
+        self,
+        user_id: str,
+        actor_id: str,
+        ip: str | None = None,
+    ) -> UserRecord | None:
+        user = self.users_by_id.get(user_id)
+        if not user:
+            return None
+        before_status = user.status
+        user.status = "deactivated"
+        self.delete_user_sessions(user_id)
+        self.record_audit(
+            actor_id=actor_id,
+            action="user.deactivate",
+            target_type="user",
+            target_id=user_id,
+            before_json={"status": before_status},
+            after_json={"status": "deactivated"},
+            ip=ip,
+        )
+        return user
+
+    def record_audit(
+        self,
+        actor_id: str | None,
+        action: str,
+        target_type: str,
+        target_id: str | None,
+        before_json: dict | None,
+        after_json: dict | None,
+        ip: str | None = None,
+    ) -> AuditRecord:
+        self._audit_seq += 1
+        entry = AuditRecord(
+            id=self._audit_seq,
+            actor_id=actor_id,
+            action=action,
+            target_type=target_type,
+            target_id=target_id,
+            before_json=before_json,
+            after_json=after_json,
+            ip=ip,
+        )
+        self.audit_log.append(entry)
+        return entry
