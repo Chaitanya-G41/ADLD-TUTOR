@@ -1,0 +1,20 @@
+{$SITE_ADDRESS:localhost} {
+	encode gzip zstd
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com; frame-src https://www.youtube.com https://accounts.google.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://accounts.google.com;"
+	}
+
+	@api path /api/* /health /readiness
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:5173
+	}
+}
