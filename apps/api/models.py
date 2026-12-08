@@ -152,3 +152,47 @@ class FeatureFlag(Base):
     key: Mapped[str] = mapped_column(String, primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Attempt(Base):
+    __tablename__ = "attempts"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"))
+    question_id: Mapped[str] = mapped_column(Text, ForeignKey("questions.id", ondelete="CASCADE"))
+    answer_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    partial_credit: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    first_wrong_position: Mapped[int | None] = mapped_column(Integer)
+    error_category: Mapped[str | None] = mapped_column(Text)
+    hints_used: Mapped[int] = mapped_column(SmallInteger, default=0, nullable=False)
+    time_taken_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    simulator_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Progress(Base):
+    __tablename__ = "progress"
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    topic: Mapped[str] = mapped_column(Text, primary_key=True)
+    mastery: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ReviewSchedule(Base):
+    __tablename__ = "review_schedule"
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    topic: Mapped[str] = mapped_column(Text, primary_key=True)
+    interval_days: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ExamSession(Base):
+    __tablename__ = "exam_sessions"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"))
+    question_ids: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    score: Mapped[float | None] = mapped_column(Float)
+
