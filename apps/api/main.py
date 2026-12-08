@@ -22,9 +22,34 @@ from auth import (
     verify_google_id_token,
 )
 from config import Settings, load_settings
-from content import load_questions, public_question
+from content import Question, load_questions, public_question
+from practice import PracticeStore
 from store import InMemoryAuthStore, hash_token
 from totp import generate_totp_secret, verify_totp
+
+
+class AttemptSubmitRequest(BaseModel):
+    question_id: str = Field(min_length=1)
+    answer: str | list[str]
+    time_taken_seconds: int = Field(default=0, ge=0, le=36000)
+    simulator_snapshot: dict | None = None
+
+
+class ExamStartRequest(BaseModel):
+    duration_minutes: int = Field(default=20, ge=1, le=180)
+    limit: int = Field(default=10, ge=1, le=50)
+
+
+class ExamSubmitRequest(BaseModel):
+    answers: dict[str, str | list[str]]
+
+
+class PublishQuestionRequest(BaseModel):
+    clear_ai_flag: bool = False
+
+
+class CsvImportRequest(BaseModel):
+    csv_text: str = Field(min_length=1)
 
 
 class GoogleLoginRequest(BaseModel):
@@ -52,12 +77,21 @@ def create_app(
     settings: Settings | None = None,
     auth_store: InMemoryAuthStore | None = None,
     token_verifier: Callable[[str, str], dict] | None = None,
+    practice_store: PracticeStore | None = None,
 ) -> FastAPI:
     app = FastAPI(title="ADLD Tutor", version="0.1.0")
     resolved_settings = settings or load_settings()
     app.state.settings = resolved_settings
     app.state.auth_store = auth_store or InMemoryAuthStore(resolved_settings.admin_emails)
     app.state.token_verifier = token_verifier or verify_google_id_token
+    if practice_store is not None:
+        app.state.practice_store = practice_store
+    else:
+        try:
+            seeded_questions = load_questions(ROOT / "content/seed/questions.json")
+        except (ValueError, OSError):
+            seeded_questions = []
+        app.state.practice_store = PracticeStore(seeded_questions)
 
     @app.get("/health")
     def health():
@@ -217,6 +251,171 @@ def create_app(
     @app.get("/api/faculty/health")
     def faculty_health(_: Principal = Depends(require_roles("faculty", "admin"))):
         return {"ok": True, "scope": "faculty"}
+
+    @app.get("/api/practice/questions")
+    def practice_questions(
+        request: Request,
+        topic: str | None = None,
+        _: Principal = Depends(current_principal),
+    ):
+        return request.app.state.practice_store.list_published(topic=topic)
+
+    @app.get("/api/practice/next")
+    def practice_next(
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        q = request.app.state.practice_store.next_question(principal.user_id)
+        if not q:
+            raise HTTPException(status_code=404, detail="No published questions available")
+        return q
+
+    @app.post("/api/practice/attempts")
+    def practice_submit_attempt(
+        body: AttemptSubmitRequest,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        try:
+            return request.app.state.practice_store.submit_attempt(
+                user_id=principal.user_id,
+                question_id=body.question_id,
+                answer=body.answer,
+                time_taken_seconds=body.time_taken_seconds,
+                simulator_snapshot=body.simulator_snapshot,
+            )
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Question not found")
+
+    @app.get("/api/practice/attempts")
+    def practice_list_attempts(
+        request: Request,
+        question_id: str | None = None,
+        principal: Principal = Depends(current_principal),
+    ):
+        return {
+            "attempts": request.app.state.practice_store.get_user_attempts(
+                principal.user_id, question_id=question_id
+            )
+        }
+
+    @app.post("/api/practice/questions/{question_id}/hints/{level}")
+    def practice_unlock_hint(
+        question_id: str,
+        level: int,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        try:
+            return request.app.state.practice_store.unlock_hint(
+                principal.user_id, question_id, level
+            )
+        except ValueError as err:
+            raise HTTPException(status_code=400, detail=str(err))
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Question not found")
+        except PermissionError as err:
+            raise HTTPException(status_code=403, detail=str(err))
+
+    @app.get("/api/practice/mastery")
+    def practice_mastery(
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        return {"mastery": request.app.state.practice_store.get_mastery(principal.user_id)}
+
+    @app.get("/api/practice/reviews")
+    def practice_reviews(
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        return {"due": request.app.state.practice_store.get_due_reviews(principal.user_id)}
+
+    @app.post("/api/practice/exam/start")
+    def practice_exam_start(
+        body: ExamStartRequest,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        try:
+            return request.app.state.practice_store.start_exam(
+                principal.user_id,
+                duration_minutes=body.duration_minutes,
+                limit=body.limit,
+            )
+        except ValueError as err:
+            raise HTTPException(status_code=400, detail=str(err))
+
+    @app.post("/api/practice/exam/{exam_id}/submit")
+    def practice_exam_submit(
+        exam_id: str,
+        body: ExamSubmitRequest,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        try:
+            return request.app.state.practice_store.submit_exam(
+                principal.user_id, exam_id, body.answers
+            )
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Exam session not found")
+        except ValueError as err:
+            raise HTTPException(status_code=400, detail=str(err))
+        except PermissionError as err:
+            raise HTTPException(status_code=403, detail=str(err))
+
+    @app.get("/api/faculty/questions")
+    def faculty_list_questions(
+        request: Request,
+        _: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        return [
+            q.model_dump()
+            for q in request.app.state.practice_store.questions.values()
+        ]
+
+    @app.post("/api/faculty/questions")
+    def faculty_upsert_question(
+        question: Question,
+        request: Request,
+        _: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        saved = request.app.state.practice_store.upsert_question(question)
+        return saved.model_dump()
+
+    @app.post("/api/faculty/questions/{question_id}/publish")
+    def faculty_publish_question(
+        question_id: str,
+        body: PublishQuestionRequest,
+        request: Request,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+        _: Principal = Depends(require_csrf),
+    ):
+        ip = request.client.host if request.client else None
+        published = request.app.state.practice_store.publish_question(
+            question_id,
+            actor_id=principal.user_id,
+            auth_store=get_store(request),
+            clear_ai_flag=body.clear_ai_flag,
+            ip=ip,
+        )
+        if not published:
+            raise HTTPException(status_code=404, detail="Question not found")
+        return published.model_dump()
+
+    @app.post("/api/faculty/questions/import-csv")
+    def faculty_import_csv(
+        body: CsvImportRequest,
+        request: Request,
+        _: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        try:
+            imported = request.app.state.practice_store.import_csv(body.csv_text)
+        except (ValueError, KeyError) as err:
+            raise HTTPException(status_code=400, detail=f"Invalid CSV: {err}")
+        return {"imported": len(imported), "ids": [q.id for q in imported]}
 
     @app.get("/api/admin/allowlist")
     def list_allowlist(
