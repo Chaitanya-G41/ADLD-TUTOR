@@ -196,3 +196,58 @@ class ExamSession(Base):
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     score: Mapped[float | None] = mapped_column(Float)
 
+
+class Thread(Base):
+    __tablename__ = "threads"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    topic: Mapped[str] = mapped_column(Text, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    what_i_tried: Mapped[str] = mapped_column(Text, nullable=False)
+    where_stuck: Mapped[str] = mapped_column(Text, nullable=False)
+    question_id: Mapped[str | None] = mapped_column(Text, ForeignKey("questions.id"))
+    wrong_attempt: Mapped[str | None] = mapped_column(Text)
+    simulator_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    author_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"))
+    is_anonymous: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    state: Mapped[str] = mapped_column(Text, default="open", nullable=False)
+    solved_post_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False))
+    pinned_faq: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Post(Base):
+    __tablename__ = "posts"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    thread_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("threads.id", ondelete="CASCADE"))
+    author_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"))
+    is_anonymous: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    collapsed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    payload_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PrelabSubmission(Base):
+    __tablename__ = "prelab_submissions"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"))
+    experiment_id: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    pin_answers_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    truth_table_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    sketch_ref: Mapped[str | None] = mapped_column(Text)
+    ready: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
