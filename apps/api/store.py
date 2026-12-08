@@ -1,7 +1,9 @@
 """State store for users, sessions, role allow-lists, consent, and audit logs."""
+import csv
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import hashlib
+import io
 import secrets
 import uuid
 
@@ -53,6 +55,13 @@ class InMemoryAuthStore:
         self.users_by_id: dict[str, UserRecord] = {}
         self.users_by_email: dict[str, UserRecord] = {}
         self.allowlist: dict[str, str] = {email: "admin" for email in admin_emails}
+        self.roster: dict[str, dict] = {}
+        self.faculty_sections: dict[str, set[str]] = {}
+        self.feature_flags: dict[str, bool] = {
+            "doubt_hub": True,
+            "ai_tutor": True,
+            "exam_week_mode": False,
+        }
         self.sessions_by_hash: dict[str, SessionRecord] = {}
         self.audit_log: list[AuditRecord] = []
         self._audit_seq = 0
@@ -63,20 +72,94 @@ class InMemoryAuthStore:
     def upsert_user(self, email: str, name: str) -> UserRecord:
         normalized = email.lower()
         role = self.resolve_role(normalized)
+        roster_entry = self.roster.get(normalized)
         existing = self.users_by_email.get(normalized)
         if existing:
             existing.name = name
             existing.role = role
+            if existing.section is None and roster_entry:
+                existing.section = roster_entry["section"]
             return existing
         user = UserRecord(
             id=str(uuid.uuid4()),
             email=normalized,
             name=name,
             role=role,
+            section=roster_entry["section"] if roster_entry else None,
         )
         self.users_by_id[user.id] = user
         self.users_by_email[normalized] = user
         return user
+
+    def import_roster_csv(
+        self,
+        csv_text: str,
+        actor_id: str,
+        ip: str | None = None,
+    ) -> int:
+        reader = csv.DictReader(io.StringIO(csv_text))
+        count = 0
+        for row in reader:
+            email = row["email"].strip().lower()
+            section = row["section"].strip()
+            self.roster[email] = {
+                "usn": row["usn"].strip(),
+                "name": row["name"].strip(),
+                "section": section,
+                "branch": row["branch"].strip(),
+                "semester": int(row["semester"]),
+            }
+            if email in self.users_by_email and self.users_by_email[email].section is None:
+                self.users_by_email[email].section = section
+            count += 1
+        self.record_audit(
+            actor_id=actor_id,
+            action="roster.import",
+            target_type="roster",
+            target_id=None,
+            before_json=None,
+            after_json={"imported_count": count},
+            ip=ip,
+        )
+        return count
+
+    def set_feature_flag(
+        self,
+        key: str,
+        enabled: bool,
+        actor_id: str,
+        ip: str | None = None,
+    ) -> dict[str, bool]:
+        before = self.feature_flags.get(key)
+        self.feature_flags[key] = enabled
+        self.record_audit(
+            actor_id=actor_id,
+            action="feature_flag.set",
+            target_type="feature_flag",
+            target_id=key,
+            before_json={"enabled": before} if before is not None else None,
+            after_json={"enabled": enabled},
+            ip=ip,
+        )
+        return self.feature_flags
+
+    def delete_account(self, user_id: str, ip: str | None = None) -> bool:
+        user = self.users_by_id.get(user_id)
+        if not user:
+            return False
+        user.status = "deactivated"
+        user.name = "Deleted User"
+        self.delete_user_sessions(user_id)
+        self.record_audit(
+            actor_id=user_id,
+            action="account.delete",
+            target_type="user",
+            target_id=user_id,
+            before_json={"status": "active"},
+            after_json={"status": "deactivated"},
+            ip=ip,
+        )
+        return True
 
     def create_session(
         self,
