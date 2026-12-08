@@ -4,12 +4,18 @@ import sys
 from pathlib import Path
 from typing import Callable, Literal
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "packages/engines-py"))
 
+from analytics import (
+    co_attainment_csv,
+    compute_class_insights,
+    compute_co_attainment,
+    student_drilldown,
+)
 from auth import (
     SESSION_COOKIE_NAME,
     Principal,
@@ -110,6 +116,11 @@ class PrelabSubmitRequest(BaseModel):
     pin_answers: dict[str, str]
     truth_table: list[dict]
     sketch_ref: str | None = None
+
+
+class FeatureFlagRequest(BaseModel):
+    key: str = Field(min_length=1, max_length=64)
+    enabled: bool
 
 
 class GoogleLoginRequest(BaseModel):
@@ -751,6 +762,142 @@ def create_app(
         _: Principal = Depends(require_roles("faculty", "admin")),
     ):
         return {"students": request.app.state.lab_store.list_experiment_readiness(experiment_id)}
+
+    # --- Phase 4: Faculty Class Insights, CO Attainment, Roster, Flags, DPDP ---
+    @app.get("/api/faculty/insights")
+    def faculty_class_insights(
+        request: Request,
+        section: str | None = None,
+        _: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        return compute_class_insights(
+            request.app.state.practice_store,
+            request.app.state.doubt_store,
+            get_store(request),
+            section=section,
+        )
+
+    @app.get("/api/faculty/insights/students/{student_id}")
+    def faculty_student_drilldown(
+        student_id: str,
+        request: Request,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        store = get_store(request)
+        if principal.role == "admin":
+            sections = {u.section for u in store.users_by_id.values() if u.section}
+        else:
+            sections = store.faculty_sections.get(principal.email, set())
+        try:
+            return student_drilldown(
+                student_id,
+                sections,
+                request.app.state.practice_store,
+                request.app.state.doubt_store,
+                store,
+            )
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Student not found")
+        except PermissionError as err:
+            raise HTTPException(status_code=403, detail=str(err))
+
+    @app.get("/api/faculty/co-attainment")
+    def faculty_co_attainment(
+        request: Request,
+        section: str | None = None,
+        _: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        return {
+            "report": compute_co_attainment(
+                request.app.state.practice_store, get_store(request), section=section
+            )
+        }
+
+    @app.get("/api/faculty/co-attainment.csv")
+    def faculty_co_attainment_export(
+        request: Request,
+        section: str | None = None,
+        _: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        report = compute_co_attainment(
+            request.app.state.practice_store, get_store(request), section=section
+        )
+        return PlainTextResponse(
+            content=co_attainment_csv(report),
+            media_type="text/csv",
+            headers={"Content-Disposition": "attachment; filename=co-attainment.csv"},
+        )
+
+    @app.post("/api/admin/roster/import-csv")
+    def admin_import_roster(
+        body: CsvImportRequest,
+        request: Request,
+        principal: Principal = Depends(require_roles("admin")),
+        _: Principal = Depends(require_csrf),
+    ):
+        ip = request.client.host if request.client else None
+        try:
+            count = get_store(request).import_roster_csv(body.csv_text, principal.user_id, ip=ip)
+        except (ValueError, KeyError) as err:
+            raise HTTPException(status_code=400, detail=f"Invalid roster CSV: {err}")
+        return {"ok": True, "imported": count}
+
+    @app.get("/api/admin/feature-flags")
+    def admin_list_flags(
+        request: Request,
+        _: Principal = Depends(require_roles("admin")),
+    ):
+        return {"flags": get_store(request).feature_flags}
+
+    @app.post("/api/admin/feature-flags")
+    def admin_set_flag(
+        body: FeatureFlagRequest,
+        request: Request,
+        principal: Principal = Depends(require_roles("admin")),
+        _: Principal = Depends(require_csrf),
+    ):
+        ip = request.client.host if request.client else None
+        flags = get_store(request).set_feature_flag(body.key, body.enabled, principal.user_id, ip=ip)
+        return {"ok": True, "flags": flags}
+
+    @app.get("/api/account/export")
+    def account_export(
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        store = get_store(request)
+        user = store.users_by_id[principal.user_id]
+        attempts = request.app.state.practice_store.get_user_attempts(principal.user_id)
+        mastery = request.app.state.practice_store.get_mastery(principal.user_id)
+        threads = [
+            request.app.state.doubt_store.serialize_thread(t, store)
+            for t in request.app.state.doubt_store.threads.values()
+            if t.author_id == principal.user_id
+        ]
+        return {
+            "profile": {
+                "id": user.id,
+                "email": user.email,
+                "name": user.name,
+                "role": user.role,
+                "section": user.section,
+                "consent_version": user.consent_version,
+            },
+            "mastery": mastery,
+            "attempts": attempts,
+            "threads": threads,
+        }
+
+    @app.delete("/api/account")
+    def account_delete(
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_csrf),
+    ):
+        ip = request.client.host if request.client else None
+        get_store(request).delete_account(principal.user_id, ip=ip)
+        response.delete_cookie(SESSION_COOKIE_NAME, path="/")
+        return {"ok": True}
 
     @app.get("/api/admin/allowlist")
     def list_allowlist(
