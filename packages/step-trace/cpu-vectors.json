@@ -1,0 +1,145 @@
+[
+  {
+    "name": "MOVI and HALT: load 7 into R0",
+    "input": {
+      "source": "MOVI R0, 7\nHALT",
+      "profile": "A",
+      "or_enabled": false,
+      "max_steps": 10
+    },
+    "expected": {
+      "final": { "regs": ["7", "0", "0", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual Profile A sample program pattern; oracle: direct register assignment"
+  },
+  {
+    "name": "ADD: 3 + 5 = 8",
+    "input": {
+      "source": "MOVI R0, 3\nMOVI R1, 5\nADD R2, R0, R1\nHALT",
+      "profile": "A",
+      "or_enabled": false,
+      "max_steps": 20
+    },
+    "expected": {
+      "final": { "regs": ["3", "5", "8", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual sample arithmetic; oracle: Python integer addition 3+5=8"
+  },
+  {
+    "name": "ADD with carry: 15 + 2 wraps to 1, carry set",
+    "input": {
+      "source": "MOVI R0, 15\nMOVI R1, 2\nADD R2, R0, R1\nHALT",
+      "profile": "A",
+      "or_enabled": false,
+      "max_steps": 20
+    },
+    "expected": {
+      "final": { "carry": true, "regs": ["F", "2", "1", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual 4-bit overflow; oracle: (15+2) & 0xF = 1, carry = (15+2) > 15"
+  },
+  {
+    "name": "SUB: 7 - 3 = 4",
+    "input": {
+      "source": "MOVI R0, 7\nMOVI R1, 3\nSUB R2, R0, R1\nHALT",
+      "profile": "A",
+      "or_enabled": false,
+      "max_steps": 20
+    },
+    "expected": {
+      "final": { "regs": ["7", "3", "4", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual sample arithmetic; oracle: Python 7-3=4"
+  },
+  {
+    "name": "AND: 12 AND 10 = 8",
+    "input": {
+      "source": "MOVI R0, 12\nMOVI R1, 10\nAND R2, R0, R1\nHALT",
+      "profile": "A",
+      "or_enabled": false,
+      "max_steps": 20
+    },
+    "expected": {
+      "final": { "regs": ["C", "A", "8", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual logic operations; oracle: 0b1100 & 0b1010 = 0b1000 = 8"
+  },
+  {
+    "name": "XOR: 12 XOR 10 = 6",
+    "input": {
+      "source": "MOVI R0, 12\nMOVI R1, 10\nXOR R2, R0, R1\nHALT",
+      "profile": "A",
+      "or_enabled": false,
+      "max_steps": 20
+    },
+    "expected": {
+      "final": { "regs": ["C", "A", "6", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual logic operations; oracle: 0b1100 ^ 0b1010 = 0b0110 = 6"
+  },
+  {
+    "name": "NOT: NOT 5 = 10 (4-bit)",
+    "input": {
+      "source": "MOVI R0, 5\nNOT R1, R0\nHALT",
+      "profile": "A",
+      "or_enabled": false,
+      "max_steps": 15
+    },
+    "expected": {
+      "final": { "regs": ["5", "A", "0", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual logic; oracle: (~0b0101) & 0xF = 0b1010 = 10"
+  },
+  {
+    "name": "Profile B: LOAD and STORE round-trip",
+    "input": {
+      "source": "MOVI R0, 11\nSTORE R0, 50\nMOVI R0, 0\nLOAD R1, 50\nHALT",
+      "profile": "B",
+      "or_enabled": false,
+      "max_steps": 30
+    },
+    "expected": {
+      "final": { "regs": ["0", "B", "0", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual memory instructions; oracle: RAM[50]=11, R1=11"
+  },
+  {
+    "name": "Profile B: BRANCH unconditional skips instruction",
+    "input": {
+      "source": "BRANCH 2\nMOVI R0, 15\nMOVI R0, 7\nHALT",
+      "profile": "B",
+      "or_enabled": false,
+      "max_steps": 20
+    },
+    "expected": {
+      "final": { "regs": ["7", "0", "0", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual branch instruction; oracle: branch to addr 2 skips MOVI R0,15"
+  },
+  {
+    "name": "Profile B: BRANCHC ZERO taken",
+    "input": {
+      "source": "MOVI R0, 3\nXOR R0, R0, R0\nBRANCHC ZERO, 3\nMOVI R1, 5\nHALT",
+      "profile": "B",
+      "or_enabled": false,
+      "max_steps": 30
+    },
+    "expected": {
+      "final": { "regs": ["0", "5", "0", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual conditional branch; oracle: XOR self = 0, branch taken, R1=5"
+  },
+  {
+    "name": "OR optional flag: 5 OR 10 = 15",
+    "input": {
+      "source": "MOVI R0, 5\nMOVI R1, 10\nOR R2, R0, R1\nHALT",
+      "profile": "A",
+      "or_enabled": true,
+      "max_steps": 20
+    },
+    "expected": {
+      "final": { "regs": ["5", "A", "F", "0", "0", "0", "0", "0"] }
+    },
+    "source": "CS234AI lab manual sample program uses OR; oracle: 0b0101 | 0b1010 = 0b1111 = 15"
+  }
+]

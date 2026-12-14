@@ -1,0 +1,15 @@
+[
+  {"fn": "cpu_trace", "args": ["MOVI R0, 7\nHALT", "A", false, 10, null]},
+  {"fn": "cpu_trace", "args": ["MOVI R0, 3\nMOVI R1, 5\nADD R2, R0, R1\nHALT", "A", false, 20, null]},
+  {"fn": "cpu_trace", "args": ["MOVI R0, 15\nMOVI R1, 2\nADD R2, R0, R1\nHALT", "A", false, 20, null]},
+  {"fn": "cpu_trace", "args": ["MOVI R0, 7\nMOVI R1, 3\nSUB R2, R0, R1\nHALT", "A", false, 20, null]},
+  {"fn": "cpu_trace", "args": ["MOVI R0, 12\nMOVI R1, 10\nAND R2, R0, R1\nHALT", "A", false, 20, null]},
+  {"fn": "cpu_trace", "args": ["MOVI R0, 12\nMOVI R1, 10\nXOR R2, R0, R1\nHALT", "A", false, 20, null]},
+  {"fn": "cpu_trace", "args": ["MOVI R0, 5\nNOT R1, R0\nHALT", "A", false, 15, null]},
+  {"fn": "cpu_trace", "args": ["MOVI R0, 11\nSTORE R0, 50\nMOVI R0, 0\nLOAD R1, 50\nHALT", "B", false, 30, null]},
+  {"fn": "cpu_trace", "args": ["BRANCH 2\nMOVI R0, 15\nMOVI R0, 7\nHALT", "B", false, 20, null]},
+  {"fn": "cpu_trace", "args": ["MOVI R0, 5\nMOVI R1, 10\nOR R2, R0, R1\nHALT", "A", true, 20, null]},
+  {"fn": "cpu_trace", "args": ["HALT", "C", false, 10, null]},
+  {"fn": "check_cpu", "args": [{"source": "MOVI R0, 7\nHALT", "profile": "A"}, {"R0": "7"}]},
+  {"fn": "check_cpu", "args": [{"source": "MOVI R0, 7\nHALT", "profile": "A"}, {"R0": "5"}]}
+]

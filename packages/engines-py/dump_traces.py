@@ -27,7 +27,7 @@ def main():
             results.append({'ok': function(*call['args'])})
         except (ValueError, KeyError, TypeError):
             results.append({'error': True})
-    json.dump(results, sys.stdout, ensure_ascii=False)
+    sys.stdout.buffer.write(json.dumps(results, ensure_ascii=False).encode('utf-8'))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,174 @@
+[
+  {
+    "name": "7400 NAND: gate 1 and 2 both inputs high, gates 3+4 floating",
+    "input": { "chip_id": "7400", "pin_inputs": {"1": 1, "2": 1, "4": 1, "5": 1, "9": 1, "10": 1, "12": 1, "13": 1}, "powered": true },
+    "expected": { "final": { "outputs": {"3": "0", "6": "0", "8": "0", "11": "0"} } },
+    "source": "Texas Instruments SN7400 datasheet, truth table: H,H → L for all four gates"
+  },
+  {
+    "name": "7400 NAND: gate 1 one input low → output high",
+    "input": { "chip_id": "7400", "pin_inputs": {"1": 1, "2": 0, "4": 0, "5": 0, "9": 0, "10": 0, "12": 0, "13": 0}, "powered": true },
+    "expected": { "final": { "outputs": {"3": "1", "6": "1", "8": "1", "11": "1"} } },
+    "source": "Texas Instruments SN7400 datasheet, truth table: any input L → H output"
+  },
+  {
+    "name": "7404 inverter: input 0 → output 1",
+    "input": { "chip_id": "7404", "pin_inputs": {"1": 0, "3": 0, "5": 0, "9": 0, "11": 0, "13": 0}, "powered": true },
+    "expected": { "final": { "outputs": {"2": "1", "4": "1", "6": "1", "8": "1", "10": "1", "12": "1"} } },
+    "source": "Texas Instruments SN7404 datasheet, truth table: L → H"
+  },
+  {
+    "name": "7404 inverter: input 1 → output 0",
+    "input": { "chip_id": "7404", "pin_inputs": {"1": 1, "3": 1, "5": 1, "9": 1, "11": 1, "13": 1}, "powered": true },
+    "expected": { "final": { "outputs": {"2": "0", "4": "0", "6": "0", "8": "0", "10": "0", "12": "0"} } },
+    "source": "Texas Instruments SN7404 datasheet, truth table: H → L"
+  },
+  {
+    "name": "7483 add 3+5 with no carry-in: sum=8 S4=1 others 0 C4=0",
+    "input": {
+      "chip_id": "7483",
+      "pin_inputs": {"12": 1, "8": 1, "4": 0, "2": 0, "11": 1, "7": 0, "5": 1, "1": 0, "14": 0},
+      "powered": true
+    },
+    "expected": {
+      "final": {
+        "outputs": {"13": "0", "10": "0", "3": "0", "16": "1", "15": "0"}
+      }
+    },
+    "source": "Texas Instruments SN7483A datasheet, full adder truth table: 3+5=8"
+  },
+  {
+    "name": "7483 add 9+7: sum=0 C4=1 (carry out)",
+    "input": {
+      "chip_id": "7483",
+      "pin_inputs": {"12": 1, "8": 0, "4": 0, "2": 1, "11": 1, "7": 1, "5": 1, "1": 0, "14": 0},
+      "powered": true
+    },
+    "expected": {
+      "final": {
+        "outputs": {"13": "0", "10": "0", "3": "0", "16": "0", "15": "1"}
+      }
+    },
+    "source": "Texas Instruments SN7483A datasheet, 4-bit addition 9+7=16, carry out"
+  },
+  {
+    "name": "74139 decoder: enabled A=0 B=0 → Y0 selected active-low",
+    "input": { "chip_id": "74139", "pin_inputs": {"1": 0, "2": 0, "3": 0, "15": 1, "14": 0, "13": 0}, "powered": true },
+    "expected": {
+      "final": {
+        "outputs": {"4": "0", "5": "1", "6": "1", "7": "1", "9": "1", "10": "1", "11": "1", "12": "1"}
+      }
+    },
+    "source": "Texas Instruments SN74139 datasheet, function table: G=L,A=L,B=L → Y0=L others H"
+  },
+  {
+    "name": "74139 decoder: disabled ~G=1 → all outputs high",
+    "input": { "chip_id": "74139", "pin_inputs": {"1": 1, "2": 0, "3": 0, "15": 1, "14": 0, "13": 0}, "powered": true },
+    "expected": {
+      "final": {
+        "outputs": {"4": "1", "5": "1", "6": "1", "7": "1", "9": "1", "10": "1", "11": "1", "12": "1"}
+      }
+    },
+    "source": "Texas Instruments SN74139 datasheet, function table: G=H → all outputs H"
+  },
+  {
+    "name": "7447 BCD digit 0: segments a-f lit g off (active-low)",
+    "input": {
+      "chip_id": "7447",
+      "pin_inputs": {"7": 0, "1": 0, "2": 0, "6": 0, "3": 1, "4": 1, "5": 1},
+      "powered": true
+    },
+    "expected": {
+      "final": {
+        "outputs": {"9": "0", "10": "0", "11": "0", "12": "0", "13": "0", "14": "0", "15": "1"}
+      }
+    },
+    "source": "Texas Instruments SN7447A datasheet, BCD 0: abcdef on, g off; active-low outputs"
+  },
+  {
+    "name": "7447 lamp test ~LT=0: all segments on (all outputs 0)",
+    "input": {
+      "chip_id": "7447",
+      "pin_inputs": {"7": 0, "1": 0, "2": 0, "6": 0, "3": 0, "4": 1, "5": 1},
+      "powered": true
+    },
+    "expected": {
+      "final": {
+        "outputs": {"9": "0", "10": "0", "11": "0", "12": "0", "13": "0", "14": "0", "15": "0"}
+      }
+    },
+    "source": "Texas Instruments SN7447A datasheet, lamp test: LT=L forces all outputs low"
+  },
+  {
+    "name": "74147 priority encoder: input 9 active → BCD 9 active-low",
+    "input": {
+      "chip_id": "74147",
+      "pin_inputs": {"1": 1, "2": 1, "3": 1, "4": 1, "5": 1, "6": 0, "12": 1, "13": 1, "14": 1},
+      "powered": true
+    },
+    "expected": {
+      "final": {
+        "outputs": {"11": "0", "10": "1", "8": "1", "7": "0"}
+      }
+    },
+    "source": "Texas Instruments SN74147 datasheet, function table: I9 active → DCBA=1001 active-low"
+  },
+  {
+    "name": "74192 BCD count up from 0: result = 1",
+    "input": {
+      "chip_id": "74192",
+      "pin_inputs": {"15": 0, "1": 0, "10": 0, "9": 0, "5": 0, "4": 1, "11": 1, "14": 0},
+      "powered": true
+    },
+    "expected": {
+      "final": {
+        "outputs": {"3": "1", "2": "0", "7": "0", "6": "0", "13": "1", "12": "1"}
+      }
+    },
+    "source": "Texas Instruments SN74192 datasheet, BCD up-count from 0 gives 1"
+  },
+  {
+    "name": "74192 BCD count up from 9: rolls to 0 ~CARRY goes low",
+    "input": {
+      "chip_id": "74192",
+      "pin_inputs": {"15": 1, "1": 0, "10": 0, "9": 1, "5": 0, "4": 1, "11": 1, "14": 0},
+      "powered": true
+    },
+    "expected": {
+      "final": {
+        "outputs": {"3": "0", "2": "0", "7": "0", "6": "0", "13": "0", "12": "1"}
+      }
+    },
+    "source": "Texas Instruments SN74192 datasheet, BCD up-count from 9 wraps to 0; ~CARRY=L"
+  },
+  {
+    "name": "7400 unpowered: outputs empty",
+    "input": { "chip_id": "7400", "pin_inputs": {"1": 1, "2": 1}, "powered": false },
+    "expected": { "final": { "outputs": {} } },
+    "source": "RVCE Lab Manual Exp 1: unpowered chip produces no outputs"
+  },
+  {
+    "name": "74153 mux select=0 routes C0=1 to output Y=1",
+    "input": {
+      "chip_id": "74153",
+      "pin_inputs": {"14": 0, "2": 0, "1": 0, "6": 1, "5": 0, "4": 0, "3": 0, "15": 0, "10": 0, "11": 0, "12": 0, "13": 0},
+      "powered": true
+    },
+    "expected": {
+      "final": { "outputs": {"7": "1", "9": "0"} }
+    },
+    "source": "Texas Instruments SN74153 datasheet: S1=0,S0=0 selects C0; C0=1 → 1Y=1"
+  },
+  {
+    "name": "7486 XOR: 1 XOR 1 = 0",
+    "input": { "chip_id": "7486", "pin_inputs": {"1": 1, "2": 1, "4": 1, "5": 1, "9": 1, "10": 1, "12": 1, "13": 1}, "powered": true },
+    "expected": { "final": { "outputs": {"3": "0", "6": "0", "8": "0", "11": "0"} } },
+    "source": "Texas Instruments SN7486 datasheet, truth table: H,H → L"
+  },
+  {
+    "name": "7486 XOR: 1 XOR 0 = 1",
+    "input": { "chip_id": "7486", "pin_inputs": {"1": 1, "2": 0, "4": 1, "5": 0, "9": 1, "10": 0, "12": 1, "13": 0}, "powered": true },
+    "expected": { "final": { "outputs": {"3": "1", "6": "1", "8": "1", "11": "1"} } },
+    "source": "Texas Instruments SN7486 datasheet, truth table: H,L → H"
+  }
+]

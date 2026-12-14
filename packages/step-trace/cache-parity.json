@@ -1,0 +1,13 @@
+[
+  {"fn": "cache_trace", "args": [[0, 1, 2, 3], 4, 1, 1, "LRU", 1.0, 10.0, 4]},
+  {"fn": "cache_trace", "args": [[0, 0, 0, 0], 4, 1, 1, "LRU", 1.0, 10.0, 4]},
+  {"fn": "cache_trace", "args": [[0, 4, 0, 4], 4, 1, 1, "LRU", 1.0, 10.0, 4]},
+  {"fn": "cache_trace", "args": [[0, 4, 0, 4], 4, 1, 4, "LRU", 1.0, 10.0, 4]},
+  {"fn": "cache_trace", "args": [[0, 1, 0, 2, 0], 2, 1, 2, "LRU", 1.0, 10.0, 4]},
+  {"fn": "cache_trace", "args": [[0, 1, 2, 1, 0], 2, 1, 2, "FIFO", 1.0, 10.0, 4]},
+  {"fn": "cache_trace", "args": [[0, 1, 2, 3], 4, 4, 1, "LRU", 1.0, 10.0, 8]},
+  {"fn": "cache_trace", "args": [[0], 3, 1, 1, "LRU", 1.0, 10.0, 4]},
+  {"fn": "check_cache", "args": [{"address_trace": [0, 0, 0, 0], "cache_lines": 4, "block_size": 1, "associativity": 1, "policy": "LRU", "t_hit": 1.0, "t_miss": 10.0, "address_bits": 4, "question": "hit_ratio"}, "0.75"]},
+  {"fn": "check_cache", "args": [{"address_trace": [0, 0, 0, 0], "cache_lines": 4, "block_size": 1, "associativity": 1, "policy": "LRU", "t_hit": 1.0, "t_miss": 10.0, "address_bits": 4, "question": "aat"}, "3.5"]},
+  {"fn": "check_cache", "args": [{"address_trace": [0, 0], "cache_lines": 4, "block_size": 1, "associativity": 1, "policy": "LRU", "t_hit": 1.0, "t_miss": 10.0, "address_bits": 4, "question": "sequence"}, ["miss", "hit"]]}
+]

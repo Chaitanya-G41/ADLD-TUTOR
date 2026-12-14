@@ -1,0 +1,155 @@
+[
+  {
+    "name": "Direct-mapped: all cold misses on distinct addresses",
+    "input": {
+      "address_trace": [0, 1, 2, 3],
+      "cache_lines": 4,
+      "block_size": 1,
+      "associativity": 1,
+      "policy": "LRU",
+      "t_hit": 1.0,
+      "t_miss": 10.0,
+      "address_bits": 4
+    },
+    "expected": {
+      "final": { "hit_ratio": 0.0, "hits": 0, "misses": 4 }
+    },
+    "source": "Hamacher Computer Organization Ch.5, direct-mapped cache example; oracle: 0 of 4 accesses hit"
+  },
+  {
+    "name": "Direct-mapped: 3 hits after 1 cold miss on same address",
+    "input": {
+      "address_trace": [0, 0, 0, 0],
+      "cache_lines": 4,
+      "block_size": 1,
+      "associativity": 1,
+      "policy": "LRU",
+      "t_hit": 1.0,
+      "t_miss": 10.0,
+      "address_bits": 4
+    },
+    "expected": {
+      "final": { "hit_ratio": 0.75, "hits": 3, "misses": 1 }
+    },
+    "source": "Hamacher Computer Organization Ch.5; oracle: 1 miss + 3 hits = 0.75 hit ratio"
+  },
+  {
+    "name": "Direct-mapped: conflict thrash (addresses map to same line)",
+    "input": {
+      "address_trace": [0, 4, 0, 4],
+      "cache_lines": 4,
+      "block_size": 1,
+      "associativity": 1,
+      "policy": "LRU",
+      "t_hit": 1.0,
+      "t_miss": 10.0,
+      "address_bits": 4
+    },
+    "expected": {
+      "final": { "hit_ratio": 0.0, "hits": 0, "misses": 4 }
+    },
+    "source": "Hamacher Computer Organization Ch.5, conflict miss example; oracle: addr 0 and 4 both map to index 0 in 4-line cache"
+  },
+  {
+    "name": "Fully associative: no conflict for same addresses",
+    "input": {
+      "address_trace": [0, 4, 0, 4],
+      "cache_lines": 4,
+      "block_size": 1,
+      "associativity": 4,
+      "policy": "LRU",
+      "t_hit": 1.0,
+      "t_miss": 10.0,
+      "address_bits": 4
+    },
+    "expected": {
+      "final": { "hit_ratio": 0.5, "hits": 2, "misses": 2 }
+    },
+    "source": "Hamacher Computer Organization Ch.5, fully associative removes conflict; oracle: 2 cold misses then 2 hits"
+  },
+  {
+    "name": "LRU eviction: least recently used line replaced",
+    "input": {
+      "address_trace": [0, 1, 0, 2, 0],
+      "cache_lines": 2,
+      "block_size": 1,
+      "associativity": 2,
+      "policy": "LRU",
+      "t_hit": 1.0,
+      "t_miss": 10.0,
+      "address_bits": 4
+    },
+    "expected": {
+      "final": { "hits": 2, "misses": 3 }
+    },
+    "source": "Hamacher Computer Organization Ch.5, LRU replacement policy example; oracle: miss,miss,hit,miss,hit"
+  },
+  {
+    "name": "FIFO eviction differs from LRU",
+    "input": {
+      "address_trace": [0, 1, 2, 1, 0],
+      "cache_lines": 2,
+      "block_size": 1,
+      "associativity": 2,
+      "policy": "FIFO",
+      "t_hit": 1.0,
+      "t_miss": 10.0,
+      "address_bits": 4
+    },
+    "expected": {
+      "final": { "hits": 1, "misses": 4 }
+    },
+    "source": "Hamacher Computer Organization Ch.5, FIFO vs LRU comparison; oracle: FIFO evicts 0 first on access 2, then 1 on access 0"
+  },
+  {
+    "name": "Block size 4: same block hits on adjacent addresses",
+    "input": {
+      "address_trace": [0, 1, 2, 3],
+      "cache_lines": 4,
+      "block_size": 4,
+      "associativity": 1,
+      "policy": "LRU",
+      "t_hit": 1.0,
+      "t_miss": 10.0,
+      "address_bits": 8
+    },
+    "expected": {
+      "final": { "hits": 3, "misses": 1 }
+    },
+    "source": "Hamacher Computer Organization Ch.5, spatial locality with block size > 1; oracle: addr 0,1,2,3 all in same block of size 4"
+  },
+  {
+    "name": "AAT calculation: 0.75 hit ratio, t_hit=1, t_miss=10 → AAT=3.5",
+    "input": {
+      "address_trace": [0, 0, 0, 0],
+      "cache_lines": 4,
+      "block_size": 1,
+      "associativity": 1,
+      "policy": "LRU",
+      "t_hit": 1.0,
+      "t_miss": 10.0,
+      "address_bits": 4
+    },
+    "expected": {
+      "final": { "aat": 3.5, "hit_ratio": 0.75 }
+    },
+    "source": "Hamacher Computer Organization Ch.5, AAT formula: AAT = t_hit + miss_rate * t_miss = 1 + 0.25*10 = 3.5"
+  },
+  {
+    "name": "2-way set-associative: LRU with 8 lines 2 ways, 3 addresses compete for same set",
+    "input": {
+      "address_trace": [0, 8, 16, 0, 8],
+      "cache_lines": 8,
+      "block_size": 1,
+      "associativity": 2,
+      "policy": "LRU",
+      "t_hit": 1.0,
+      "t_miss": 10.0,
+      "address_bits": 8
+    },
+    "expected": {
+      "final": { "hits": 0, "misses": 5 }
+    },
+    "source": "Hamacher Computer Organization Ch.5, set-associative: 4 sets, 0/8/16 all map to index 0, thrash with 3 addresses in 2-way cache"
+  }
+]
