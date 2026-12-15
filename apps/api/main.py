@@ -33,9 +33,18 @@ from ratelimit import RateLimiter
 from content import Question, load_questions, public_question
 from doubts import DoubtHubStore
 from lab import LabStore
-from . import db as _db
-from .practice import PracticeStore as MemPracticeStore
-from .practice_postgres import PracticeStore as PostgresPracticeStore
+try:
+    import db as _db
+except ImportError:
+    _db = None
+try:
+    from practice import PracticeStore as MemPracticeStore
+except ImportError:
+    MemPracticeStore = None
+try:
+    from practice_postgres import PracticeStore as PostgresPracticeStore
+except ImportError:
+    PostgresPracticeStore = None
 from store import InMemoryAuthStore, hash_token
 from totp import generate_totp_secret, verify_totp
 from tutor import TutorStore
@@ -209,10 +218,18 @@ def create_app(
             seeded_questions = load_questions(ROOT / "content/seed/questions.json")
         except (ValueError, OSError):
             seeded_questions = []
-        if _db:  # DATABASE_URL configured
+        use_db = bool(getattr(app.state.settings, 'database_url', None)) and PostgresPracticeStore is not None
+        if use_db:
             app.state.practice_store = PostgresPracticeStore(seeded_questions)
         else:
-            app.state.practice_store = MemPracticeStore(seeded_questions)
+            store_cls = MemPracticeStore
+            if store_cls is None:
+                from practice import PracticeStore as store_cls
+            app.state.practice_store = store_cls(seeded_questions)
+    app.state.doubt_store = doubt_store or DoubtHubStore()
+    app.state.tutor_store = tutor_store or TutorStore()
+    app.state.lab_store = lab_store or LabStore()
+
     @app.get("/health")
     def health():
         return {"status": "ok"}
