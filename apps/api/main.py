@@ -27,7 +27,10 @@ from auth import (
     validate_rvce_claims,
     verify_google_id_token,
 )
+from cache import redis_client
 from config import Settings, load_settings
+from db import create_engine, session_factory, init_db
+from ratelimit import RateLimiter
 from content import Question, load_questions, public_question
 from doubts import DoubtHubStore
 from lab import LabStore
@@ -158,6 +161,44 @@ def create_app(
     app.state.settings = resolved_settings
     app.state.auth_store = auth_store or InMemoryAuthStore(resolved_settings.admin_emails)
     app.state.token_verifier = token_verifier or verify_google_id_token
+
+    # --- Optional Postgres persistence (DATABASE_URL) ---
+    app.state.db_engine = None
+    app.state.session_factory = None
+    database_url = getattr(resolved_settings, "database_url", "") or ""
+    if database_url:
+        try:
+            app.state.db_engine = create_engine(database_url)
+            app.state.session_factory = session_factory()
+            # Create tables on first boot for local/dev provisioning. In
+            # production prefer `alembic upgrade head` instead of create_all.
+            import asyncio
+
+            try:
+                asyncio.run(init_db())
+            except RuntimeError:
+                # Already inside a running event loop (e.g. tests); skip
+                # auto-create here and let migrations/provisioning handle it.
+                pass
+        except Exception:
+            # Database optional in local dev / tests; keep in-memory store.
+            app.state.db_engine = None
+            app.state.session_factory = None
+
+    # --- Optional Redis (REDIS_URL) + rate limiters ---
+    app.state.redis = None
+    try:
+        if redis_client() is not None:
+            app.state.redis = redis_client()
+    except Exception:
+        app.state.redis = None
+    app.state.rate_limiters = {
+        "auth_login": RateLimiter(limit=20, window_seconds=60),
+        "auth_mutate": RateLimiter(limit=60, window_seconds=60),
+        "tutor_ask": RateLimiter(limit=30, window_seconds=60),
+        "doubt_create": RateLimiter(limit=30, window_seconds=60),
+    }
+
     if practice_store is not None:
         app.state.practice_store = practice_store
     else:
@@ -197,6 +238,22 @@ def create_app(
     def auth_google(body: GoogleLoginRequest, request: Request, response: Response):
         cfg = get_settings(request)
         store = get_store(request)
+
+        # Rate limit login attempts by IP to mitigate brute force.
+        limiter = request.app.state.rate_limiters.get("auth_login")
+        if limiter is not None:
+            import asyncio
+
+            client_ip = request.client.host if request.client else "unknown"
+            allowed, remaining = asyncio.run(
+                limiter.is_allowed(f"login:{client_ip}")
+            )
+            response.headers["X-RateLimit-Remaining"] = str(remaining)
+            if not allowed:
+                raise HTTPException(
+                    status_code=429, detail="Too many login attempts. Try again later."
+                )
+
         claims = request.app.state.token_verifier(body.id_token, cfg.google_client_id)
         email, name = validate_rvce_claims(claims)
 

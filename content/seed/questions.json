@@ -1,1 +1,2569 @@
-[]
+[
+  {
+    "id": "U1-BIN-01",
+    "topic": "Binary to decimal",
+    "stem": "Convert binary 1101 to decimal.",
+    "kind": "numeric",
+    "expected": "13",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "Multiply each bit by 2^position.",
+      "1*8 + 1*4 + 0*2 + 1*1.",
+      "8 + 4 + 0 + 1 = 13.",
+      "Result is 13."
+    ],
+    "status": "draft",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BIN-02",
+    "topic": "Decimal to binary",
+    "stem": "Convert decimal 19 to 4-bit binary.",
+    "kind": "binary",
+    "expected": "10011",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "19 = 16 + 2 + 1.",
+      "Bits for 16, 2, 1 are set.",
+      "10011.",
+      "Verify: 16+2+1=19."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-HEX-03",
+    "topic": "Hex to decimal",
+    "stem": "Convert hex 2F to decimal.",
+    "kind": "numeric",
+    "expected": "47",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "2F = 2*16 + 15.",
+      "32 + 15 = 47.",
+      "F = 15.",
+      "Result 47."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-HEX-04",
+    "topic": "Decimal to hex",
+    "stem": "Convert decimal 255 to hex.",
+    "kind": "hex",
+    "expected": "ff",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "255 = 15*16 + 15.",
+      "FF = 255.",
+      "Digits F and F.",
+      "Result 0xFF."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BIN-05",
+    "topic": "Binary to hex",
+    "stem": "Convert binary 10101111 to hex.",
+    "kind": "hex",
+    "expected": "af",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "Group into nibbles: 1010 1111.",
+      "1010 = A, 1111 = F.",
+      "Result AF.",
+      "A=10, F=15."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-06",
+    "topic": "2's complement 8-bit",
+    "stem": "8-bit 2's complement of -5.",
+    "kind": "binary",
+    "expected": "11111011",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "+5 = 00000101.",
+      "Invert bits: 11111010.",
+      "Add 1: 11111011.",
+      "Result 11111011."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-07",
+    "topic": "1's complement 8-bit",
+    "stem": "8-bit 1's complement of -6.",
+    "kind": "binary",
+    "expected": "11111001",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "+6 = 00000110.",
+      "Invert all bits: 11111001.",
+      "No add-1 step for 1's complement.",
+      "Result 11111001."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-08",
+    "topic": "Signed magnitude",
+    "stem": "8-bit signed magnitude of -12.",
+    "kind": "binary",
+    "expected": "10001100",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Sign bit 1 for negative.",
+      "12 = 00001100.",
+      "Combine: 1 0001100.",
+      "Result 10001100."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BCD-09",
+    "topic": "BCD encode",
+    "stem": "BCD encoding of decimal 93.",
+    "kind": "binary",
+    "expected": "10010011",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "9 = 1001, 3 = 0011.",
+      "Concatenate nibbles.",
+      "1001 0011.",
+      "Result 10010011."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-GRAY-10",
+    "topic": "Binary to Gray",
+    "stem": "Gray code of binary 1010.",
+    "kind": "binary",
+    "expected": "1111",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "MSB stays: 1.",
+      "XOR adjacent: 1^0=1, 0^1=1, 1^0=1.",
+      "Result 1111.",
+      "g = b XOR (b>>1)."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-GRAY-11",
+    "topic": "Gray to binary",
+    "stem": "Binary of Gray 1101.",
+    "kind": "binary",
+    "expected": "1001",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "MSB b3 = g3 = 1.",
+      "b2 = b3 ^ g2 = 1^1 = 0.",
+      "b1 = b2 ^ g1 = 0^0 = 0.",
+      "b0 = b1 ^ g0 = 0^1 = 1 => 1001."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-XS3-12",
+    "topic": "Excess-3",
+    "stem": "Excess-3 code of decimal 5.",
+    "kind": "binary",
+    "expected": "1000",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "5 + 3 = 8.",
+      "8 = 1000 binary.",
+      "Add 3 to each digit.",
+      "Result 1000."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-13",
+    "topic": "2's comp range 8-bit",
+    "stem": "Most negative 8-bit 2's complement value.",
+    "kind": "numeric",
+    "expected": "-128",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Range is -128 to +127.",
+      "Min = -2^(8-1).",
+      "-2^7 = -128.",
+      "Result -128."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-14",
+    "topic": "Hex add",
+    "stem": "Hex 1A + 2B.",
+    "kind": "hex",
+    "expected": "45",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "1A = 26, 2B = 43.",
+      "26 + 43 = 69.",
+      "69 = 0x45.",
+      "Result 45."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-15",
+    "topic": "Octal to binary",
+    "stem": "Octal 57 to binary.",
+    "kind": "binary",
+    "expected": "101111",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "5 = 101, 7 = 111.",
+      "Concatenate: 101 111.",
+      "Result 101111.",
+      "Group by 3 bits."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-16",
+    "topic": "Binary to octal",
+    "stem": "Binary 110101 to octal.",
+    "kind": "numeric",
+    "expected": "65",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "Group from right: 110 101.",
+      "110 = 6, 101 = 5.",
+      "Result 65.",
+      "Octal digits 6 and 5."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BIN-17",
+    "topic": "16-bit add overflow",
+    "stem": "8-bit unsigned 200 + 100 overflows?",
+    "kind": "choice",
+    "expected": "Yes",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Max unsigned 8-bit = 255.",
+      "200 + 100 = 300 > 255.",
+      "Overflow occurs.",
+      "Answer Yes."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-18",
+    "topic": "ASCII code",
+    "stem": "ASCII code of character 'A'.",
+    "kind": "numeric",
+    "expected": "65",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "'A' = 65 decimal.",
+      "0x41 hex.",
+      "01000001 binary.",
+      "Result 65."
+    ],
+    "status": "draft",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-19",
+    "topic": "BCD add",
+    "stem": "BCD 0101 + 1000 (5+8).",
+    "kind": "binary",
+    "expected": "00010011",
+    "difficulty": 3,
+    "co": "CO1",
+    "hints": [
+      "5 + 8 = 13 decimal.",
+      "BCD 13 = 0001 0011.",
+      "Add correction since 8+5>9.",
+      "Result 00010011."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-20",
+    "topic": "Excess-3 invalid",
+    "stem": "Excess-3 code for digit 9.",
+    "kind": "binary",
+    "expected": "1100",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "9 + 3 = 12.",
+      "12 = 1100 binary.",
+      "Digit 9 -> 1100.",
+      "Result 1100."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-21",
+    "topic": "1's comp of 0",
+    "stem": "8-bit 1's complement of 0.",
+    "kind": "binary",
+    "expected": "11111111",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "0 = 00000000.",
+      "Invert all bits -> 11111111.",
+      "1's complement of zero is all ones.",
+      "Result 11111111."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-22",
+    "topic": "2's comp of 0",
+    "stem": "8-bit 2's complement of 0.",
+    "kind": "binary",
+    "expected": "00000000",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "0 = 00000000.",
+      "Invert + 1 stays 00000000 with carry out.",
+      "2's complement of zero is zero.",
+      "Result 00000000."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-23",
+    "topic": "Sign extend",
+    "stem": "Sign-extend 4-bit 1101 to 8 bits.",
+    "kind": "binary",
+    "expected": "11111101",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "MSB is 1 (negative).",
+      "Fill upper bits with 1.",
+      "1111 1101.",
+      "Result 11111101."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-24",
+    "topic": "Zero extend",
+    "stem": "Zero-extend 4-bit 1101 to 8 bits.",
+    "kind": "binary",
+    "expected": "00001101",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Treat as unsigned.",
+      "Fill upper bits with 0.",
+      "0000 1101.",
+      "Result 00001101."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-25",
+    "topic": "Hex subtract",
+    "stem": "Hex FF - 0A.",
+    "kind": "hex",
+    "expected": "f5",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "FF = 255, 0A = 10.",
+      "255 - 10 = 245.",
+      "245 = 0xF5.",
+      "Result f5."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-26",
+    "topic": "Largest 4-bit binary",
+    "stem": "Largest 4-bit unsigned binary value.",
+    "kind": "numeric",
+    "expected": "15",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "1111 = 8+4+2+1.",
+      "Sum = 15.",
+      "Max 4-bit unsigned.",
+      "Result 15."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-27",
+    "topic": "Smallest 4-bit 2's comp",
+    "stem": "Smallest 4-bit 2's complement value.",
+    "kind": "numeric",
+    "expected": "-8",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Range -8 to +7.",
+      "Min = -2^(4-1) = -8.",
+      "1000 represents -8.",
+      "Result -8."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-GATE-28",
+    "topic": "AND gate output",
+    "stem": "AND gate with inputs 1 and 0 outputs.",
+    "kind": "binary",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "AND output is 1 only if all inputs are 1.",
+      "1 AND 0 = 0.",
+      "Result 0.",
+      "AND truth table."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-GATE-29",
+    "topic": "OR gate output",
+    "stem": "OR gate with inputs 0 and 0 outputs.",
+    "kind": "binary",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "OR output is 0 only if all inputs are 0.",
+      "0 OR 0 = 0.",
+      "Result 0.",
+      "OR truth table."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-GATE-30",
+    "topic": "XOR gate",
+    "stem": "XOR of 1 and 1.",
+    "kind": "binary",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "XOR is 1 when inputs differ.",
+      "1 XOR 1 = 0.",
+      "Result 0.",
+      "Odd parity detector."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-GATE-31",
+    "topic": "NAND equivalent",
+    "stem": "NAND is the inverse of AND.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "NAND = NOT(AND).",
+      "Inverted AND gate.",
+      "Statement is true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-BOOL-32",
+    "topic": "Boolean simplify",
+    "stem": "Simplify A + A'B.",
+    "kind": "choice",
+    "expected": "A + B",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "A + A'B = (A+A')(A+B) = 1·(A+B).",
+      "= A + B.",
+      "Absorption/distributive law.",
+      "Result A + B."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-BOOL-33",
+    "topic": "De Morgan",
+    "stem": "De Morgan: (AB)' =",
+    "kind": "choice",
+    "expected": "A' + B'",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Complement of product = sum of complements.",
+      "(AB)' = A' + B'.",
+      "Standard law.",
+      "Answer A' + B'."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDER-34",
+    "topic": "Half adder sum",
+    "stem": "Half adder sum output for A=1, B=1.",
+    "kind": "binary",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Sum = A XOR B.",
+      "1 XOR 1 = 0.",
+      "Carry = 1.",
+      "Sum bit 0."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDER-35",
+    "topic": "Half adder carry",
+    "stem": "Half adder carry for A=1, B=1.",
+    "kind": "binary",
+    "expected": "1",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Carry = A AND B.",
+      "1 AND 1 = 1.",
+      "Result 1.",
+      "Carry out 1."
+    ],
+    "status": "draft",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDER-36",
+    "topic": "Full adder sum",
+    "stem": "Full adder sum for A=1,B=1,Cin=1.",
+    "kind": "binary",
+    "expected": "1",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Sum = 1 XOR 1 XOR 1 = 1.",
+      "Three ones -> sum 1.",
+      "Result 1.",
+      "Odd parity of three bits."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDER-37",
+    "topic": "Full adder cout",
+    "stem": "Full adder Cout for A=1,B=1,Cin=0.",
+    "kind": "binary",
+    "expected": "1",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Cout = majority of A,B,Cin.",
+      "Two ones -> carry 1.",
+      "Result 1.",
+      "Majority function."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-IC-38",
+    "topic": "7483 Cout pin",
+    "stem": "7483 4-bit adder carry-out pin number.",
+    "kind": "numeric",
+    "expected": "15",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "7483 pin 15 is C4 (carry out).",
+      "Standard 7483 pinout.",
+      "Pin 15.",
+      "Answer 15."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-IC-39",
+    "topic": "7483 pinout Vcc",
+    "stem": "7483 Vcc pin number.",
+    "kind": "numeric",
+    "expected": "5",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "7483 Vcc at pin 5.",
+      "GND at pin 12.",
+      "Non-corner power pins.",
+      "Answer 5."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-40",
+    "topic": "2:1 MUX output",
+    "stem": "2:1 MUX with S=0, I0=7, I1=3 outputs.",
+    "kind": "numeric",
+    "expected": "7",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "S=0 selects I0.",
+      "I0 = 7.",
+      "Result 7.",
+      "Select input steers data."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-41",
+    "topic": "4:1 MUX output",
+    "stem": "4:1 MUX with S1S0=10 and inputs [0,1,2,3] outputs.",
+    "kind": "numeric",
+    "expected": "2",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "S1S0=10 binary = decimal 2.",
+      "Selects input index 2.",
+      "Input[2] = 2.",
+      "Result 2."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-DEC-42",
+    "topic": "2:4 decoder active",
+    "stem": "2:4 decoder with input 01 activates output.",
+    "kind": "numeric",
+    "expected": "1",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Input 01 = decimal 1.",
+      "Output D1 goes active.",
+      "Result 1.",
+      "One-hot decoding."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ENC-43",
+    "topic": "8:3 encoder",
+    "stem": "8:3 encoder with input D4 high outputs.",
+    "kind": "binary",
+    "expected": "100",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Input 4 = binary 100.",
+      "Encoder outputs input index.",
+      "Result 100.",
+      "Priority ignored (single hot)."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMP-44",
+    "topic": "4-bit comparator",
+    "stem": "4-bit magnitude comparator: A=0101, B=0101, A=B?",
+    "kind": "choice",
+    "expected": "Yes",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Equal inputs -> A=B active.",
+      "Both 0101.",
+      "Result Yes.",
+      "Comparator equality."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-PARITY-45",
+    "topic": "Even parity bit",
+    "stem": "Even parity bit for data 1011001.",
+    "kind": "binary",
+    "expected": "0",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Count ones in 1011001: four 1s (even).",
+      "Even parity: total ones including parity must be even.",
+      "Four is already even, so parity bit = 0.",
+      "Result 0."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-CODE-46",
+    "topic": "Binary to Gray 1100",
+    "stem": "Gray code of binary 1100.",
+    "kind": "binary",
+    "expected": "1010",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "MSB 1.",
+      "1^1=0, 1^0=1, 0^0=0.",
+      "Result 1010.",
+      "g=b XOR (b>>1)."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-47",
+    "topic": "Implement NOT with 2:1 MUX",
+    "stem": "NOT using 2:1 MUX: connect A to",
+    "kind": "choice",
+    "expected": "I0",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Set S=A, I0=1, I1=0.",
+      "Output = A'? With S=A: if A=0 -> I0.",
+      "Want output = NOT A: when A=0 output 1 -> I0=1.",
+      "Connect constant 1 to I0."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-FF-48",
+    "topic": "SR characteristic",
+    "stem": "SR flip-flop next state for S=1,R=0.",
+    "kind": "binary",
+    "expected": "1",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "S=1,R=0 sets Q to 1.",
+      "Set operation.",
+      "Result Q=1.",
+      "Set state."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-FF-49",
+    "topic": "JK toggle",
+    "stem": "JK flip-flop with J=1,K=1 toggles output.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "J=K=1 is toggle mode.",
+      "Q_next = Q'.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-FF-50",
+    "topic": "D FF next",
+    "stem": "D flip-flop next state equals D.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "D FF transfers D to Q on clock edge.",
+      "Q_next = D.",
+      "Fundamental property.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-FF-51",
+    "topic": "T FF meaning",
+    "stem": "T flip-flop toggles when T=1.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "T=1 toggles Q each clock.",
+      "T=0 holds Q.",
+      "Standard behavior.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-FF-52",
+    "topic": "7476 type",
+    "stem": "SN7476 is a dual J-K flip-flop IC.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "7476 = dual negative-edge J-K FF.",
+      "Has preset and clear.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "draft",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-53",
+    "topic": "Ring counter state",
+    "stem": "4-bit ring counter after 1 right shift from 1000.",
+    "kind": "binary",
+    "expected": "0100",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Q0 feeds back to Q3.",
+      "Right shift: 1000 -> 0100.",
+      "Result 0100.",
+      "Single 1 circulates."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-54",
+    "topic": "Johnson counter",
+    "stem": "4-bit Johnson counter next after 1000 (right shift, invert feedback).",
+    "kind": "binary",
+    "expected": "1100",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Feedback = NOT Q0 = 1 into MSB.",
+      "Right shift with 1 at front: 1100.",
+      "Result 1100.",
+      "Johnson twist."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-55",
+    "topic": "Mod-5 counter",
+    "stem": "A mod-5 counter has 5 distinct states.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Mod-N counter counts 0..N-1.",
+      "5 states for mod-5.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-56",
+    "topic": "Self-correcting",
+    "stem": "A self-correcting counter returns to valid sequence from unused states.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Unused states transition to valid states.",
+      "Lock-out avoided.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-57",
+    "topic": "Ripple counter mod",
+    "stem": "4-bit ripple counter is mod-16.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "2^4 = 16 states.",
+      "Counts 0000..1111.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-REG-58",
+    "topic": "SISO register",
+    "stem": "SISO shift register shifts one bit per clock serially.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Serial-in serial-out.",
+      "One bit per clock edge.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-REG-59",
+    "topic": "PIPO register",
+    "stem": "PIPO register loads all bits in parallel.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Parallel-in parallel-out.",
+      "All bits at once.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-REG-60",
+    "topic": "Universal register",
+    "stem": "74194 is a 4-bit universal shift register.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "74194 supports shift left/right and parallel load.",
+      "Universal register.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-61",
+    "topic": "74192 type",
+    "stem": "74192 is a synchronous up/down decade counter.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "74192 = BCD decade up/down counter.",
+      "Mod-10.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-62",
+    "topic": "Mod-10 counter states",
+    "stem": "Mod-10 counter states run 0..9.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Decade counter = 10 states.",
+      "0000..1001.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-63",
+    "topic": "Asynchronous reset",
+    "stem": "Asynchronous clear resets FF regardless of clock.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Async clear acts immediately.",
+      "Independent of CLK.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-FF-64",
+    "topic": "Master-slave JK",
+    "stem": "7476 is master-slave J-K flip-flop.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "7476 = master-slave J-K.",
+      "Edge-triggered variants exist.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-65",
+    "topic": "Ring counter unused states",
+    "stem": "4-bit ring counter has 12 unused states.",
+    "kind": "numeric",
+    "expected": "12",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "16 total 4-bit states, 4 used.",
+      "16 - 4 = 12 unused.",
+      "Result 12.",
+      "Unused state count."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-REG-66",
+    "topic": "Shift register stages",
+    "stem": "A 4-bit shift register needs 4 flip-flops.",
+    "kind": "numeric",
+    "expected": "4",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "One FF per bit.",
+      "4 bits -> 4 FFs.",
+      "Result 4.",
+      "Stage count."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-67",
+    "topic": "Mealy output",
+    "stem": "Mealy machine output depends on state and input.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "Output = f(state, input).",
+      "Moore: output = f(state) only.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-68",
+    "topic": "Moore output",
+    "stem": "Moore machine output depends only on current state.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "Output = f(state).",
+      "Changes only on state transition.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-69",
+    "topic": "Sequence detector",
+    "stem": "Sequence detector is an FSM application.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "Detects a bit pattern over time.",
+      "Needs memory of past inputs.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "draft",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-70",
+    "topic": "State reduction",
+    "stem": "State reduction merges equivalent states.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "Equivalent states have same outputs/next states.",
+      "Reduces FF count.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-71",
+    "topic": "State assignment",
+    "stem": "State assignment maps states to binary codes.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "Binary encoding of states.",
+      "Affects logic complexity.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-72",
+    "topic": "Mealy vs Moore states",
+    "stem": "Mealy generally needs fewer states than Moore for same function.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO4",
+    "hints": [
+      "Mealy outputs on transitions can merge states.",
+      "Moore often needs more states.",
+      "Generally true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-73",
+    "topic": "FSM types",
+    "stem": "Two basic FSM models are Mealy and Moore.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "Mealy and Moore are the classic models.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-74",
+    "topic": "Next-state logic",
+    "stem": "Next-state logic is combinational.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "Computed from state + input via gates.",
+      "Stored in FFs.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-75",
+    "topic": "Output timing Mealy",
+    "stem": "Mealy output can change as soon as input changes.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO4",
+    "hints": [
+      "Output depends on input (not just clock).",
+      "Can glitch with input.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-76",
+    "topic": "Output timing Moore",
+    "stem": "Moore output changes only after clock edge.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO4",
+    "hints": [
+      "Output tied to state register.",
+      "Changes on state transition.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-77",
+    "topic": "RAM volatility",
+    "stem": "RAM is volatile memory.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Loses content when power removed.",
+      "Non-volatile = ROM/Flash.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-78",
+    "topic": "ROM nonvolatile",
+    "stem": "ROM retains data without power.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Read-only, factory/mask programmed.",
+      "Retains data.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-79",
+    "topic": "EEPROM",
+    "stem": "EEPROM can be erased and reprogrammed electrically.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Electrically Erasable Programmable ROM.",
+      "Byte-level erase.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-PLD-80",
+    "topic": "PLA meaning",
+    "stem": "PLA = Programmable Logic Array.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Programmable AND and OR planes.",
+      "Statement true.",
+      "PLD family.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-PLD-81",
+    "topic": "PAL meaning",
+    "stem": "PAL = Programmable Array Logic.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Programmable AND, fixed OR array.",
+      "Statement true.",
+      "PLD family.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-82",
+    "topic": "74153 type",
+    "stem": "74153 is a dual 4-to-1 multiplexer.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Two 4:1 MUXes in one package.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-83",
+    "topic": "7447 type",
+    "stem": "7447 is a BCD-to-7-segment decoder/driver.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Drives 7-segment display from BCD.",
+      "Common anode version.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-84",
+    "topic": "74192 type",
+    "stem": "74192 is a synchronous BCD up/down counter.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Presettable BCD decade counter.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-85",
+    "topic": "7410 type",
+    "stem": "7410 is a triple 3-input NAND gate.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Three 3-input NAND gates.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-86",
+    "topic": "7411 type",
+    "stem": "7411 is a triple 3-input AND gate.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Three 3-input AND gates.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "draft",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-87",
+    "topic": "7420 type",
+    "stem": "7420 is a dual 4-input NAND gate.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Two 4-input NAND gates.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-88",
+    "topic": "7421 type",
+    "stem": "7421 is a dual 4-input AND gate.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Two 4-input AND gates.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-89",
+    "topic": "7432 type",
+    "stem": "7432 is a quad 2-input OR gate.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Four 2-input OR gates.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-90",
+    "topic": "7476 pins Vcc",
+    "stem": "7476 Vcc pin number.",
+    "kind": "numeric",
+    "expected": "5",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "7476 Vcc at pin 5, GND at pin 13.",
+      "Non-corner power pins.",
+      "Answer 5.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-91",
+    "topic": "7476 pins GND",
+    "stem": "7476 GND pin number.",
+    "kind": "numeric",
+    "expected": "13",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "7476 GND at pin 13.",
+      "Vcc at pin 5.",
+      "Answer 13.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-92",
+    "topic": "Memory address lines",
+    "stem": "1K x 8 memory needs 10 address lines.",
+    "kind": "numeric",
+    "expected": "10",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "1K = 1024 = 2^10.",
+      "10 address lines select 1024 locations.",
+      "Result 10.",
+      "Address line count."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-93",
+    "topic": "256x8 memory address lines",
+    "stem": "256 x 8 memory needs 8 address lines.",
+    "kind": "numeric",
+    "expected": "8",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "256 = 2^8.",
+      "8 address lines.",
+      "Result 8.",
+      "2^8=256."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-TRI-94",
+    "topic": "Tri-state buffer",
+    "stem": "Tri-state buffer output is high-Z when disabled.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "High-impedance when output enable inactive.",
+      "Effectively disconnected.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-95",
+    "topic": "74139 type",
+    "stem": "74139 is a dual 2-to-4 decoder/demultiplexer.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "Two 2:4 decoders.",
+      "Active-low outputs typically.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-96",
+    "topic": "SRAM vs DRAM",
+    "stem": "SRAM uses flip-flops, DRAM uses capacitors.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "SRAM = faster, costlier, no refresh.",
+      "DRAM = denser, needs refresh.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-97",
+    "topic": "2's comp additive inverse",
+    "stem": "2's complement represents additive inverse in modular arithmetic.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "A + (-A) = 0 mod 2^N.",
+      "Negation via complement+1.",
+      "Standard representation.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-98",
+    "topic": "End-around carry",
+    "stem": "1's complement addition uses end-around carry.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Add carry-out back into sum.",
+      "1's complement arithmetic rule.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-99",
+    "topic": "2's comp no end-around",
+    "stem": "2's complement addition discards final carry.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Carry out of MSB is discarded.",
+      "No end-around carry needed.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-GRAY-100",
+    "topic": "Gray code unit distance",
+    "stem": "Gray code adjacent values differ by one bit.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "Unit-distance property.",
+      "Only one bit changes between consecutive codes.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-GRAY-101",
+    "topic": "Gray code use",
+    "stem": "Gray code used in shaft encoders to avoid ambiguous transitions.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Prevents multiple bits changing simultaneously.",
+      "Reduces transition errors.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-102",
+    "topic": "BCD invalid states",
+    "stem": "4-bit BCD has 6 invalid states (1010-1111).",
+    "kind": "numeric",
+    "expected": "6",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "16 total - 10 valid BCD digits.",
+      "1010 through 1111 are invalid.",
+      "Result 6.",
+      "Invalid state count."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-103",
+    "topic": "Excess-3 self complementing",
+    "stem": "Excess-3 is a self-complementing code.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 3,
+    "co": "CO1",
+    "hints": [
+      "9's complement obtained by inverting bits.",
+      "Property of excess-3 code.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "draft",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-104",
+    "topic": "BCD 7-segment",
+    "stem": "BCD-to-7-segment needs a decoder.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "7447 decodes BCD to segment drive.",
+      "Decoder required.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-GATE-105",
+    "topic": "NOR gate output",
+    "stem": "NOR of 1 and 0 outputs.",
+    "kind": "binary",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "NOR = NOT(OR).",
+      "1 OR 0 = 1, NOT -> 0.",
+      "Result 0.",
+      "NOR truth table."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-GATE-106",
+    "topic": "XNOR gate",
+    "stem": "XNOR of 1 and 0 outputs.",
+    "kind": "binary",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "XNOR = NOT(XOR) = equality.",
+      "1 XNOR 0 = 0.",
+      "Result 0.",
+      "Equality gate."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-BOOL-107",
+    "topic": "Consensus theorem",
+    "stem": "XY + X'Z + YZ = XY + X'Z (YZ is consensus).",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 3,
+    "co": "CO2",
+    "hints": [
+      "Consensus term YZ is redundant.",
+      "XY + X'Z + YZ = XY + X'Z.",
+      "Boolean theorem.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDER-108",
+    "topic": "4-bit adder IC",
+    "stem": "7483 is a 4-bit binary full adder with fast carry.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "7483 = 4-bit adder IC.",
+      "Carry lookahead internally.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDER-109",
+    "topic": "Carry propagate",
+    "stem": "Carry propagate P = A XOR B.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "P indicates carry will propagate.",
+      "P = A xor B.",
+      "Carry lookahead term.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDER-110",
+    "topic": "Carry generate",
+    "stem": "Carry generate G = A AND B.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "G indicates carry generated locally.",
+      "G = A and B.",
+      "Carry lookahead term.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-111",
+    "topic": "MUX as universal gate",
+    "stem": "MUX can implement any Boolean function.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 3,
+    "co": "CO2",
+    "hints": [
+      "Shannon expansion via select lines.",
+      "Universal combinational block.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-DEC-112",
+    "topic": "Decoder as minterm generator",
+    "stem": "2:4 decoder outputs are minterms of inputs.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Each output = one minterm.",
+      "Decoder generates minterms.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ENC-113",
+    "topic": "Priority encoder",
+    "stem": "Priority encoder outputs highest-priority active input.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Resolves multiple active inputs.",
+      "Outputs index of highest priority.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMP-114",
+    "topic": "Comparator cascading",
+    "stem": "4-bit comparators cascade to compare wider words.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Cascading inputs/outputs link chips.",
+      "Compare 8, 12, 16 bits.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-FF-115",
+    "topic": "Characteristic table",
+    "stem": "Characteristic table defines next state from inputs & current state.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Defines FF behavior completely.",
+      "Basis for excitation table.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-FF-116",
+    "topic": "Excitation table",
+    "stem": "Excitation table gives inputs needed for a desired transition.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Reverse of characteristic table.",
+      "Used in FSM design.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-117",
+    "topic": "Mod-N counter FFs",
+    "stem": "Mod-N counter needs ceil(log2 N) flip-flops.",
+    "kind": "numeric",
+    "expected": "4",
+    "difficulty": 3,
+    "co": "CO3",
+    "hints": [
+      "Mod-10 needs 4 FFs since 2^3=8<10<=16=2^4.",
+      "ceil(log2 10) = 4.",
+      "Result 4.",
+      "FF count formula."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-118",
+    "topic": "Presettable counter",
+    "stem": "74192 counter is presettable.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Parallel load inputs set count.",
+      "74192 has preset pins.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-119",
+    "topic": "Synchronous vs ripple",
+    "stem": "Synchronous counter: all FFs clocked together.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Common clock to all FFs.",
+      "Faster than ripple.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-120",
+    "topic": "Ripple propagation",
+    "stem": "Ripple counter has propagation delay accumulation.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Each FF waits for previous.",
+      "Delay adds up.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "draft",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-REG-121",
+    "topic": "Shift left register",
+    "stem": "Shift left register multiplies by 2 per shift (unsigned).",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Left shift = multiply by 2.",
+      "Binary arithmetic property.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-REG-122",
+    "topic": "Serial data rate",
+    "stem": "SISO output rate equals input clock rate.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "One bit out per clock.",
+      "Matches input rate.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-123",
+    "topic": "Moore synchronous",
+    "stem": "Moore machine outputs are synchronous with state.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO4",
+    "hints": [
+      "Output registered with state.",
+      "Glitch-free outputs.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-124",
+    "topic": "Mealy asynchronous output",
+    "stem": "Mealy outputs can change asynchronously with input.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO4",
+    "hints": [
+      "Output combinationally depends on input.",
+      "Can change between clock edges.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-125",
+    "topic": "State diagram bubbles",
+    "stem": "State diagram nodes = states, directed edges = transitions.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "Standard FSM notation.",
+      "Edges labeled input/output.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-126",
+    "topic": "State table",
+    "stem": "State table lists present state, input, next state, output.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "Tabular FSM representation.",
+      "Basis for logic design.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-127",
+    "topic": "Sequence detector overlap",
+    "stem": "Overlapping sequence detector allows reusing suffix bits.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 3,
+    "co": "CO4",
+    "hints": [
+      "E.g. detect 1011 in 11011 detects twice.",
+      "Suffix can start next match.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-128",
+    "topic": "FSM for traffic light",
+    "stem": "Traffic light controller is typically an FSM.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO4",
+    "hints": [
+      "Timed state transitions.",
+      "Red->green->yellow cycle.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-129",
+    "topic": "Pipelined FSM",
+    "stem": "Pipelining increases FSM throughput at cost of latency.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 3,
+    "co": "CO4",
+    "hints": [
+      "Register between stages.",
+      "Trade-off area/speed.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-130",
+    "topic": "7483 pin GND",
+    "stem": "7483 GND pin number.",
+    "kind": "numeric",
+    "expected": "12",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "7483 pin 12 is GND.",
+      "Vcc at pin 5.",
+      "Answer 12.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-131",
+    "topic": "74153 Vcc pin",
+    "stem": "74153 Vcc pin number.",
+    "kind": "numeric",
+    "expected": "16",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "74153 Vcc at pin 16.",
+      "GND at pin 8.",
+      "Answer 16.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-132",
+    "topic": "74153 GND pin",
+    "stem": "74153 GND pin number.",
+    "kind": "numeric",
+    "expected": "8",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "74153 GND at pin 8.",
+      "Vcc at pin 16.",
+      "Answer 8.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-133",
+    "topic": "74139 enable",
+    "stem": "74139 has separate enable pins per decoder.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "Dual 2:4 decoder with individual enables.",
+      "G1/G2 controls.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-IC-134",
+    "topic": "74192 load",
+    "stem": "74192 loads parallel data when load input active.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "Parallel load overrides count.",
+      "Preset inputs.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-135",
+    "topic": "ROM types",
+    "stem": "PROM, EPROM, EEPROM are reprogrammable ROM variants.",
+    "kind": "choice",
+    "expected": "False",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "PROM is one-time programmable (not reprogrammable).",
+      "Only EPROM/EEPROM are erasable.",
+      "Statement false.",
+      "Answer False."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-136",
+    "topic": "EPROM UV erase",
+    "stem": "EPROM is erased by ultraviolet light.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "Windowed package exposes die to UV.",
+      "EEPROM uses electrical erase.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-137",
+    "topic": "DRAM refresh",
+    "stem": "DRAM requires periodic refresh to retain data.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "Capacitors leak charge.",
+      "Refresh circuitry needed.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "draft",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-138",
+    "topic": "SRAM no refresh",
+    "stem": "SRAM does not require refresh as long as powered.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "Flip-flop cells hold state statically.",
+      "No refresh cycles.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-PLD-139",
+    "topic": "CPLD",
+    "stem": "CPLD = Complex Programmable Logic Device.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "Class of PLD larger than PAL/PLA.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-PLD-140",
+    "topic": "FPGA",
+    "stem": "FPGA = Field-Programmable Gate Array.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "Reconfigurable logic fabric.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-TRI-141",
+    "topic": "Bus sharing",
+    "stem": "Tri-state buffers allow multiple devices to share a bus.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "Only one driver enabled at a time.",
+      "Prevents bus contention.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-142",
+    "topic": "Binary 10000 decimal",
+    "stem": "Binary 10000 equals decimal.",
+    "kind": "numeric",
+    "expected": "16",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "2^4 = 16.",
+      "10000 binary = 16.",
+      "Result 16.",
+      "Power of two."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-143",
+    "topic": "Hex B decimal",
+    "stem": "Hex B equals decimal.",
+    "kind": "numeric",
+    "expected": "11",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "Hex B = 11 decimal.",
+      "Digits A-F = 10-15.",
+      "Result 11.",
+      "Hex digit B."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-NUM-144",
+    "topic": "Binary sign bit",
+    "stem": "In signed binary, MSB is the sign bit.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "MSB = 0 positive, 1 negative.",
+      "Sign-magnitude and 2's complement.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-BOOL-145",
+    "topic": "Idempotent law",
+    "stem": "A + A = A and A * A = A.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Idempotent laws of Boolean algebra.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-BOOL-146",
+    "topic": "Complement law",
+    "stem": "A + A' = 1 and A * A' = 0.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Complement laws.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDER-147",
+    "topic": "Half adder gates",
+    "stem": "Half adder uses one XOR and one AND gate.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Sum = XOR, Carry = AND.",
+      "Statement true.",
+      "Answer True.",
+      "Review the relevant lesson slide and retry."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-FF-148",
+    "topic": "Clock edge",
+    "stem": "Flip-flops change state on clock edge (edge-triggered).",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Edge-triggered devices.",
+      "Level-triggered latches differ.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U3-CNT-149",
+    "topic": "Counter modulus",
+    "stem": "Modulus = number of unique states in counting sequence.",
+    "kind": "numeric",
+    "expected": "5",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Mod-5 = 5 states.",
+      "Definition of modulus.",
+      "Result 5.",
+      "Modulus definition."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U4-FSM-150",
+    "topic": "FSM memory",
+    "stem": "An FSM requires memory to store current state.",
+    "kind": "choice",
+    "expected": "True",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "State stored in flip-flops.",
+      "Memory distinguishes FSM from combinational logic.",
+      "Statement true.",
+      "Answer True."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U5-MEM-151",
+    "topic": "Address space",
+    "stem": "10 address lines address 1024 locations.",
+    "kind": "numeric",
+    "expected": "1024",
+    "difficulty": 2,
+    "co": "CO5",
+    "hints": [
+      "2^10 = 1024.",
+      "Addressable locations.",
+      "Result 1024.",
+      "Address space size."
+    ],
+    "status": "published",
+    "ai_generated": false
+  }
+]
