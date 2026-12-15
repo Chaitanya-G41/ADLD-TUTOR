@@ -161,7 +161,7 @@ def create_app(
     settings: Settings | None = None,
     auth_store: InMemoryAuthStore | None = None,
     token_verifier: Callable[[str, str], dict] | None = None,
-    practice_store: PracticeStore | None = None,
+    practice_store: object | None = None,
     doubt_store: DoubtHubStore | None = None,
     tutor_store: TutorStore | None = None,
     lab_store: LabStore | None = None,
