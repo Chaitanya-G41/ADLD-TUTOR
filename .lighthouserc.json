@@ -1,7 +1,8 @@
 {
   "ci": {
     "collect": {
-      "staticDistPath": "apps/web/dist",
+      "staticDistDir": "./apps/web/dist",
+      "url": ["/index.html"],
       "numberOfRuns": 1,
       "settings": {
         "chromeFlags": "--no-sandbox --headless=new"
