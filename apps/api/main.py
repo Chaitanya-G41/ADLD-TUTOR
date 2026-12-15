@@ -1,4 +1,4 @@
-﻿"""FastAPI application for ADLD Tutor and Virtual Lab."""
+"""FastAPI application for ADLD Tutor and Virtual Lab."""
 import json
 import sys
 from pathlib import Path
@@ -33,7 +33,9 @@ from ratelimit import RateLimiter
 from content import Question, load_questions, public_question
 from doubts import DoubtHubStore
 from lab import LabStore
-from practice import PracticeStore
+from . import db as _db
+from .practice import PracticeStore as MemPracticeStore
+from .practice_postgres import PracticeStore as PostgresPracticeStore
 from store import InMemoryAuthStore, hash_token
 from totp import generate_totp_secret, verify_totp
 from tutor import TutorStore
@@ -207,11 +209,10 @@ def create_app(
             seeded_questions = load_questions(ROOT / "content/seed/questions.json")
         except (ValueError, OSError):
             seeded_questions = []
-        app.state.practice_store = PracticeStore(seeded_questions)
-    app.state.doubt_store = doubt_store or DoubtHubStore()
-    app.state.tutor_store = tutor_store or TutorStore()
-    app.state.lab_store = lab_store or LabStore()
-
+        if _db:  # DATABASE_URL configured
+            app.state.practice_store = PostgresPracticeStore(seeded_questions)
+        else:
+            app.state.practice_store = MemPracticeStore(seeded_questions)
     @app.get("/health")
     def health():
         return {"status": "ok"}
