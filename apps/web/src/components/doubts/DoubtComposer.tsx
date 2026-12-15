@@ -3,7 +3,9 @@ import { allTopics, units } from '../../content';
 import {
   detectOffTopicNudge,
   findSimilarThreads,
+  searchSimilarDoubts,
   validateImageAttachment,
+  type SimilarDoubtMatch,
 } from '../../services/doubts';
 import { getActiveSnapshot } from '../../services/snapshot';
 import type {
@@ -65,6 +67,7 @@ export function DoubtComposer({
   );
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [remoteSimilar, setRemoteSimilar] = useState<SimilarDoubtMatch[]>([]);
 
   useEffect(() => {
     if (initialTitle) setTitle(initialTitle);
@@ -78,9 +81,33 @@ export function DoubtComposer({
     if (initialSnapshot) setAttachedSnapshot(initialSnapshot);
   }, [initialSnapshot]);
 
+  useEffect(() => {
+    const clean = title.trim();
+    if (clean.length < 3) {
+      setRemoteSimilar([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const matches = await searchSimilarDoubts(clean, topicId);
+      if (!cancelled) {
+        setRemoteSimilar(matches);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [title, topicId]);
+
   const unitTopics =
     units.find((u) => u.unit === unit)?.topics ?? allTopics;
-  const duplicates = findSimilarThreads(title, existingThreads);
+  const localDuplicates = findSimilarThreads(title, existingThreads);
+  const seenDuplicateIds = new Set(localDuplicates.map((d) => d.id));
+  const duplicates: Array<DoubtThread | SimilarDoubtMatch> = [
+    ...localDuplicates,
+    ...remoteSimilar.filter((m) => !seenDuplicateIds.has(m.id)),
+  ].slice(0, 5);
   const offTopicNudge = detectOffTopicNudge(title, description);
 
   function handleUnitChange(nextUnit: number) {
@@ -119,24 +146,30 @@ export function DoubtComposer({
     }
 
     setSubmitting(true);
-    const created = await onSubmitThread({
-      title,
-      description,
-      unit,
-      topicId,
-      isAnonymous,
-      imageDataUrl,
-      imageName,
-      snapshot: attachedSnapshot,
-      session,
-    });
-    setSubmitting(false);
-
-    setTitle('');
-    setDescription('');
-    setImageDataUrl(undefined);
-    setImageName(undefined);
-    onCreated(created);
+    try {
+      const created = await onSubmitThread({
+        title,
+        description,
+        unit,
+        topicId,
+        isAnonymous,
+        imageDataUrl,
+        imageName,
+        snapshot: attachedSnapshot,
+        session,
+      });
+      setTitle('');
+      setDescription('');
+      setImageDataUrl(undefined);
+      setImageName(undefined);
+      onCreated(created);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Could not post doubt right now.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (

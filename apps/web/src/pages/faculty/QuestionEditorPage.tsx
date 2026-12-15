@@ -13,7 +13,7 @@ import {
   QuestionRenderer,
 } from '../../components/practice/QuestionRenderer';
 import { allTopics, misconceptions } from '../../content';
-import { addLocalNotification } from '../../services/notifications';
+import { refreshNotifications } from '../../services/notifications';
 import type {
   AuthSession,
   CourseOutcome,
@@ -66,6 +66,7 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [filterStatus, setFilterStatus] = useState<'all' | 'draft' | 'published' | 'ai'>('all');
+  const [filterTopic, setFilterTopic] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [draft, setDraft] = useState<PracticeQuestion>(() => makeBlankQuestion());
@@ -151,6 +152,21 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
       return;
     }
 
+    if (!Array.isArray(expectedVal)) {
+      if (draft.kind === 'binary' && !/^[01\s_-]+$/.test(expectedVal)) {
+        setError('Binary answer keys must contain only 0 and 1 bits.');
+        return;
+      }
+      if (draft.kind === 'hex' && !/^[0-9A-Fa-f\s]+$/.test(expectedVal)) {
+        setError('Hex answer keys must contain only hexadecimal digits (0-9, A-F).');
+        return;
+      }
+      if (draft.kind === 'numeric' && Number.isNaN(Number(expectedVal))) {
+        setError('Numeric answer keys must be a valid base-10 number.');
+        return;
+      }
+    }
+
     const combinedStem = buildStemForSave(
       draft.stem,
       draft.kind,
@@ -193,12 +209,7 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
         return;
       }
       finalQuestion = pubRes.question;
-      addLocalNotification({
-        kind: 'question-published',
-        title: `New question published (${finalQuestion.id})`,
-        message: `${finalQuestion.topic} · ${finalQuestion.co}`,
-        targetRoute: `/topic/${finalQuestion.topic}?step=practice`,
-      });
+      refreshNotifications();
     }
 
     setSaving(false);
@@ -300,10 +311,50 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
     }
   }
 
+  const uncoveredTopics = allTopics.filter(
+    (topic) => !questions.some((q) => q.topic === topic.id),
+  );
+
+  function buildUncoveredCsvTemplate(): string {
+    const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = ['id,topic,stem,kind,expected,difficulty,co,hint1,hint2,hint3,hint4'];
+    for (const t of uncoveredTopics) {
+      rows.push(
+        [
+          `${t.id}-01`,
+          t.id,
+          `[FACULTY AUTHORING TODO] Replace with original CS234AI question for ${t.id} (${t.title}).`,
+          'numeric',
+          '0',
+          1,
+          t.co,
+          `[TODO Hint 1: Conceptual recall for ${t.title}]`,
+          '[TODO Hint 2: Method / formula hint]',
+          '[TODO Hint 3: Worked intermediate check]',
+          '[TODO Hint 4: Final verification check]',
+        ]
+          .map(esc)
+          .join(','),
+      );
+    }
+    return `${rows.join('\n')}\n`;
+  }
+
+  function handleDownloadUncoveredTemplate() {
+    const blob = new Blob([buildUncoveredCsvTemplate()], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cs234ai-uncovered-topics-template.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   const visibleQuestions = questions.filter((q) => {
     if (filterStatus === 'draft' && q.status !== 'draft') return false;
     if (filterStatus === 'published' && q.status !== 'published') return false;
     if (filterStatus === 'ai' && !q.ai_generated) return false;
+    if (filterTopic !== 'ALL' && q.topic !== filterTopic) return false;
     if (searchQuery.trim()) {
       const term = searchQuery.trim().toLowerCase();
       return (
@@ -711,6 +762,18 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
                 style={{ flex: 1 }}
               />
               <select
+                aria-label="Filter bank by topic"
+                value={filterTopic}
+                onChange={(e) => setFilterTopic(e.target.value)}
+              >
+                <option value="ALL">All topics</option>
+                {allTopics.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.id} ({questions.filter((q) => q.topic === t.id).length})
+                  </option>
+                ))}
+              </select>
+              <select
                 aria-label="Filter by publication status"
                 value={filterStatus}
                 onChange={(e) =>
@@ -771,6 +834,58 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
                       </button>
                     )}
                   </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="card" style={{ margin: 0 }}>
+            <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+              <div>
+                <p className="eyebrow" style={{ margin: 0 }}>
+                  SYLLABUS COVERAGE GAPS ({uncoveredTopics.length} UNCOVERED TOPICS)
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: 13 }}>
+                  Topics with zero questions in the loaded bank. Download the CSV authoring
+                  template or click any topic to pre-fill a compliant draft.
+                </p>
+              </div>
+              {uncoveredTopics.length > 0 && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={handleDownloadUncoveredTemplate}
+                >
+                  Download CSV Template ({uncoveredTopics.length})
+                </button>
+              )}
+            </div>
+            {uncoveredTopics.length === 0 ? (
+              <p style={{ margin: 0, fontSize: 13 }}>
+                All 27 canonical syllabus topics currently have at least one question.
+              </p>
+            ) : (
+              <div className="topic-meta" style={{ gap: 6, marginTop: 8 }}>
+                {uncoveredTopics.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className="secondary"
+                    style={{ fontSize: 12, padding: '5px 9px' }}
+                    onClick={() => {
+                      setDraft({
+                        ...makeBlankQuestion(),
+                        id: `${t.id}-01`,
+                        topic: t.id,
+                        co: t.co,
+                        status: 'draft',
+                      });
+                      setError(null);
+                      setMessage(`Pre-filled draft template for ${t.id} (${t.title}).`);
+                    }}
+                  >
+                    + Draft {t.id}
+                  </button>
                 ))}
               </div>
             )}

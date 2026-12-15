@@ -1,75 +1,140 @@
 import type { LabNotebookEntry } from '../types/domain';
-import { addLocalNotification } from './notifications';
+import { apiFetch, readApiError } from '../api/http';
+import { refreshNotifications } from './notifications';
 
-const NOTEBOOK_KEY = 'adld_student_lab_notebook_v1';
-
-function readEntries(): LabNotebookEntry[] {
-  const raw = localStorage.getItem(NOTEBOOK_KEY);
-  if (!raw) return [];
-  try {
-    return JSON.parse(raw) as LabNotebookEntry[];
-  } catch {
-    return [];
-  }
-}
-
-function sortChronological(entries: LabNotebookEntry[]): LabNotebookEntry[] {
-  return [...entries].sort((a, b) => a.date.localeCompare(b.date));
-}
-
-export async function fetchNotebookEntries(): Promise<{
+export interface NotebookLoadResult {
   entries: LabNotebookEntry[];
   fromBackend: boolean;
-}> {
-  try {
-    const response = await fetch('/api/lab-notebook', { credentials: 'include' });
-    const ct = response.headers.get('content-type') ?? '';
-    if (response.ok && ct.includes('application/json')) {
-      const entries = (await response.json()) as LabNotebookEntry[];
-      return { entries: sortChronological(entries), fromBackend: true };
-    }
-  } catch {
-    // Backend endpoint pending on Chaitanya's track.
-  }
+  status: 'api' | 'unavailable' | 'unauthenticated' | 'error';
+  error: string | null;
+}
 
-  return { entries: sortChronological(readEntries()), fromBackend: false };
+export interface NotebookMutationResult {
+  entries: LabNotebookEntry[];
+  ok: boolean;
+  error?: string;
+}
+
+function sortChronological(list: LabNotebookEntry[]): LabNotebookEntry[] {
+  return [...list].sort(
+    (a, b) =>
+      b.date.localeCompare(a.date) ||
+      b.updatedAt.localeCompare(a.updatedAt),
+  );
+}
+
+export async function fetchNotebookEntries(): Promise<NotebookLoadResult> {
+  try {
+    const res = await apiFetch('/api/lab-notebook');
+    if (res.status === 401 || res.status === 403) {
+      return {
+        entries: [],
+        fromBackend: false,
+        status: 'unauthenticated',
+        error: 'Sign in with your RVCE account to load your Lab Notebook.',
+      };
+    }
+    if (res.status === 404 || res.status === 501) {
+      return {
+        entries: [],
+        fromBackend: false,
+        status: 'unavailable',
+        error:
+          'Lab Notebook persistence endpoint (/api/lab-notebook) is not yet deployed on apps/api.',
+      };
+    }
+    const ct = res.headers.get('content-type') ?? '';
+    if (res.ok && ct.includes('application/json')) {
+      const payload = (await res.json()) as LabNotebookEntry[] | { entries?: LabNotebookEntry[] };
+      const entries = Array.isArray(payload) ? payload : (payload.entries ?? []);
+      return {
+        entries: sortChronological(entries),
+        fromBackend: true,
+        status: 'api',
+        error: null,
+      };
+    }
+    return {
+      entries: [],
+      fromBackend: false,
+      status: 'error',
+      error: await readApiError(res, `Failed to load Lab Notebook (${res.status}).`),
+    };
+  } catch (err) {
+    return {
+      entries: [],
+      fromBackend: false,
+      status: 'error',
+      error: err instanceof Error ? err.message : 'Unable to reach /api/lab-notebook.',
+    };
+  }
 }
 
 export async function saveNotebookEntry(
   entry: LabNotebookEntry,
-): Promise<LabNotebookEntry[]> {
+  currentEntries: LabNotebookEntry[] = [],
+): Promise<NotebookMutationResult> {
   try {
-    await fetch('/api/lab-notebook', {
+    const res = await apiFetch('/api/lab-notebook', {
       method: 'POST',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(entry),
     });
-  } catch {
-    // Persist locally while backend is pending.
+    if (res.status === 404 || res.status === 501) {
+      return {
+        entries: currentEntries,
+        ok: false,
+        error: 'Lab Notebook backend (/api/lab-notebook) is not yet deployed on apps/api.',
+      };
+    }
+    if (!res.ok) {
+      return {
+        entries: currentEntries,
+        ok: false,
+        error: await readApiError(res, `Failed to save notebook entry (${res.status}).`),
+      };
+    }
+    const reloaded = await fetchNotebookEntries();
+    refreshNotifications();
+    return { entries: reloaded.entries, ok: true };
+  } catch (err) {
+    return {
+      entries: currentEntries,
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to reach /api/lab-notebook.',
+    };
   }
-
-  const current = readEntries();
-  const exists = current.some((item) => item.id === entry.id);
-  const next = sortChronological(
-    exists
-      ? current.map((item) => (item.id === entry.id ? entry : item))
-      : [...current, entry],
-  );
-  localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(next));
-
-  addLocalNotification({
-    kind: 'lab-update',
-    title: 'Lab notebook updated',
-    message: `${entry.experimentNumber}: ${entry.experimentTitle} (${entry.status})`,
-    targetRoute: '/lab-notebook',
-  });
-
-  return next;
 }
 
-export function deleteNotebookEntry(id: string): LabNotebookEntry[] {
-  const next = sortChronological(readEntries().filter((item) => item.id !== id));
-  localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(next));
-  return next;
+export async function deleteNotebookEntry(
+  id: string,
+  currentEntries: LabNotebookEntry[] = [],
+): Promise<NotebookMutationResult> {
+  try {
+    const res = await apiFetch(`/api/lab-notebook/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (res.status === 404 || res.status === 501) {
+      return {
+        entries: currentEntries,
+        ok: false,
+        error: 'Lab Notebook delete endpoint (DELETE /api/lab-notebook/{id}) is not yet deployed on apps/api.',
+      };
+    }
+    if (!res.ok) {
+      return {
+        entries: currentEntries,
+        ok: false,
+        error: await readApiError(res, `Failed to delete notebook entry (${res.status}).`),
+      };
+    }
+    const reloaded = await fetchNotebookEntries();
+    return { entries: reloaded.entries, ok: true };
+  } catch (err) {
+    return {
+      entries: currentEntries,
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to reach /api/lab-notebook.',
+    };
+  }
 }

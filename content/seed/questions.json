@@ -1,7 +1,7 @@
 [
   {
     "id": "U1-BIN-01",
-    "topic": "Binary to decimal",
+    "topic": "U1-SIGNED",
     "stem": "Convert binary 1101 to decimal.",
     "kind": "numeric",
     "expected": "13",
@@ -18,7 +18,7 @@
   },
   {
     "id": "U1-BIN-02",
-    "topic": "Decimal to binary",
+    "topic": "U1-SIGNED",
     "stem": "Convert decimal 19 to 4-bit binary.",
     "kind": "binary",
     "expected": "10011",
@@ -35,7 +35,7 @@
   },
   {
     "id": "U1-HEX-03",
-    "topic": "Hex to decimal",
+    "topic": "U1-SIGNED",
     "stem": "Convert hex 2F to decimal.",
     "kind": "numeric",
     "expected": "47",
@@ -52,7 +52,7 @@
   },
   {
     "id": "U1-HEX-04",
-    "topic": "Decimal to hex",
+    "topic": "U1-SIGNED",
     "stem": "Convert decimal 255 to hex.",
     "kind": "hex",
     "expected": "ff",
@@ -69,7 +69,7 @@
   },
   {
     "id": "U1-BIN-05",
-    "topic": "Binary to hex",
+    "topic": "U1-SIGNED",
     "stem": "Convert binary 10101111 to hex.",
     "kind": "hex",
     "expected": "af",
@@ -86,7 +86,7 @@
   },
   {
     "id": "U1-NUM-06",
-    "topic": "2's complement 8-bit",
+    "topic": "U1-SIGNED",
     "stem": "8-bit 2's complement of -5.",
     "kind": "binary",
     "expected": "11111011",
@@ -103,7 +103,7 @@
   },
   {
     "id": "U1-NUM-07",
-    "topic": "1's complement 8-bit",
+    "topic": "U1-SIGNED",
     "stem": "8-bit 1's complement of -6.",
     "kind": "binary",
     "expected": "11111001",
@@ -120,7 +120,7 @@
   },
   {
     "id": "U1-NUM-08",
-    "topic": "Signed magnitude",
+    "topic": "U1-SIGNED",
     "stem": "8-bit signed magnitude of -12.",
     "kind": "binary",
     "expected": "10001100",
@@ -137,7 +137,7 @@
   },
   {
     "id": "U1-BCD-09",
-    "topic": "BCD encode",
+    "topic": "U1-SIGNED",
     "stem": "BCD encoding of decimal 93.",
     "kind": "binary",
     "expected": "10010011",
@@ -154,7 +154,7 @@
   },
   {
     "id": "U1-GRAY-10",
-    "topic": "Binary to Gray",
+    "topic": "U1-SIGNED",
     "stem": "Gray code of binary 1010.",
     "kind": "binary",
     "expected": "1111",
@@ -171,7 +171,7 @@
   },
   {
     "id": "U1-GRAY-11",
-    "topic": "Gray to binary",
+    "topic": "U1-SIGNED",
     "stem": "Binary of Gray 1101.",
     "kind": "binary",
     "expected": "1001",
@@ -188,7 +188,7 @@
   },
   {
     "id": "U1-XS3-12",
-    "topic": "Excess-3",
+    "topic": "U1-SIGNED",
     "stem": "Excess-3 code of decimal 5.",
     "kind": "binary",
     "expected": "1000",
@@ -205,7 +205,7 @@
   },
   {
     "id": "U1-NUM-13",
-    "topic": "2's comp range 8-bit",
+    "topic": "U1-SIGNED",
     "stem": "Most negative 8-bit 2's complement value.",
     "kind": "numeric",
     "expected": "-128",
@@ -222,7 +222,7 @@
   },
   {
     "id": "U1-NUM-14",
-    "topic": "Hex add",
+    "topic": "U1-SIGNED",
     "stem": "Hex 1A + 2B.",
     "kind": "hex",
     "expected": "45",
@@ -239,7 +239,7 @@
   },
   {
     "id": "U1-NUM-15",
-    "topic": "Octal to binary",
+    "topic": "U1-SIGNED",
     "stem": "Octal 57 to binary.",
     "kind": "binary",
     "expected": "101111",
@@ -256,7 +256,7 @@
   },
   {
     "id": "U1-NUM-16",
-    "topic": "Binary to octal",
+    "topic": "U1-SIGNED",
     "stem": "Binary 110101 to octal.",
     "kind": "numeric",
     "expected": "65",
@@ -273,7 +273,7 @@
   },
   {
     "id": "U1-BIN-17",
-    "topic": "16-bit add overflow",
+    "topic": "U1-SIGNED",
     "stem": "8-bit unsigned 200 + 100 overflows?",
     "kind": "choice",
     "expected": "Yes",
@@ -290,7 +290,7 @@
   },
   {
     "id": "U1-NUM-18",
-    "topic": "ASCII code",
+    "topic": "U1-SIGNED",
     "stem": "ASCII code of character 'A'.",
     "kind": "numeric",
     "expected": "65",
@@ -307,7 +307,7 @@
   },
   {
     "id": "U1-NUM-19",
-    "topic": "BCD add",
+    "topic": "U1-SIGNED",
     "stem": "BCD 0101 + 1000 (5+8).",
     "kind": "binary",
     "expected": "00010011",
@@ -324,7 +324,7 @@
   },
   {
     "id": "U1-NUM-20",
-    "topic": "Excess-3 invalid",
+    "topic": "U1-SIGNED",
     "stem": "Excess-3 code for digit 9.",
     "kind": "binary",
     "expected": "1100",
@@ -341,7 +341,7 @@
   },
   {
     "id": "U1-NUM-21",
-    "topic": "1's comp of 0",
+    "topic": "U1-SIGNED",
     "stem": "8-bit 1's complement of 0.",
     "kind": "binary",
     "expected": "11111111",
@@ -358,7 +358,7 @@
   },
   {
     "id": "U1-NUM-22",
-    "topic": "2's comp of 0",
+    "topic": "U1-SIGNED",
     "stem": "8-bit 2's complement of 0.",
     "kind": "binary",
     "expected": "00000000",
@@ -375,7 +375,7 @@
   },
   {
     "id": "U1-NUM-23",
-    "topic": "Sign extend",
+    "topic": "U1-SIGNED",
     "stem": "Sign-extend 4-bit 1101 to 8 bits.",
     "kind": "binary",
     "expected": "11111101",
@@ -392,7 +392,7 @@
   },
   {
     "id": "U1-NUM-24",
-    "topic": "Zero extend",
+    "topic": "U1-SIGNED",
     "stem": "Zero-extend 4-bit 1101 to 8 bits.",
     "kind": "binary",
     "expected": "00001101",
@@ -409,7 +409,7 @@
   },
   {
     "id": "U1-NUM-25",
-    "topic": "Hex subtract",
+    "topic": "U1-SIGNED",
     "stem": "Hex FF - 0A.",
     "kind": "hex",
     "expected": "f5",
@@ -426,7 +426,7 @@
   },
   {
     "id": "U1-NUM-26",
-    "topic": "Largest 4-bit binary",
+    "topic": "U1-SIGNED",
     "stem": "Largest 4-bit unsigned binary value.",
     "kind": "numeric",
     "expected": "15",
@@ -443,7 +443,7 @@
   },
   {
     "id": "U1-NUM-27",
-    "topic": "Smallest 4-bit 2's comp",
+    "topic": "U1-SIGNED",
     "stem": "Smallest 4-bit 2's complement value.",
     "kind": "numeric",
     "expected": "-8",
@@ -460,7 +460,7 @@
   },
   {
     "id": "U2-GATE-28",
-    "topic": "AND gate output",
+    "topic": "U2-COMBINATIONAL",
     "stem": "AND gate with inputs 1 and 0 outputs.",
     "kind": "binary",
     "expected": "0",
@@ -477,7 +477,7 @@
   },
   {
     "id": "U2-GATE-29",
-    "topic": "OR gate output",
+    "topic": "U2-COMBINATIONAL",
     "stem": "OR gate with inputs 0 and 0 outputs.",
     "kind": "binary",
     "expected": "0",
@@ -494,7 +494,7 @@
   },
   {
     "id": "U2-GATE-30",
-    "topic": "XOR gate",
+    "topic": "U2-COMBINATIONAL",
     "stem": "XOR of 1 and 1.",
     "kind": "binary",
     "expected": "0",
@@ -511,7 +511,7 @@
   },
   {
     "id": "U2-GATE-31",
-    "topic": "NAND equivalent",
+    "topic": "U2-COMBINATIONAL",
     "stem": "NAND is the inverse of AND.",
     "kind": "choice",
     "expected": "True",
@@ -528,7 +528,7 @@
   },
   {
     "id": "U2-BOOL-32",
-    "topic": "Boolean simplify",
+    "topic": "U2-COMBINATIONAL",
     "stem": "Simplify A + A'B.",
     "kind": "choice",
     "expected": "A + B",
@@ -545,7 +545,7 @@
   },
   {
     "id": "U2-BOOL-33",
-    "topic": "De Morgan",
+    "topic": "U2-COMBINATIONAL",
     "stem": "De Morgan: (AB)' =",
     "kind": "choice",
     "expected": "A' + B'",
@@ -562,7 +562,7 @@
   },
   {
     "id": "U2-ADDER-34",
-    "topic": "Half adder sum",
+    "topic": "U2-ADDERS",
     "stem": "Half adder sum output for A=1, B=1.",
     "kind": "binary",
     "expected": "0",
@@ -579,7 +579,7 @@
   },
   {
     "id": "U2-ADDER-35",
-    "topic": "Half adder carry",
+    "topic": "U2-ADDERS",
     "stem": "Half adder carry for A=1, B=1.",
     "kind": "binary",
     "expected": "1",
@@ -596,7 +596,7 @@
   },
   {
     "id": "U2-ADDER-36",
-    "topic": "Full adder sum",
+    "topic": "U2-ADDERS",
     "stem": "Full adder sum for A=1,B=1,Cin=1.",
     "kind": "binary",
     "expected": "1",
@@ -613,7 +613,7 @@
   },
   {
     "id": "U2-ADDER-37",
-    "topic": "Full adder cout",
+    "topic": "U2-ADDERS",
     "stem": "Full adder Cout for A=1,B=1,Cin=0.",
     "kind": "binary",
     "expected": "1",
@@ -630,7 +630,7 @@
   },
   {
     "id": "U2-IC-38",
-    "topic": "7483 Cout pin",
+    "topic": "U2-ADDERS",
     "stem": "7483 4-bit adder carry-out pin number.",
     "kind": "numeric",
     "expected": "15",
@@ -647,7 +647,7 @@
   },
   {
     "id": "U2-IC-39",
-    "topic": "7483 pinout Vcc",
+    "topic": "U2-ADDERS",
     "stem": "7483 Vcc pin number.",
     "kind": "numeric",
     "expected": "5",
@@ -664,7 +664,7 @@
   },
   {
     "id": "U2-MUX-40",
-    "topic": "2:1 MUX output",
+    "topic": "U2-MUX",
     "stem": "2:1 MUX with S=0, I0=7, I1=3 outputs.",
     "kind": "numeric",
     "expected": "7",
@@ -681,7 +681,7 @@
   },
   {
     "id": "U2-MUX-41",
-    "topic": "4:1 MUX output",
+    "topic": "U2-MUX",
     "stem": "4:1 MUX with S1S0=10 and inputs [0,1,2,3] outputs.",
     "kind": "numeric",
     "expected": "2",
@@ -698,7 +698,7 @@
   },
   {
     "id": "U2-DEC-42",
-    "topic": "2:4 decoder active",
+    "topic": "U2-COMBINATIONAL",
     "stem": "2:4 decoder with input 01 activates output.",
     "kind": "numeric",
     "expected": "1",
@@ -715,7 +715,7 @@
   },
   {
     "id": "U2-ENC-43",
-    "topic": "8:3 encoder",
+    "topic": "U2-COMBINATIONAL",
     "stem": "8:3 encoder with input D4 high outputs.",
     "kind": "binary",
     "expected": "100",
@@ -732,7 +732,7 @@
   },
   {
     "id": "U2-COMP-44",
-    "topic": "4-bit comparator",
+    "topic": "U2-COMBINATIONAL",
     "stem": "4-bit magnitude comparator: A=0101, B=0101, A=B?",
     "kind": "choice",
     "expected": "Yes",
@@ -749,7 +749,7 @@
   },
   {
     "id": "U2-PARITY-45",
-    "topic": "Even parity bit",
+    "topic": "U2-COMBINATIONAL",
     "stem": "Even parity bit for data 1011001.",
     "kind": "binary",
     "expected": "0",
@@ -766,7 +766,7 @@
   },
   {
     "id": "U2-CODE-46",
-    "topic": "Binary to Gray 1100",
+    "topic": "U2-COMBINATIONAL",
     "stem": "Gray code of binary 1100.",
     "kind": "binary",
     "expected": "1010",
@@ -783,7 +783,7 @@
   },
   {
     "id": "U2-MUX-47",
-    "topic": "Implement NOT with 2:1 MUX",
+    "topic": "U2-MUX",
     "stem": "NOT using 2:1 MUX: connect A to",
     "kind": "choice",
     "expected": "I0",
@@ -800,7 +800,7 @@
   },
   {
     "id": "U3-FF-48",
-    "topic": "SR characteristic",
+    "topic": "U2-LATCHES",
     "stem": "SR flip-flop next state for S=1,R=0.",
     "kind": "binary",
     "expected": "1",
@@ -817,7 +817,7 @@
   },
   {
     "id": "U3-FF-49",
-    "topic": "JK toggle",
+    "topic": "U2-LATCHES",
     "stem": "JK flip-flop with J=1,K=1 toggles output.",
     "kind": "choice",
     "expected": "True",
@@ -834,7 +834,7 @@
   },
   {
     "id": "U3-FF-50",
-    "topic": "D FF next",
+    "topic": "U2-LATCHES",
     "stem": "D flip-flop next state equals D.",
     "kind": "choice",
     "expected": "True",
@@ -851,7 +851,7 @@
   },
   {
     "id": "U3-FF-51",
-    "topic": "T FF meaning",
+    "topic": "U2-LATCHES",
     "stem": "T flip-flop toggles when T=1.",
     "kind": "choice",
     "expected": "True",
@@ -868,7 +868,7 @@
   },
   {
     "id": "U3-FF-52",
-    "topic": "7476 type",
+    "topic": "U2-LATCHES",
     "stem": "SN7476 is a dual J-K flip-flop IC.",
     "kind": "choice",
     "expected": "True",
@@ -885,7 +885,7 @@
   },
   {
     "id": "U3-CNT-53",
-    "topic": "Ring counter state",
+    "topic": "U3-RING-JOHNSON",
     "stem": "4-bit ring counter after 1 right shift from 1000.",
     "kind": "binary",
     "expected": "0100",
@@ -902,7 +902,7 @@
   },
   {
     "id": "U3-CNT-54",
-    "topic": "Johnson counter",
+    "topic": "U3-RING-JOHNSON",
     "stem": "4-bit Johnson counter next after 1000 (right shift, invert feedback).",
     "kind": "binary",
     "expected": "1100",
@@ -919,7 +919,7 @@
   },
   {
     "id": "U3-CNT-55",
-    "topic": "Mod-5 counter",
+    "topic": "U3-COUNTERS",
     "stem": "A mod-5 counter has 5 distinct states.",
     "kind": "choice",
     "expected": "True",
@@ -936,7 +936,7 @@
   },
   {
     "id": "U3-CNT-56",
-    "topic": "Self-correcting",
+    "topic": "U3-SELF-CORRECTING",
     "stem": "A self-correcting counter returns to valid sequence from unused states.",
     "kind": "choice",
     "expected": "True",
@@ -953,7 +953,7 @@
   },
   {
     "id": "U3-CNT-57",
-    "topic": "Ripple counter mod",
+    "topic": "U3-COUNTERS",
     "stem": "4-bit ripple counter is mod-16.",
     "kind": "choice",
     "expected": "True",
@@ -970,7 +970,7 @@
   },
   {
     "id": "U3-REG-58",
-    "topic": "SISO register",
+    "topic": "U2-REGISTERS",
     "stem": "SISO shift register shifts one bit per clock serially.",
     "kind": "choice",
     "expected": "True",
@@ -987,7 +987,7 @@
   },
   {
     "id": "U3-REG-59",
-    "topic": "PIPO register",
+    "topic": "U2-REGISTERS",
     "stem": "PIPO register loads all bits in parallel.",
     "kind": "choice",
     "expected": "True",
@@ -1004,7 +1004,7 @@
   },
   {
     "id": "U3-REG-60",
-    "topic": "Universal register",
+    "topic": "U2-REGISTERS",
     "stem": "74194 is a 4-bit universal shift register.",
     "kind": "choice",
     "expected": "True",
@@ -1021,7 +1021,7 @@
   },
   {
     "id": "U3-CNT-61",
-    "topic": "74192 type",
+    "topic": "U3-COUNTERS",
     "stem": "74192 is a synchronous up/down decade counter.",
     "kind": "choice",
     "expected": "True",
@@ -1038,7 +1038,7 @@
   },
   {
     "id": "U3-CNT-62",
-    "topic": "Mod-10 counter states",
+    "topic": "U3-COUNTERS",
     "stem": "Mod-10 counter states run 0..9.",
     "kind": "choice",
     "expected": "True",
@@ -1055,7 +1055,7 @@
   },
   {
     "id": "U3-CNT-63",
-    "topic": "Asynchronous reset",
+    "topic": "U2-LATCHES",
     "stem": "Asynchronous clear resets FF regardless of clock.",
     "kind": "choice",
     "expected": "True",
@@ -1072,7 +1072,7 @@
   },
   {
     "id": "U3-FF-64",
-    "topic": "Master-slave JK",
+    "topic": "U2-LATCHES",
     "stem": "7476 is master-slave J-K flip-flop.",
     "kind": "choice",
     "expected": "True",
@@ -1089,7 +1089,7 @@
   },
   {
     "id": "U3-CNT-65",
-    "topic": "Ring counter unused states",
+    "topic": "U3-RING-JOHNSON",
     "stem": "4-bit ring counter has 12 unused states.",
     "kind": "numeric",
     "expected": "12",
@@ -1106,7 +1106,7 @@
   },
   {
     "id": "U3-REG-66",
-    "topic": "Shift register stages",
+    "topic": "U2-REGISTERS",
     "stem": "A 4-bit shift register needs 4 flip-flops.",
     "kind": "numeric",
     "expected": "4",
@@ -1123,7 +1123,7 @@
   },
   {
     "id": "U4-FSM-67",
-    "topic": "Mealy output",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Mealy machine output depends on state and input.",
     "kind": "choice",
     "expected": "True",
@@ -1140,7 +1140,7 @@
   },
   {
     "id": "U4-FSM-68",
-    "topic": "Moore output",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Moore machine output depends only on current state.",
     "kind": "choice",
     "expected": "True",
@@ -1157,7 +1157,7 @@
   },
   {
     "id": "U4-FSM-69",
-    "topic": "Sequence detector",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Sequence detector is an FSM application.",
     "kind": "choice",
     "expected": "True",
@@ -1174,7 +1174,7 @@
   },
   {
     "id": "U4-FSM-70",
-    "topic": "State reduction",
+    "topic": "U3-STATE-REDUCTION",
     "stem": "State reduction merges equivalent states.",
     "kind": "choice",
     "expected": "True",
@@ -1191,7 +1191,7 @@
   },
   {
     "id": "U4-FSM-71",
-    "topic": "State assignment",
+    "topic": "U3-SEQUENTIAL",
     "stem": "State assignment maps states to binary codes.",
     "kind": "choice",
     "expected": "True",
@@ -1208,7 +1208,7 @@
   },
   {
     "id": "U4-FSM-72",
-    "topic": "Mealy vs Moore states",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Mealy generally needs fewer states than Moore for same function.",
     "kind": "choice",
     "expected": "True",
@@ -1225,7 +1225,7 @@
   },
   {
     "id": "U4-FSM-73",
-    "topic": "FSM types",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Two basic FSM models are Mealy and Moore.",
     "kind": "choice",
     "expected": "True",
@@ -1242,7 +1242,7 @@
   },
   {
     "id": "U4-FSM-74",
-    "topic": "Next-state logic",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Next-state logic is combinational.",
     "kind": "choice",
     "expected": "True",
@@ -1259,7 +1259,7 @@
   },
   {
     "id": "U4-FSM-75",
-    "topic": "Output timing Mealy",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Mealy output can change as soon as input changes.",
     "kind": "choice",
     "expected": "True",
@@ -1276,7 +1276,7 @@
   },
   {
     "id": "U4-FSM-76",
-    "topic": "Output timing Moore",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Moore output changes only after clock edge.",
     "kind": "choice",
     "expected": "True",
@@ -1293,7 +1293,7 @@
   },
   {
     "id": "U5-MEM-77",
-    "topic": "RAM volatility",
+    "topic": "U5-RAM-ROM",
     "stem": "RAM is volatile memory.",
     "kind": "choice",
     "expected": "True",
@@ -1310,7 +1310,7 @@
   },
   {
     "id": "U5-MEM-78",
-    "topic": "ROM nonvolatile",
+    "topic": "U5-RAM-ROM",
     "stem": "ROM retains data without power.",
     "kind": "choice",
     "expected": "True",
@@ -1327,7 +1327,7 @@
   },
   {
     "id": "U5-MEM-79",
-    "topic": "EEPROM",
+    "topic": "U5-RAM-ROM",
     "stem": "EEPROM can be erased and reprogrammed electrically.",
     "kind": "choice",
     "expected": "True",
@@ -1344,7 +1344,7 @@
   },
   {
     "id": "U5-PLD-80",
-    "topic": "PLA meaning",
+    "topic": "U5-RAM-ROM",
     "stem": "PLA = Programmable Logic Array.",
     "kind": "choice",
     "expected": "True",
@@ -1361,7 +1361,7 @@
   },
   {
     "id": "U5-PLD-81",
-    "topic": "PAL meaning",
+    "topic": "U5-RAM-ROM",
     "stem": "PAL = Programmable Array Logic.",
     "kind": "choice",
     "expected": "True",
@@ -1378,7 +1378,7 @@
   },
   {
     "id": "U5-IC-82",
-    "topic": "74153 type",
+    "topic": "U2-MUX",
     "stem": "74153 is a dual 4-to-1 multiplexer.",
     "kind": "choice",
     "expected": "True",
@@ -1395,7 +1395,7 @@
   },
   {
     "id": "U5-IC-83",
-    "topic": "7447 type",
+    "topic": "U2-COMBINATIONAL",
     "stem": "7447 is a BCD-to-7-segment decoder/driver.",
     "kind": "choice",
     "expected": "True",
@@ -1412,7 +1412,7 @@
   },
   {
     "id": "U5-IC-84",
-    "topic": "74192 type",
+    "topic": "U3-COUNTERS",
     "stem": "74192 is a synchronous BCD up/down counter.",
     "kind": "choice",
     "expected": "True",
@@ -1429,7 +1429,7 @@
   },
   {
     "id": "U5-IC-85",
-    "topic": "7410 type",
+    "topic": "U2-COMBINATIONAL",
     "stem": "7410 is a triple 3-input NAND gate.",
     "kind": "choice",
     "expected": "True",
@@ -1446,7 +1446,7 @@
   },
   {
     "id": "U5-IC-86",
-    "topic": "7411 type",
+    "topic": "U2-COMBINATIONAL",
     "stem": "7411 is a triple 3-input AND gate.",
     "kind": "choice",
     "expected": "True",
@@ -1463,7 +1463,7 @@
   },
   {
     "id": "U5-IC-87",
-    "topic": "7420 type",
+    "topic": "U2-COMBINATIONAL",
     "stem": "7420 is a dual 4-input NAND gate.",
     "kind": "choice",
     "expected": "True",
@@ -1480,7 +1480,7 @@
   },
   {
     "id": "U5-IC-88",
-    "topic": "7421 type",
+    "topic": "U2-COMBINATIONAL",
     "stem": "7421 is a dual 4-input AND gate.",
     "kind": "choice",
     "expected": "True",
@@ -1497,7 +1497,7 @@
   },
   {
     "id": "U5-IC-89",
-    "topic": "7432 type",
+    "topic": "U2-COMBINATIONAL",
     "stem": "7432 is a quad 2-input OR gate.",
     "kind": "choice",
     "expected": "True",
@@ -1514,7 +1514,7 @@
   },
   {
     "id": "U5-IC-90",
-    "topic": "7476 pins Vcc",
+    "topic": "U2-LATCHES",
     "stem": "7476 Vcc pin number.",
     "kind": "numeric",
     "expected": "5",
@@ -1531,7 +1531,7 @@
   },
   {
     "id": "U5-IC-91",
-    "topic": "7476 pins GND",
+    "topic": "U2-LATCHES",
     "stem": "7476 GND pin number.",
     "kind": "numeric",
     "expected": "13",
@@ -1548,7 +1548,7 @@
   },
   {
     "id": "U5-MEM-92",
-    "topic": "Memory address lines",
+    "topic": "U5-RAM-ROM",
     "stem": "1K x 8 memory needs 10 address lines.",
     "kind": "numeric",
     "expected": "10",
@@ -1565,7 +1565,7 @@
   },
   {
     "id": "U5-MEM-93",
-    "topic": "256x8 memory address lines",
+    "topic": "U5-RAM-ROM",
     "stem": "256 x 8 memory needs 8 address lines.",
     "kind": "numeric",
     "expected": "8",
@@ -1582,7 +1582,7 @@
   },
   {
     "id": "U5-TRI-94",
-    "topic": "Tri-state buffer",
+    "topic": "U5-EXECUTION",
     "stem": "Tri-state buffer output is high-Z when disabled.",
     "kind": "choice",
     "expected": "True",
@@ -1599,7 +1599,7 @@
   },
   {
     "id": "U5-IC-95",
-    "topic": "74139 type",
+    "topic": "U2-COMBINATIONAL",
     "stem": "74139 is a dual 2-to-4 decoder/demultiplexer.",
     "kind": "choice",
     "expected": "True",
@@ -1616,7 +1616,7 @@
   },
   {
     "id": "U5-MEM-96",
-    "topic": "SRAM vs DRAM",
+    "topic": "U5-RAM-ROM",
     "stem": "SRAM uses flip-flops, DRAM uses capacitors.",
     "kind": "choice",
     "expected": "True",
@@ -1633,7 +1633,7 @@
   },
   {
     "id": "U1-NUM-97",
-    "topic": "2's comp additive inverse",
+    "topic": "U1-SIGNED",
     "stem": "2's complement represents additive inverse in modular arithmetic.",
     "kind": "choice",
     "expected": "True",
@@ -1650,7 +1650,7 @@
   },
   {
     "id": "U1-NUM-98",
-    "topic": "End-around carry",
+    "topic": "U1-SIGNED",
     "stem": "1's complement addition uses end-around carry.",
     "kind": "choice",
     "expected": "True",
@@ -1667,7 +1667,7 @@
   },
   {
     "id": "U1-NUM-99",
-    "topic": "2's comp no end-around",
+    "topic": "U1-SIGNED",
     "stem": "2's complement addition discards final carry.",
     "kind": "choice",
     "expected": "True",
@@ -1684,7 +1684,7 @@
   },
   {
     "id": "U1-GRAY-100",
-    "topic": "Gray code unit distance",
+    "topic": "U1-SIGNED",
     "stem": "Gray code adjacent values differ by one bit.",
     "kind": "choice",
     "expected": "True",
@@ -1701,7 +1701,7 @@
   },
   {
     "id": "U1-GRAY-101",
-    "topic": "Gray code use",
+    "topic": "U1-SIGNED",
     "stem": "Gray code used in shaft encoders to avoid ambiguous transitions.",
     "kind": "choice",
     "expected": "True",
@@ -1718,7 +1718,7 @@
   },
   {
     "id": "U1-NUM-102",
-    "topic": "BCD invalid states",
+    "topic": "U1-SIGNED",
     "stem": "4-bit BCD has 6 invalid states (1010-1111).",
     "kind": "numeric",
     "expected": "6",
@@ -1735,7 +1735,7 @@
   },
   {
     "id": "U1-NUM-103",
-    "topic": "Excess-3 self complementing",
+    "topic": "U1-SIGNED",
     "stem": "Excess-3 is a self-complementing code.",
     "kind": "choice",
     "expected": "True",
@@ -1752,7 +1752,7 @@
   },
   {
     "id": "U1-NUM-104",
-    "topic": "BCD 7-segment",
+    "topic": "U1-SIGNED",
     "stem": "BCD-to-7-segment needs a decoder.",
     "kind": "choice",
     "expected": "True",
@@ -1769,7 +1769,7 @@
   },
   {
     "id": "U2-GATE-105",
-    "topic": "NOR gate output",
+    "topic": "U2-COMBINATIONAL",
     "stem": "NOR of 1 and 0 outputs.",
     "kind": "binary",
     "expected": "0",
@@ -1786,7 +1786,7 @@
   },
   {
     "id": "U2-GATE-106",
-    "topic": "XNOR gate",
+    "topic": "U2-COMBINATIONAL",
     "stem": "XNOR of 1 and 0 outputs.",
     "kind": "binary",
     "expected": "0",
@@ -1803,7 +1803,7 @@
   },
   {
     "id": "U2-BOOL-107",
-    "topic": "Consensus theorem",
+    "topic": "U2-COMBINATIONAL",
     "stem": "XY + X'Z + YZ = XY + X'Z (YZ is consensus).",
     "kind": "choice",
     "expected": "True",
@@ -1820,7 +1820,7 @@
   },
   {
     "id": "U2-ADDER-108",
-    "topic": "4-bit adder IC",
+    "topic": "U2-ADDERS",
     "stem": "7483 is a 4-bit binary full adder with fast carry.",
     "kind": "choice",
     "expected": "True",
@@ -1837,7 +1837,7 @@
   },
   {
     "id": "U2-ADDER-109",
-    "topic": "Carry propagate",
+    "topic": "U2-ADDERS",
     "stem": "Carry propagate P = A XOR B.",
     "kind": "choice",
     "expected": "True",
@@ -1854,7 +1854,7 @@
   },
   {
     "id": "U2-ADDER-110",
-    "topic": "Carry generate",
+    "topic": "U2-ADDERS",
     "stem": "Carry generate G = A AND B.",
     "kind": "choice",
     "expected": "True",
@@ -1871,7 +1871,7 @@
   },
   {
     "id": "U2-MUX-111",
-    "topic": "MUX as universal gate",
+    "topic": "U2-MUX",
     "stem": "MUX can implement any Boolean function.",
     "kind": "choice",
     "expected": "True",
@@ -1888,7 +1888,7 @@
   },
   {
     "id": "U2-DEC-112",
-    "topic": "Decoder as minterm generator",
+    "topic": "U2-COMBINATIONAL",
     "stem": "2:4 decoder outputs are minterms of inputs.",
     "kind": "choice",
     "expected": "True",
@@ -1905,7 +1905,7 @@
   },
   {
     "id": "U2-ENC-113",
-    "topic": "Priority encoder",
+    "topic": "U2-COMBINATIONAL",
     "stem": "Priority encoder outputs highest-priority active input.",
     "kind": "choice",
     "expected": "True",
@@ -1922,7 +1922,7 @@
   },
   {
     "id": "U2-COMP-114",
-    "topic": "Comparator cascading",
+    "topic": "U2-COMBINATIONAL",
     "stem": "4-bit comparators cascade to compare wider words.",
     "kind": "choice",
     "expected": "True",
@@ -1939,7 +1939,7 @@
   },
   {
     "id": "U3-FF-115",
-    "topic": "Characteristic table",
+    "topic": "U2-LATCHES",
     "stem": "Characteristic table defines next state from inputs & current state.",
     "kind": "choice",
     "expected": "True",
@@ -1956,7 +1956,7 @@
   },
   {
     "id": "U3-FF-116",
-    "topic": "Excitation table",
+    "topic": "U2-LATCHES",
     "stem": "Excitation table gives inputs needed for a desired transition.",
     "kind": "choice",
     "expected": "True",
@@ -1973,7 +1973,7 @@
   },
   {
     "id": "U3-CNT-117",
-    "topic": "Mod-N counter FFs",
+    "topic": "U3-COUNTERS",
     "stem": "Mod-N counter needs ceil(log2 N) flip-flops.",
     "kind": "numeric",
     "expected": "4",
@@ -1990,7 +1990,7 @@
   },
   {
     "id": "U3-CNT-118",
-    "topic": "Presettable counter",
+    "topic": "U3-COUNTERS",
     "stem": "74192 counter is presettable.",
     "kind": "choice",
     "expected": "True",
@@ -2007,7 +2007,7 @@
   },
   {
     "id": "U3-CNT-119",
-    "topic": "Synchronous vs ripple",
+    "topic": "U3-COUNTERS",
     "stem": "Synchronous counter: all FFs clocked together.",
     "kind": "choice",
     "expected": "True",
@@ -2024,7 +2024,7 @@
   },
   {
     "id": "U3-CNT-120",
-    "topic": "Ripple propagation",
+    "topic": "U3-COUNTERS",
     "stem": "Ripple counter has propagation delay accumulation.",
     "kind": "choice",
     "expected": "True",
@@ -2041,7 +2041,7 @@
   },
   {
     "id": "U3-REG-121",
-    "topic": "Shift left register",
+    "topic": "U2-REGISTERS",
     "stem": "Shift left register multiplies by 2 per shift (unsigned).",
     "kind": "choice",
     "expected": "True",
@@ -2058,7 +2058,7 @@
   },
   {
     "id": "U3-REG-122",
-    "topic": "Serial data rate",
+    "topic": "U2-REGISTERS",
     "stem": "SISO output rate equals input clock rate.",
     "kind": "choice",
     "expected": "True",
@@ -2075,7 +2075,7 @@
   },
   {
     "id": "U4-FSM-123",
-    "topic": "Moore synchronous",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Moore machine outputs are synchronous with state.",
     "kind": "choice",
     "expected": "True",
@@ -2092,7 +2092,7 @@
   },
   {
     "id": "U4-FSM-124",
-    "topic": "Mealy asynchronous output",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Mealy outputs can change asynchronously with input.",
     "kind": "choice",
     "expected": "True",
@@ -2109,7 +2109,7 @@
   },
   {
     "id": "U4-FSM-125",
-    "topic": "State diagram bubbles",
+    "topic": "U3-SEQUENTIAL",
     "stem": "State diagram nodes = states, directed edges = transitions.",
     "kind": "choice",
     "expected": "True",
@@ -2126,7 +2126,7 @@
   },
   {
     "id": "U4-FSM-126",
-    "topic": "State table",
+    "topic": "U3-SEQUENTIAL",
     "stem": "State table lists present state, input, next state, output.",
     "kind": "choice",
     "expected": "True",
@@ -2143,7 +2143,7 @@
   },
   {
     "id": "U4-FSM-127",
-    "topic": "Sequence detector overlap",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Overlapping sequence detector allows reusing suffix bits.",
     "kind": "choice",
     "expected": "True",
@@ -2160,7 +2160,7 @@
   },
   {
     "id": "U4-FSM-128",
-    "topic": "FSM for traffic light",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Traffic light controller is typically an FSM.",
     "kind": "choice",
     "expected": "True",
@@ -2177,7 +2177,7 @@
   },
   {
     "id": "U4-FSM-129",
-    "topic": "Pipelined FSM",
+    "topic": "U3-SEQUENTIAL",
     "stem": "Pipelining increases FSM throughput at cost of latency.",
     "kind": "choice",
     "expected": "True",
@@ -2194,7 +2194,7 @@
   },
   {
     "id": "U5-IC-130",
-    "topic": "7483 pin GND",
+    "topic": "U2-ADDERS",
     "stem": "7483 GND pin number.",
     "kind": "numeric",
     "expected": "12",
@@ -2211,7 +2211,7 @@
   },
   {
     "id": "U5-IC-131",
-    "topic": "74153 Vcc pin",
+    "topic": "U2-MUX",
     "stem": "74153 Vcc pin number.",
     "kind": "numeric",
     "expected": "16",
@@ -2228,7 +2228,7 @@
   },
   {
     "id": "U5-IC-132",
-    "topic": "74153 GND pin",
+    "topic": "U2-MUX",
     "stem": "74153 GND pin number.",
     "kind": "numeric",
     "expected": "8",
@@ -2245,7 +2245,7 @@
   },
   {
     "id": "U5-IC-133",
-    "topic": "74139 enable",
+    "topic": "U2-COMBINATIONAL",
     "stem": "74139 has separate enable pins per decoder.",
     "kind": "choice",
     "expected": "True",
@@ -2262,7 +2262,7 @@
   },
   {
     "id": "U5-IC-134",
-    "topic": "74192 load",
+    "topic": "U3-COUNTERS",
     "stem": "74192 loads parallel data when load input active.",
     "kind": "choice",
     "expected": "True",
@@ -2279,7 +2279,7 @@
   },
   {
     "id": "U5-MEM-135",
-    "topic": "ROM types",
+    "topic": "U5-RAM-ROM",
     "stem": "PROM, EPROM, EEPROM are reprogrammable ROM variants.",
     "kind": "choice",
     "expected": "False",
@@ -2296,7 +2296,7 @@
   },
   {
     "id": "U5-MEM-136",
-    "topic": "EPROM UV erase",
+    "topic": "U5-RAM-ROM",
     "stem": "EPROM is erased by ultraviolet light.",
     "kind": "choice",
     "expected": "True",
@@ -2313,7 +2313,7 @@
   },
   {
     "id": "U5-MEM-137",
-    "topic": "DRAM refresh",
+    "topic": "U5-RAM-ROM",
     "stem": "DRAM requires periodic refresh to retain data.",
     "kind": "choice",
     "expected": "True",
@@ -2330,7 +2330,7 @@
   },
   {
     "id": "U5-MEM-138",
-    "topic": "SRAM no refresh",
+    "topic": "U5-RAM-ROM",
     "stem": "SRAM does not require refresh as long as powered.",
     "kind": "choice",
     "expected": "True",
@@ -2347,7 +2347,7 @@
   },
   {
     "id": "U5-PLD-139",
-    "topic": "CPLD",
+    "topic": "U5-RAM-ROM",
     "stem": "CPLD = Complex Programmable Logic Device.",
     "kind": "choice",
     "expected": "True",
@@ -2364,7 +2364,7 @@
   },
   {
     "id": "U5-PLD-140",
-    "topic": "FPGA",
+    "topic": "U5-RAM-ROM",
     "stem": "FPGA = Field-Programmable Gate Array.",
     "kind": "choice",
     "expected": "True",
@@ -2381,7 +2381,7 @@
   },
   {
     "id": "U5-TRI-141",
-    "topic": "Bus sharing",
+    "topic": "U5-EXECUTION",
     "stem": "Tri-state buffers allow multiple devices to share a bus.",
     "kind": "choice",
     "expected": "True",
@@ -2398,7 +2398,7 @@
   },
   {
     "id": "U1-NUM-142",
-    "topic": "Binary 10000 decimal",
+    "topic": "U1-SIGNED",
     "stem": "Binary 10000 equals decimal.",
     "kind": "numeric",
     "expected": "16",
@@ -2415,7 +2415,7 @@
   },
   {
     "id": "U1-NUM-143",
-    "topic": "Hex B decimal",
+    "topic": "U1-SIGNED",
     "stem": "Hex B equals decimal.",
     "kind": "numeric",
     "expected": "11",
@@ -2432,7 +2432,7 @@
   },
   {
     "id": "U1-NUM-144",
-    "topic": "Binary sign bit",
+    "topic": "U1-SIGNED",
     "stem": "In signed binary, MSB is the sign bit.",
     "kind": "choice",
     "expected": "True",
@@ -2449,7 +2449,7 @@
   },
   {
     "id": "U2-BOOL-145",
-    "topic": "Idempotent law",
+    "topic": "U2-COMBINATIONAL",
     "stem": "A + A = A and A * A = A.",
     "kind": "choice",
     "expected": "True",
@@ -2466,7 +2466,7 @@
   },
   {
     "id": "U2-BOOL-146",
-    "topic": "Complement law",
+    "topic": "U2-COMBINATIONAL",
     "stem": "A + A' = 1 and A * A' = 0.",
     "kind": "choice",
     "expected": "True",
@@ -2483,7 +2483,7 @@
   },
   {
     "id": "U2-ADDER-147",
-    "topic": "Half adder gates",
+    "topic": "U2-ADDERS",
     "stem": "Half adder uses one XOR and one AND gate.",
     "kind": "choice",
     "expected": "True",
@@ -2500,7 +2500,7 @@
   },
   {
     "id": "U3-FF-148",
-    "topic": "Clock edge",
+    "topic": "U2-LATCHES",
     "stem": "Flip-flops change state on clock edge (edge-triggered).",
     "kind": "choice",
     "expected": "True",
@@ -2517,7 +2517,7 @@
   },
   {
     "id": "U3-CNT-149",
-    "topic": "Counter modulus",
+    "topic": "U3-COUNTERS",
     "stem": "Modulus = number of unique states in counting sequence.",
     "kind": "numeric",
     "expected": "5",
@@ -2534,7 +2534,7 @@
   },
   {
     "id": "U4-FSM-150",
-    "topic": "FSM memory",
+    "topic": "U3-SEQUENTIAL",
     "stem": "An FSM requires memory to store current state.",
     "kind": "choice",
     "expected": "True",
@@ -2551,7 +2551,7 @@
   },
   {
     "id": "U5-MEM-151",
-    "topic": "Address space",
+    "topic": "U5-RAM-ROM",
     "stem": "10 address lines address 1024 locations.",
     "kind": "numeric",
     "expected": "1024",

@@ -1,7 +1,8 @@
+import type { SimilarDoubtMatch } from '../../services/doubts';
 import type { DoubtThread } from '../../types/domain';
 
 interface DuplicateSuggestionsProps {
-  suggestions: DoubtThread[];
+  suggestions: Array<DoubtThread | SimilarDoubtMatch>;
   onSelectThread: (threadId: string) => void;
 }
 

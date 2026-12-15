@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { fetchAuthReadiness, type AuthReadiness } from '../../api/auth';
+import { fetchPublishedQuestions } from '../../api/practice';
 import { FacultyRoleGate } from '../../components/faculty/FacultyRoleGate';
 import {
   addPilotFeedbackNote,
@@ -15,8 +17,9 @@ import type {
 
 const PILOT_TASKS = [
   {
-    step: '1. RVCE Sign-In & Onboarding',
-    detail: 'Students sign in with @rvce.edu.in, accept DPDP notice, and confirm department (CSE/CD/CY/AIML).',
+    step: '1. RVCE Sign-In & Section Onboarding',
+    detail:
+      'Students sign in with @rvce.edu.in, accept DPDP notice, and confirm their assigned CS234AI section (CSE, CD, CY, AIML).',
     route: '/login',
   },
   {
@@ -45,31 +48,75 @@ export function PilotReadinessPage({ session }: { session: AuthSession | null })
   const [metrics, setMetrics] = useState<PilotMetricsData>(() =>
     createEmptyPilotMetrics(),
   );
-  const [notes, setNotes] = useState<PilotFeedbackNote[]>(() =>
-    fetchPilotFeedbackNotes(),
-  );
+  const [metricsStatus, setMetricsStatus] = useState<
+    'loading' | 'api' | 'unavailable' | 'unauthenticated' | 'error'
+  >('loading');
+  const [metricsError, setMetricsError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<PilotFeedbackNote[]>([]);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [role, setRole] = useState<PilotFeedbackNote['participantRole']>('student');
   const [category, setCategory] =
     useState<PilotFeedbackNote['category']>('onboarding');
   const [summary, setSummary] = useState('');
+  const [authReadiness, setAuthReadiness] = useState<AuthReadiness | null>(null);
+  const [publishedQuestionCount, setPublishedQuestionCount] = useState<number | null>(null);
+  const hasGoogleClientId = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim());
 
   useEffect(() => {
-    fetchPilotMetrics().then(setMetrics);
+    fetchAuthReadiness().then(setAuthReadiness);
+    fetchPublishedQuestions().then((qRes) => {
+      if (qRes.apiConnected) setPublishedQuestionCount(qRes.questions.length);
+    });
+    fetchPilotMetrics().then((res) => {
+      setMetrics(res.metrics);
+      setMetricsStatus(res.status);
+      setMetricsError(res.error);
+    });
+    fetchPilotFeedbackNotes().then((res) => {
+      setNotes(res.notes);
+      if (res.error) setFeedbackError(res.error);
+    });
   }, []);
 
-  function handleAddNote(e: FormEvent) {
+  async function handleAddNote(e: FormEvent) {
     e.preventDefault();
     if (!summary.trim()) return;
-    const next = addPilotFeedbackNote({
-      id: `pilot-fb-${Date.now()}`,
-      participantRole: role,
-      category,
-      summary: summary.trim(),
-      createdAt: new Date().toISOString(),
-    });
-    setNotes(next);
+    setFeedbackError(null);
+    const res = await addPilotFeedbackNote(
+      {
+        participantRole: role,
+        category,
+        summary: summary.trim(),
+      },
+      notes,
+    );
+    if (!res.ok) {
+      setFeedbackError(res.error ?? 'Failed to save pilot feedback to backend.');
+      return;
+    }
+    setNotes(res.notes);
     setSummary('');
   }
+
+  function handleExportReport() {
+    if (metricsStatus !== 'api') return;
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      metrics,
+      feedbackNotes: notes,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cs234ai-pilot-metrics.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const metricsUnavailable = metricsStatus !== 'api' && metricsStatus !== 'loading';
 
   return (
     <FacultyRoleGate session={session}>
@@ -77,10 +124,14 @@ export function PilotReadinessPage({ session }: { session: AuthSession | null })
         <div>
           <div className="topic-meta">
             <span className="role-chip">Faculty Portal</span>
-            <span className={`badge ${metrics.source === 'api' ? 'success' : 'neutral'}`}>
-              {metrics.source === 'api'
-                ? 'Live Backend Pilot Metrics'
-                : 'Awaiting Live Pilot Data'}
+            <span className={`badge ${metricsStatus === 'api' ? 'success' : 'warn'}`}>
+              {metricsStatus === 'loading'
+                ? 'Loading Pilot Metrics...'
+                : metricsStatus === 'api'
+                  ? 'Live Backend Pilot Metrics'
+                  : metricsStatus === 'unavailable'
+                    ? 'Backend /api/faculty/pilot-metrics unavailable'
+                    : 'Pilot Metrics Unavailable'}
             </span>
           </div>
           <h1 style={{ marginTop: 10 }}>Pilot Readiness (30–50 Junior Students)</h1>
@@ -90,10 +141,44 @@ export function PilotReadinessPage({ session }: { session: AuthSession | null })
           </p>
         </div>
 
-        <Link className="button" to="/faculty/ai-review">
-          Open 100-Response AI Review
-        </Link>
+        <div className="controls">
+          <button
+            type="button"
+            className="secondary"
+            disabled={metricsStatus !== 'api'}
+            onClick={handleExportReport}
+          >
+            Export Live Metrics JSON
+          </button>
+          <Link className="button" to="/faculty/ai-review">
+            Open 100-Response AI Review
+          </Link>
+        </div>
       </div>
+
+      <section className="card" aria-label="Live pre-pilot system checks">
+        <p className="eyebrow">SYSTEM PRE-FLIGHT READINESS CHECKS</p>
+        <div className="topic-meta">
+          <span className={`badge ${authReadiness?.backendReachable ? 'success' : 'warn'}`}>
+            Backend /readiness: {authReadiness?.backendReachable ? 'Reachable' : 'Unreachable'}
+          </span>
+          <span className={`badge ${hasGoogleClientId ? 'success' : 'warn'}`}>
+            VITE_GOOGLE_CLIENT_ID: {hasGoogleClientId ? 'Configured' : 'Missing (.env)'}
+          </span>
+          <span className={`badge ${publishedQuestionCount !== null ? 'success' : 'neutral'}`}>
+            Published Question Bank: {publishedQuestionCount ?? 'Unavailable'}
+          </span>
+          <span className={`badge ${metricsStatus === 'api' ? 'success' : 'warn'}`}>
+            Pilot Metrics API: {metricsStatus === 'api' ? 'Connected' : 'Unavailable'}
+          </span>
+        </div>
+      </section>
+
+      {metricsError && (
+        <div className="notice warn" role="status">
+          <p>{metricsError}</p>
+        </div>
+      )}
 
       <section className="card">
         <p className="eyebrow">PILOT TRACKING METRICS</p>
@@ -104,38 +189,44 @@ export function PilotReadinessPage({ session }: { session: AuthSession | null })
           </div>
           <div className="kpi-box">
             <small>Students Onboarded</small>
-            <strong>{metrics.onboardedStudents}</strong>
+            <strong>{metricsUnavailable ? 'Unavailable' : metrics.onboardedStudents}</strong>
           </div>
           <div className="kpi-box">
             <small>Active Users</small>
-            <strong>{metrics.activeUsers}</strong>
+            <strong>{metricsUnavailable ? 'Unavailable' : metrics.activeUsers}</strong>
           </div>
           <div className="kpi-box">
             <small>Questions Attempted</small>
-            <strong>{metrics.questionsAttempted}</strong>
+            <strong>{metricsUnavailable ? 'Unavailable' : metrics.questionsAttempted}</strong>
           </div>
           <div className="kpi-box">
             <small>Practice Completion</small>
             <strong>
-              {metrics.practiceCompletionPercent !== null
-                ? `${metrics.practiceCompletionPercent}%`
-                : '—'}
+              {metricsUnavailable
+                ? 'Unavailable'
+                : metrics.practiceCompletionPercent !== null
+                  ? `${metrics.practiceCompletionPercent}%`
+                  : '—'}
             </strong>
           </div>
           <div className="kpi-box">
             <small>Doubts Posted / Resolved</small>
             <strong>
-              {metrics.doubtsPosted} / {metrics.doubtsResolved}
+              {metricsUnavailable
+                ? 'Unavailable'
+                : `${metrics.doubtsPosted} / ${metrics.doubtsResolved}`}
             </strong>
           </div>
           <div className="kpi-box">
             <small>AI Tutor Queries</small>
-            <strong>{metrics.aiTutorQueries}</strong>
+            <strong>{metricsUnavailable ? 'Unavailable' : metrics.aiTutorQueries}</strong>
           </div>
           <div className="kpi-box">
             <small>Pre-Lab / Lab Notebook</small>
             <strong>
-              {metrics.preLabCompleted} / {metrics.labNotebookEntries}
+              {metricsUnavailable
+                ? 'Unavailable'
+                : `${metrics.preLabCompleted} / ${metrics.labNotebookEntries}`}
             </strong>
           </div>
         </div>
@@ -162,6 +253,11 @@ export function PilotReadinessPage({ session }: { session: AuthSession | null })
       <section className="card">
         <p className="eyebrow">PARTICIPANT FEEDBACK LOG</p>
         <h2>Record Real Pilot Feedback</h2>
+        {feedbackError && (
+          <div className="notice warn" role="status">
+            <p>{feedbackError}</p>
+          </div>
+        )}
         <form onSubmit={handleAddNote} className="table-list">
           <div className="controls">
             <label className="field">

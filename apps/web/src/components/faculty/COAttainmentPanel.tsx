@@ -1,17 +1,21 @@
 import { useState } from 'react';
+import { downloadCoAttainmentCsv } from '../../services/insights';
 import type { COAttainmentRecord, CourseOutcome } from '../../types/domain';
 
 interface COAttainmentPanelProps {
   records: COAttainmentRecord[];
   unitFilter: number | 'ALL';
+  sectionFilter?: string;
 }
 
 export function COAttainmentPanel({
   records,
   unitFilter,
+  sectionFilter = 'ALL',
 }: COAttainmentPanelProps) {
   const [threshold, setThreshold] = useState(60);
   const [selectedCO, setSelectedCO] = useState<CourseOutcome | null>(null);
+  const [csvNote, setCsvNote] = useState<string | null>(null);
 
   const filtered = records.filter((rec) =>
     unitFilter === 'ALL' ? true : rec.unitNumbers.includes(unitFilter),
@@ -35,18 +39,39 @@ export function COAttainmentPanel({
           <h2 style={{ margin: 0 }}>CO Attainment Dashboard</h2>
         </div>
 
-        <label className="field">
-          Student threshold ({threshold}%)
-          <input
-            type="range"
-            min={30}
-            max={90}
-            step={5}
-            value={threshold}
-            onChange={(e) => setThreshold(Number(e.target.value))}
-          />
-        </label>
+        <div className="controls">
+          <label className="field">
+            Student threshold ({threshold}%)
+            <input
+              type="range"
+              min={30}
+              max={90}
+              step={5}
+              value={threshold}
+              onChange={(e) => setThreshold(Number(e.target.value))}
+            />
+          </label>
+          <button
+            type="button"
+            className="secondary"
+            onClick={async () => {
+              setCsvNote(null);
+              const ok = await downloadCoAttainmentCsv(sectionFilter);
+              if (!ok) {
+                setCsvNote('CO attainment CSV export requires an active faculty/admin backend session.');
+              }
+            }}
+          >
+            Export CO CSV
+          </button>
+        </div>
       </div>
+
+      {csvNote && (
+        <div className="notice warn" role="status">
+          <p>{csvNote}</p>
+        </div>
+      )}
 
       <div className="notice" role="note">
         <p>

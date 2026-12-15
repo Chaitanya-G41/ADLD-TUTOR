@@ -33,18 +33,27 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
     fetchAnnouncements().then((res) => {
       setItems(res.items);
       setFromBackend(res.fromBackend);
+      if (res.error) setMessage(res.error);
     });
   }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setMessage(null);
     if (!draft.title.trim() || !draft.message.trim()) return;
-    const next = await saveAnnouncement({
-      ...draft,
-      title: draft.title.trim(),
-      message: draft.message.trim(),
-    });
-    setItems(next);
+    const res = await saveAnnouncement(
+      {
+        ...draft,
+        title: draft.title.trim(),
+        message: draft.message.trim(),
+      },
+      items,
+    );
+    if (!res.ok) {
+      setMessage(res.error ?? 'Failed to save announcement on backend.');
+      return;
+    }
+    setItems(res.items);
     setMessage(`Announcement "${draft.title}" saved (${draft.status}).`);
     setDraft(makeBlankAnnouncement(session));
   }
@@ -53,8 +62,10 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
     <FacultyRoleGate session={session}>
       <div className="topic-meta">
         <span className="role-chip">Faculty Portal</span>
-        <span className={`badge ${fromBackend ? 'success' : 'neutral'}`}>
-          {fromBackend ? 'Backend /api/announcements' : 'Local preview store'}
+        <span className={`badge ${fromBackend ? 'success' : 'warn'}`}>
+          {fromBackend
+            ? 'Backend /api/announcements'
+            : 'Backend /api/announcements unavailable'}
         </span>
       </div>
       <h1 style={{ marginTop: 10 }}>Announcements Manager</h1>
@@ -213,9 +224,19 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
                       <button
                         type="button"
                         className="ghost"
-                        onClick={async () =>
-                          setItems(await saveAnnouncement({ ...item, status: 'archived' }))
-                        }
+                        onClick={async () => {
+                          const res = await saveAnnouncement(
+                            { ...item, status: 'archived' },
+                            items,
+                          );
+                          if (!res.ok) {
+                            setMessage(
+                              res.error ?? 'Failed to archive announcement on backend.',
+                            );
+                            return;
+                          }
+                          setItems(res.items);
+                        }}
                       >
                         Archive
                       </button>

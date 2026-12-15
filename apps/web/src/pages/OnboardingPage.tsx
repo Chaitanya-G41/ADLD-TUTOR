@@ -8,7 +8,7 @@ interface OnboardingPageProps {
   onUpdated: (session: AuthSession) => void;
 }
 
-const STANDARD_SECTIONS = ['3A', '3B', '3C', '3D', '3E', '3F'] as const;
+const STANDARD_SECTIONS = ['CSE', 'CD', 'CY', 'AIML'] as const;
 
 export function OnboardingPage({ session, onUpdated }: OnboardingPageProps) {
   const navigate = useNavigate();
@@ -17,10 +17,7 @@ export function OnboardingPage({ session, onUpdated }: OnboardingPageProps) {
     (STANDARD_SECTIONS as readonly string[]).includes(session.section);
 
   const [selectedOption, setSelectedOption] = useState<string>(
-    initialIsStandard ? (session?.section ?? '3A') : session?.section ? 'OTHER' : '3A',
-  );
-  const [customSection, setCustomSection] = useState<string>(
-    !initialIsStandard && session?.section ? session.section : '',
+    initialIsStandard ? (session?.section ?? 'CSE') : 'CSE',
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +27,7 @@ export function OnboardingPage({ session, onUpdated }: OnboardingPageProps) {
       <div className="auth-card">
         <p className="eyebrow">STUDENT ONBOARDING</p>
         <h1>Sign in first</h1>
-        <p>You need an active RVCE session before selecting your class section.</p>
+        <p>You need an active RVCE session before selecting your section.</p>
         <Link className="button" to="/login">
           Go to sign in
         </Link>
@@ -43,11 +40,9 @@ export function OnboardingPage({ session, onUpdated }: OnboardingPageProps) {
     if (!session) return;
     setError(null);
 
-    const resolvedSection =
-      selectedOption === 'OTHER' ? customSection.trim() : selectedOption;
-
+    const resolvedSection = selectedOption.trim();
     if (!resolvedSection) {
-      setError('Enter your assigned CS234AI section code.');
+      setError('Select your assigned CS234AI section.');
       return;
     }
 
@@ -67,43 +62,28 @@ export function OnboardingPage({ session, onUpdated }: OnboardingPageProps) {
   return (
     <div className="auth-card">
       <p className="eyebrow">COURSE ONBOARDING · CS234AI</p>
-      <h1>Confirm your class section</h1>
+      <h1>Confirm your section</h1>
       <p>
         Your account <strong>{session.email}</strong> was not matched to a pre-imported
-        student roster entry. Select your assigned CS234AI class section so lab schedules
-        and section insights align.
+        student roster entry. Select your assigned CS234AI section (CSE, CD, CY, or AIML)
+        so lab schedules and section insights align.
       </p>
 
       <section className="card">
         <form onSubmit={handleSave} className="table-list">
           <label className="field">
-            CS234AI Class Section
+            CS234AI Section
             <select
               value={selectedOption}
               onChange={(e) => setSelectedOption(e.target.value)}
             >
               {STANDARD_SECTIONS.map((sec) => (
                 <option key={sec} value={sec}>
-                  Section {sec}
+                  {sec}
                 </option>
               ))}
-              <option value="OTHER">Other (enter section code)</option>
             </select>
           </label>
-
-          {selectedOption === 'OTHER' && (
-            <label className="field">
-              Section Code (e.g. 3CD-A, 3CY-B)
-              <input
-                type="text"
-                required
-                maxLength={32}
-                placeholder="e.g. 3CD-A"
-                value={customSection}
-                onChange={(e) => setCustomSection(e.target.value)}
-              />
-            </label>
-          )}
 
           {error && (
             <div className="notice danger" role="alert">
@@ -112,7 +92,7 @@ export function OnboardingPage({ session, onUpdated }: OnboardingPageProps) {
           )}
 
           <div className="controls">
-            <button type="submit" disabled={saving}>
+            <button type="submit" disabled={saving} aria-busy={saving}>
               {saving ? 'Saving section...' : 'Save section & continue'}
             </button>
             <Link className="button secondary" to="/syllabus">

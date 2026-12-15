@@ -1,20 +1,18 @@
 import type { ELProjectBatch, ELReviewPhase } from '../types/domain';
-import { addLocalNotification } from './notifications';
+import { apiFetch, readApiError } from '../api/http';
+import { refreshNotifications } from './notifications';
 
-const PROJECTS_KEY = 'adld_el_project_batches_v1';
-
-function readStored(): ELProjectBatch[] {
-  const raw = localStorage.getItem(PROJECTS_KEY);
-  if (!raw) return [];
-  try {
-    return JSON.parse(raw) as ELProjectBatch[];
-  } catch {
-    return [];
-  }
+export interface ProjectBatchesFetchResult {
+  batches: ELProjectBatch[];
+  fromBackend: boolean;
+  status: 'api' | 'unavailable' | 'unauthenticated' | 'error';
+  error: string | null;
 }
 
-function writeStored(batches: ELProjectBatch[]): void {
-  localStorage.setItem(PROJECTS_KEY, JSON.stringify(batches));
+export interface ProjectBatchMutationResult {
+  ok: boolean;
+  batches: ELProjectBatch[];
+  error?: string;
 }
 
 export function createDefaultPhases(deadline: string): [
@@ -26,9 +24,8 @@ export function createDefaultPhases(deadline: string): [
   return [
     {
       phaseNumber: 1,
-      title: 'Phase 1 — Problem Identification & Design',
-      objectives:
-        'Define ADLD/CO problem scope, block diagram, IC selection, and simulation plan.',
+      title: 'Phase 1: Proposal & Design',
+      objectives: 'Block diagram, IC list, truth/state tables, and unit mapping',
       deadline,
       submissionSummary: '',
       attachmentUrlOrName: '',
@@ -40,85 +37,146 @@ export function createDefaultPhases(deadline: string): [
     },
     {
       phaseNumber: 2,
-      title: 'Phase 2 — Implementation & Testing',
-      objectives:
-        'Build circuit/Verilog/simulator prototype, record truth tables, and verify edge cases.',
+      title: 'Phase 2: Implementation & Simulation',
+      objectives: 'Verified virtual simulation / hardware prototype demonstration',
       deadline,
       submissionSummary: '',
       attachmentUrlOrName: '',
       facultyFeedback: '',
       status: 'Not Started',
       marks: null,
-      maxMarks: 20,
+      maxMarks: 15,
       updatedAt: now,
     },
     {
       phaseNumber: 3,
-      title: 'Phase 3 — Final Demonstration & Documentation',
-      objectives:
-        'Live hardware/virtual lab demo, viva Q&A, and final technical report submission.',
+      title: 'Phase 3: Final Report & Viva',
+      objectives: 'Final report, waveform evidence, and viva assessment',
       deadline,
       submissionSummary: '',
       attachmentUrlOrName: '',
       facultyFeedback: '',
       status: 'Not Started',
       marks: null,
-      maxMarks: 20,
+      maxMarks: 25,
       updatedAt: now,
     },
   ];
 }
 
-export async function fetchProjectBatches(): Promise<{
-  batches: ELProjectBatch[];
-  fromBackend: boolean;
-}> {
+export async function fetchProjectBatches(): Promise<ProjectBatchesFetchResult> {
   try {
-    const response = await fetch('/api/faculty/projects', { credentials: 'include' });
-    const ct = response.headers.get('content-type') ?? '';
-    if (response.ok && ct.includes('application/json')) {
-      const batches = (await response.json()) as ELProjectBatch[];
-      return { batches, fromBackend: true };
+    const res = await apiFetch('/api/faculty/projects');
+    if (res.status === 401 || res.status === 403) {
+      return {
+        batches: [],
+        fromBackend: false,
+        status: 'unauthenticated',
+        error: 'Sign in with a faculty RVCE account to manage EL project batches.',
+      };
     }
-  } catch {
-    // Backend EL Project endpoints live on Chaitanya's Phase 4 track.
+    if (res.status === 404 || res.status === 501) {
+      return {
+        batches: [],
+        fromBackend: false,
+        status: 'unavailable',
+        error:
+          'EL project batches endpoint (GET /api/faculty/projects) is not yet deployed on apps/api.',
+      };
+    }
+    const ct = res.headers.get('content-type') ?? '';
+    if (res.ok && ct.includes('application/json')) {
+      const data = (await res.json()) as ELProjectBatch[] | { batches?: ELProjectBatch[] };
+      return {
+        batches: Array.isArray(data) ? data : (data.batches ?? []),
+        fromBackend: true,
+        status: 'api',
+        error: null,
+      };
+    }
+    return {
+      batches: [],
+      fromBackend: false,
+      status: 'error',
+      error: await readApiError(res, `Failed to load EL project batches (${res.status}).`),
+    };
+  } catch (err) {
+    return {
+      batches: [],
+      fromBackend: false,
+      status: 'error',
+      error: err instanceof Error ? err.message : 'Unable to reach /api/faculty/projects.',
+    };
   }
-  return { batches: readStored(), fromBackend: false };
 }
 
 export async function saveProjectBatch(
   batch: ELProjectBatch,
-): Promise<ELProjectBatch[]> {
+  currentBatches: ELProjectBatch[] = [],
+): Promise<ProjectBatchMutationResult> {
   try {
-    await fetch('/api/faculty/projects', {
+    const res = await apiFetch('/api/faculty/projects', {
       method: 'POST',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(batch),
     });
-  } catch {
-    // Fall back to local store while backend is pending.
+    if (res.status === 404 || res.status === 501) {
+      return {
+        ok: false,
+        batches: currentBatches,
+        error:
+          'EL project batch save endpoint (POST /api/faculty/projects) is not yet deployed on apps/api.',
+      };
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        batches: currentBatches,
+        error: await readApiError(res, `Failed to save project batch (${res.status}).`),
+      };
+    }
+    const reloaded = await fetchProjectBatches();
+    refreshNotifications();
+    return { ok: true, batches: reloaded.batches };
+  } catch (err) {
+    return {
+      ok: false,
+      batches: currentBatches,
+      error: err instanceof Error ? err.message : 'Unable to reach /api/faculty/projects.',
+    };
   }
-
-  const current = readStored();
-  const exists = current.some((b) => b.id === batch.id);
-  const next = exists
-    ? current.map((b) => (b.id === batch.id ? batch : b))
-    : [batch, ...current];
-  writeStored(next);
-
-  addLocalNotification({
-    kind: 'lab-update',
-    title: `EL Batch ${batch.batchCode} updated`,
-    message: `${batch.title} — review status updated.`,
-    targetRoute: '/faculty/projects',
-  });
-
-  return next;
 }
 
-export function deleteProjectBatch(id: string): ELProjectBatch[] {
-  const next = readStored().filter((b) => b.id !== id);
-  writeStored(next);
-  return next;
+export async function deleteProjectBatch(
+  id: string,
+  currentBatches: ELProjectBatch[] = [],
+): Promise<ProjectBatchMutationResult> {
+  try {
+    const res = await apiFetch(`/api/faculty/projects/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (res.status === 404 || res.status === 501) {
+      return {
+        ok: false,
+        batches: currentBatches,
+        error:
+          'EL project batch delete endpoint (DELETE /api/faculty/projects/{id}) is not yet deployed on apps/api.',
+      };
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        batches: currentBatches,
+        error: await readApiError(res, `Failed to delete project batch (${res.status}).`),
+      };
+    }
+    const reloaded = await fetchProjectBatches();
+    return { ok: true, batches: reloaded.batches };
+  } catch (err) {
+    return {
+      ok: false,
+      batches: currentBatches,
+      error: err instanceof Error ? err.message : 'Unable to reach /api/faculty/projects.',
+    };
+  }
 }

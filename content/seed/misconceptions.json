@@ -148,5 +148,135 @@
     "explanation": "An address splits from LSB to MSB as: [Tag | Index | Block/Byte Offset]. Offset bits = log2(block_size_bytes). Index bits = log2(number_of_sets), where sets = (cache_bytes / block_bytes) / associativity. Remaining upper bits form the Tag.",
     "fixRule": "Compute Offset = log2(block_size), Sets = cache_size / (block_size * ways), Index = log2(Sets), Tag = Address_bits - Index - Offset.",
     "example": "16-bit address, 64B direct-mapped cache, 4B blocks -> 16 sets -> Offset = 2 bits, Index = 4 bits, Tag = 10 bits."
+  },
+  {
+    "id": "qm-essential-pi-coverage",
+    "title": "Quine-McCluskey: Leaving Uncovered Minterms After Essential Prime Implicants",
+    "topicId": "U1-QM",
+    "simulatorId": "qm",
+    "symptom": "Stopping tabular minimization right after picking Essential Prime Implicants (EPIs) without checking remaining minterms.",
+    "explanation": "Essential Prime Implicants cover minterms that appear in only one column, but secondary non-essential prime implicants are still required if any minterms remain uncovered (or cyclic Petrick method reduction is needed).",
+    "fixRule": "Cross out every minterm covered by all chosen EPIs first; only stop when every required minterm column is covered.",
+    "example": "In F(A,B,C,D) cyclic charts, zero minterms may be unique to one PI, requiring a cyclic cover selection after EPI inspection."
+  },
+  {
+    "id": "mux-select-bit-order",
+    "title": "Reversing Select Bit Significance (S1 vs S0) on Multiplexers",
+    "topicId": "U2-MUX",
+    "simulatorId": "combinational",
+    "symptom": "Swapping S1 (MSB) and S0 (LSB) or forgetting active-low strobe G when reading a 4:1 or 8:1 MUX output.",
+    "explanation": "In standard IC notation (like 74153), S1 weights 2^1 and S0 weights 2^0, so S1S0 = 10 selects input I2 (index 2), not I1. Also, active-low enable G = 1 forces the output LOW regardless of select lines.",
+    "fixRule": "Compute the selected index as 2*S1 + S0 and check that enable/strobe G is active (LOW) before tracing data inputs.",
+    "example": "For 4:1 MUX with inputs [0, 1, 2, 3] and S1S0 = 10, the selected input is I2 = 2, not I1 = 1."
+  },
+  {
+    "id": "shift-register-mode-direction",
+    "title": "Confusing Arithmetic Effect & Mode Control in Shift Registers",
+    "topicId": "U2-REGISTERS",
+    "simulatorId": "register",
+    "symptom": "Treating a logical left shift as division, or ignoring S1S0 mode lines on universal shift registers like 74194.",
+    "explanation": "Shifting an unsigned binary number left by k bit positions multiplies its value by 2^k (when no 1-bit shifts out), whereas shifting right divides by 2^k. On 74194, S1S0 selects Hold (00), Shift Right (01), Shift Left (10), or Parallel Load (11).",
+    "fixRule": "Check bit weights (MSB left increases place value by x2 per bit) and decode S1S0 mode pins before evaluating clock edge transitions.",
+    "example": "0011 (3) shifted left by 1 gives 0110 (6 = 3 x 2); SISO takes N clock cycles to shift out an N-bit word serially."
+  },
+  {
+    "id": "self-correcting-unused-states",
+    "title": "Assuming Don-Care Next States Never Form a Lock-Out Loop",
+    "topicId": "U3-SELF-CORRECTING",
+    "simulatorId": "counters",
+    "symptom": "Assigning X (don-care) to every unused counter state without verifying whether the synthesized circuit traps itself.",
+    "explanation": "Treating unused states as unconditional don-cares can synthesize a closed loop among invalid states so a power-up or noise glitch prevents the counter from ever returning to the valid cycle.",
+    "fixRule": "After finalizing the K-map equations for a counter, evaluate the next state of every unused state and verify every path leads back to a valid state.",
+    "example": "A 3-bit mod-6 counter using 0..5 must explicitly route unused states 6 (110) and 7 (111) into 0..5 to guarantee self-correction."
+  },
+  {
+    "id": "state-reduction-ignoring-outputs",
+    "title": "Merging States Without Verifying Identical Outputs",
+    "topicId": "U3-STATE-REDUCTION",
+    "simulatorId": "fsm",
+    "symptom": "Treating two rows in a state table as equivalent merely because their next-state columns match.",
+    "explanation": "Two states S_i and S_j are equivalent if and only if, for EVERY input combination, they produce IDENTICAL outputs AND transition to equivalent next states.",
+    "fixRule": "Check output equality first for every input value before testing next-state pairs in an implication chart or partition.",
+    "example": "If state A outputs 0 on X=1 and state B outputs 1 on X=1, A and B can never be equivalent even if both go to state C."
+  },
+  {
+    "id": "cpu-performance-equation",
+    "title": "Conflating Clock Frequency Alone with Program Execution Time",
+    "topicId": "U4-ORG-PERF",
+    "simulatorId": "cpu",
+    "symptom": "Assuming a higher clock rate f always yields faster execution even when CPI or instruction count N increases.",
+    "explanation": "Program execution time is T = (N * S) / R, where N is dynamic instruction count, S is average cycles per instruction (CPI), and R is clock rate. A complex ISA or cache-miss penalty can increase N*S faster than R grows.",
+    "fixRule": "Always evaluate all three factors in T = (N * S) / R rather than comparing clock rate R in isolation.",
+    "example": "Doubling R while CPI rises from 1.5 to 3.2 slows execution down despite a 2x higher clock."
+  },
+  {
+    "id": "addressing-mode-indirection",
+    "title": "Confusing Register Direct, Register Indirect, and Indexed Effective Address",
+    "topicId": "U4-ADDRESSING",
+    "simulatorId": "cpu",
+    "symptom": "Using the register content itself as the operand value in Register Indirect mode (R1) instead of as a memory pointer.",
+    "explanation": "In Register Direct (R1), the operand is the value stored inside R1. In Register Indirect ((R1)), R1 holds the memory address where the operand resides; Indexed (X(R1)) adds offset X to [R1] to form EA = X + [R1].",
+    "fixRule": "Read brackets [...] as contents of memory at address; trace EA first, then fetch Mem[EA].",
+    "example": "If R1 = 1000 and Mem[1000] = 42, Register Direct returns 1000 whereas Indirect (R1) returns 42."
+  },
+  {
+    "id": "stack-push-pop-direction",
+    "title": "Wrong Stack Pointer Pre-Decrement / Post-Increment Order on Push vs Pop",
+    "topicId": "U4-STACKS",
+    "simulatorId": null,
+    "symptom": "Popping before incrementing or pushing after writing, causing off-by-one stack corruption or overwriting the return address.",
+    "explanation": "In a downward-growing full stack, PUSH must decrement SP first and then write Mem[SP], while POP reads Mem[SP] first and then increments SP. For nested subroutines, the caller return address on the link register must also be saved on the stack before a nested BL/CALL overwrites it.",
+    "fixRule": "Pair pre-decrement PUSH with post-increment POP symmetrically, and push the link/return register on entry to non-leaf subroutines.",
+    "example": "PUSH R0: SP <- SP - 4; Mem[SP] <- R0. POP R0: R0 <- Mem[SP]; SP <- SP + 4."
+  },
+  {
+    "id": "risc-vs-cisc-load-store",
+    "title": "Assuming RISC ALU Instructions Can Directly Operate on Memory Operands",
+    "topicId": "U4-ARM-X86",
+    "simulatorId": null,
+    "symptom": "Writing RISC (ARM-style) ADD instructions with direct memory addresses instead of explicit LOAD/STORE operations.",
+    "explanation": "RISC load-store architectures restrict ALU operations (ADD, SUB, AND) to CPU registers and constants only; memory access occurs strictly via dedicated Load and Store instructions, unlike CISC architectures (x86) that permit memory operands in ALU instructions.",
+    "fixRule": "For RISC/ARM, separate every memory-backed arithmetic step into Load -> Register ALU op -> Store.",
+    "example": "To compute C = A + B in ARM-style load-store ISA: LDR R1, [A]; LDR R2, [B]; ADD R3, R1, R2; STR R3, [C]."
+  },
+  {
+    "id": "single-bus-datapath-conflict",
+    "title": "Driving Two Sources onto a Single Internal Processor Bus in One Step",
+    "topicId": "U5-EXECUTION",
+    "simulatorId": "cpu",
+    "symptom": "Enabling both PCout and MDRout (or two register-out signals) in the same micro-step of a single-bus CPU.",
+    "explanation": "On a single-bus processor datapath, only ONE tri-state output gate may drive the internal bus during a single clock step; ALU binary operations require latching the first operand into temporary register Y before gating the second operand onto the bus and latching the ALU sum in Z.",
+    "fixRule": "Allow at most one *_out control signal per control step; sequence A -> Y, then B + Y -> Z, then Zout -> Dest.",
+    "example": "ADD R1, R2 requires Step 1: R1out, Yin; Step 2: R2out, SelectY, Add, Zin; Step 3: Zout, R1in."
+  },
+  {
+    "id": "hardwired-vs-microprogrammed-tradeoff",
+    "title": "Confusing Hardwired Speed Advantage with Microprogrammed Flexibility",
+    "topicId": "U5-CONTROL",
+    "simulatorId": "cpu",
+    "symptom": "Claiming microprogrammed control executes faster per step than hardwired combinational control.",
+    "explanation": "Hardwired control generates control signals directly via combinational gates and counters (faster, ideal for fixed RISC pipelines), whereas microprogrammed control fetches microinstructions from a Control Store ROM (slower per cycle due to ROM lookup, but easier to modify or support complex CISC instructions).",
+    "fixRule": "Match hardwired control to speed and simple fixed ISAs; match microprogrammed control to flexibility and multi-step complex instruction decoding.",
+    "example": "Adding a new complex instruction to a microprogrammed CPU updates Control Store microcode rather than redesigning combinational PLA/gate hardware."
+  },
+  {
+    "id": "memory-address-vs-data-width",
+    "title": "Confusing Word Capacity (Address Lines) with Word Width (Data Pins)",
+    "topicId": "U5-RAM-ROM",
+    "simulatorId": null,
+    "symptom": "Including the x8 or x16 word width when calculating required address lines for a memory chip.",
+    "explanation": "In an N x M memory organization (e.g., 1K x 8), N = 1024 is the number of addressable locations requiring ceil(log2 N) = 10 address lines (A0..A9), while M = 8 sets the number of data bus pins (D0..D7) — it does not add address lines.",
+    "fixRule": "Compute address lines strictly from location count N via 2^k = N; compute total bits as N * M.",
+    "example": "256 x 8 RAM needs log2(256) = 8 address lines and 8 data lines (total = 2048 bits)."
+  },
+  {
+    "id": "interrupt-vs-dma-bus-control",
+    "title": "Confusing CPU Interrupt Handling with DMA Bus Mastering",
+    "topicId": "U5-INTERRUPTS-DMA",
+    "simulatorId": null,
+    "symptom": "Assuming DMA transfers still route every byte through CPU registers via an Interrupt Service Routine.",
+    "explanation": "Under Interrupt-driven I/O, the CPU still executes an ISR instruction loop for every word transferred. With DMA, the DMA controller uses Bus Request (BR) and Bus Grant (BG) to master the system bus directly between I/O and RAM, interrupting the CPU only once when the block finishes.",
+    "fixRule": "Remember: interrupts notify the CPU per event/word to run an ISR; DMA transfers blocks directly memory<->I/O via cycle stealing or burst bus control.",
+    "example": "Disk-to-RAM block transfers use DMA so the CPU is only interrupted once at completion rather than per word."
   }
 ]

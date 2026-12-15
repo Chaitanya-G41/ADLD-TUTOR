@@ -16,6 +16,7 @@ import {
   getRouteParent,
   useBackOverrideState,
 } from './navigation';
+import { AccountPage } from './pages/AccountPage';
 import { DoubtHubPage } from './pages/DoubtHubPage';
 import { LabNotebookPage } from './pages/LabNotebookPage';
 import { LoginPage } from './pages/LoginPage';
@@ -28,6 +29,7 @@ import { StudentAssignmentsPage } from './pages/StudentAssignmentsPage';
 import { SyllabusPage } from './pages/SyllabusPage';
 import { TopicPage } from './pages/TopicPage';
 import { AITutorReviewPage } from './pages/faculty/AITutorReviewPage';
+import { AdminConsolePage } from './pages/faculty/AdminConsolePage';
 import { ELProjectsPage } from './pages/faculty/ELProjectsPage';
 import { FacultyAnnouncementsPage } from './pages/faculty/FacultyAnnouncementsPage';
 import { FacultyAssignmentsPage } from './pages/faculty/FacultyAssignmentsPage';
@@ -375,6 +377,9 @@ function AppShell() {
             <NavLink to="/faculty/ai-review" onClick={handleNavLinkClick}>
               AI Tutor Review
             </NavLink>
+            <NavLink to="/faculty/admin" onClick={handleNavLinkClick}>
+              Admin Console
+            </NavLink>
           </nav>
         </div>
 
@@ -393,6 +398,15 @@ function AppShell() {
             path="/onboarding"
             element={<OnboardingPage session={session} onUpdated={setSession} />}
           />
+          <Route
+            path="/account"
+            element={
+              <AccountPage
+                session={session}
+                onAccountDeleted={() => setSession(null)}
+              />
+            }
+          />
           <Route path="/syllabus" element={<SyllabusPage />} />
           <Route path="/topic/:topicId" element={<TopicPage session={session} />} />
           <Route path="/lab/*" element={<LabHostWithSnapshot />} />
@@ -403,11 +417,11 @@ function AppShell() {
           />
           <Route path="/announcements" element={<StudentAnnouncementsPage />} />
           <Route path="/doubts" element={<DoubtHubPage session={session} />} />
-          <Route path="/prelab" element={<PreLabPage />} />
+          <Route path="/prelab" element={<PreLabPage session={session} />} />
           <Route path="/lab-notebook" element={<LabNotebookPage />} />
 
           <Route path="/faculty" element={<FacultyOverviewPage session={session} />} />
-          <Route path="/faculty/videos" element={<YouTubeQueuePage />} />
+          <Route path="/faculty/videos" element={<YouTubeQueuePage session={session} />} />
           <Route path="/faculty/questions" element={<QuestionEditorPage session={session} />} />
           <Route
             path="/faculty/insights"
@@ -432,6 +446,10 @@ function AppShell() {
           <Route
             path="/faculty/ai-review"
             element={<AITutorReviewPage session={session} />}
+          />
+          <Route
+            path="/faculty/admin"
+            element={<AdminConsolePage session={session} />}
           />
           <Route
             path="*"

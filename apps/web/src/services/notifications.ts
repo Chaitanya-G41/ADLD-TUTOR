@@ -1,21 +1,66 @@
-import type { AppNotification, NotificationKind } from '../types/domain';
+import type { AppNotification } from '../types/domain';
+import { apiFetch } from '../api/http';
 
-const NOTIFICATIONS_KEY = 'adld_notifications_v1';
-const CHANGE_EVENT = 'adld-notifications-changed';
+const listeners = new Set<() => void>();
 
-function readStored(): AppNotification[] {
-  const raw = localStorage.getItem(NOTIFICATIONS_KEY);
-  if (!raw) return [];
-  try {
-    return JSON.parse(raw) as AppNotification[];
-  } catch {
-    return [];
-  }
+export function subscribeNotifications(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
-function writeStored(items: AppNotification[]): void {
-  localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(items));
-  window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
+export function refreshNotifications(): void {
+  listeners.forEach((fn) => fn());
+}
+
+interface RawBackendNotification {
+  id: string;
+  kind: string;
+  target_id: string;
+  read: boolean;
+  created_at: string;
+  title?: string;
+  message?: string;
+  target_route?: string;
+}
+
+function mapKind(kind: string): AppNotification['kind'] {
+  if (kind === 'doubt_reply' || kind === 'doubt-reply') return 'doubt-reply';
+  if (kind === 'faculty_verified' || kind === 'faculty-verified') return 'faculty-verified';
+  if (kind === 'question_published' || kind === 'question-published') return 'question-published';
+  if (kind === 'lab_update' || kind === 'lab-update') return 'lab-update';
+  if (kind === 'assignment') return 'assignment';
+  if (kind === 'ai_tutor' || kind === 'ai-tutor') return 'ai-tutor';
+  return 'doubt-reply';
+}
+
+function mapTargetRoute(kind: string, targetId: string): string {
+  if (kind === 'doubt_reply' || kind === 'doubt-reply' || kind === 'faculty_verified') {
+    return targetId ? `/doubts?thread=${encodeURIComponent(targetId)}` : '/doubts';
+  }
+  if (kind === 'question_published' || kind === 'question-published') {
+    return '/practice';
+  }
+  if (kind === 'lab_update' || kind === 'lab-update') {
+    return targetId ? `/lab/prelab/${encodeURIComponent(targetId)}` : '/lab';
+  }
+  if (kind === 'assignment') {
+    return '/assignments';
+  }
+  return '/';
+}
+
+function mapNotification(raw: RawBackendNotification): AppNotification {
+  return {
+    id: raw.id,
+    kind: mapKind(raw.kind),
+    title: raw.title ?? `${raw.kind.replace(/_/g, ' ')}`,
+    message: raw.message ?? `Target: ${raw.target_id}`,
+    createdAt: raw.created_at,
+    read: Boolean(raw.read),
+    targetRoute: raw.target_route ?? mapTargetRoute(raw.kind, raw.target_id),
+  };
 }
 
 export async function fetchNotifications(): Promise<{
@@ -23,70 +68,50 @@ export async function fetchNotifications(): Promise<{
   fromBackend: boolean;
 }> {
   try {
-    const response = await fetch('/api/notifications', { credentials: 'include' });
-    const contentType = response.headers.get('content-type') ?? '';
-    if (response.ok && contentType.includes('application/json')) {
-      const items = (await response.json()) as AppNotification[];
-      return { items, fromBackend: true };
+    const res = await apiFetch('/api/notifications');
+    const ct = res.headers.get('content-type') ?? '';
+    if (res.ok && ct.includes('application/json')) {
+      const data = (await res.json()) as
+        | { notifications?: RawBackendNotification[] }
+        | AppNotification[];
+      if (Array.isArray(data)) {
+        return { items: data, fromBackend: true };
+      }
+      const mapped = (data.notifications ?? []).map(mapNotification);
+      return { items: mapped, fromBackend: true };
     }
   } catch {
-    // Backend notifications endpoint lives on Chaitanya's Phase 3 track.
+    // Fall through to unavailable state without faking notifications.
   }
-
-  return { items: readStored(), fromBackend: false };
-}
-
-export function addLocalNotification(params: {
-  kind: NotificationKind;
-  title: string;
-  message: string;
-  targetRoute: string;
-}): AppNotification {
-  const entry: AppNotification = {
-    id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    kind: params.kind,
-    title: params.title,
-    message: params.message,
-    targetRoute: params.targetRoute,
-    createdAt: new Date().toISOString(),
-    read: false,
-  };
-  const next = [entry, ...readStored()].slice(0, 40);
-  writeStored(next);
-  return entry;
+  return { items: [], fromBackend: false };
 }
 
 export async function markNotificationRead(id: string): Promise<AppNotification[]> {
   try {
-    await fetch(`/api/notifications/${encodeURIComponent(id)}/read`, {
+    const res = await apiFetch(`/api/notifications/${encodeURIComponent(id)}/read`, {
       method: 'POST',
-      credentials: 'include',
     });
+    if (res.ok) {
+      const updated = await fetchNotifications();
+      return updated.items;
+    }
   } catch {
-    // Update local store when backend is unavailable.
+    // Backend read acknowledgement endpoint not deployed yet.
   }
-  const next = readStored().map((item) =>
-    item.id === id ? { ...item, read: true } : item,
-  );
-  writeStored(next);
-  return next;
+  const current = await fetchNotifications();
+  return current.items.map((item) => (item.id === id ? { ...item, read: true } : item));
 }
 
 export async function markAllNotificationsRead(): Promise<AppNotification[]> {
   try {
-    await fetch('/api/notifications/read-all', {
-      method: 'POST',
-      credentials: 'include',
-    });
+    const res = await apiFetch('/api/notifications/read-all', { method: 'POST' });
+    if (res.ok) {
+      const updated = await fetchNotifications();
+      return updated.items;
+    }
   } catch {
-    // Update local store when backend is unavailable.
+    // Backend read-all acknowledgement endpoint not deployed yet.
   }
-  const next = readStored().map((item) => ({ ...item, read: true }));
-  writeStored(next);
-  return next;
-}
-
-export function subscribeNotifications(listener: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, listener);
-  return () => window.removeEventListener(CHANGE_EVENT, listener);
+  const current = await fetchNotifications();
+  return current.items.map((item) => ({ ...item, read: true }));
 }

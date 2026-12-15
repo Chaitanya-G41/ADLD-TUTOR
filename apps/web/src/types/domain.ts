@@ -364,6 +364,18 @@ export interface StudentPerformanceDetail {
   preLabCompleted: number;
 }
 
+export interface WeakestTopicMetric {
+  topic: string;
+  accuracy: number;
+  attempts: number;
+}
+
+export interface HintUsageMetric {
+  topic: string;
+  avg_hints: number;
+  attempts: number;
+}
+
 export interface FacultyInsightsData {
   source: 'api' | 'empty' | 'demo-preview';
   enrolledStudents: number;
@@ -375,6 +387,9 @@ export interface FacultyInsightsData {
   heatmapCells: MisconceptionCellMetric[];
   coRecords: COAttainmentRecord[];
   students: StudentPerformanceDetail[];
+  weakestTopics?: WeakestTopicMetric[];
+  hintUsageByTopic?: HintUsageMetric[];
+  doubtVolumeByTopic?: Record<string, number>;
 }
 
 export type ELPhaseStatus =

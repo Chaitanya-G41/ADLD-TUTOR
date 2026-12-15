@@ -5,7 +5,13 @@ import type {
   QuestionKind,
   SimulatorSnapshot,
 } from '../types/domain';
+import { QUESTION_MISCONCEPTION_MAP } from '../content/questionMisconceptions';
 import { apiFetch, readApiError } from './http';
+
+function enrichQuestion(q: PracticeQuestion): PracticeQuestion {
+  const mapped = q.misconceptionId ?? QUESTION_MISCONCEPTION_MAP[q.id];
+  return mapped ? { ...q, misconceptionId: mapped } : q;
+}
 
 export interface QuestionFetchResult {
   questions: PracticeQuestion[];
@@ -77,7 +83,7 @@ export async function fetchPublishedQuestions(
     const authRes = await apiFetch(`/api/practice/questions${qs}`);
     const authCt = authRes.headers.get('content-type') ?? '';
     if (authRes.ok && authCt.includes('application/json')) {
-      const questions = (await authRes.json()) as PracticeQuestion[];
+      const questions = ((await authRes.json()) as PracticeQuestion[]).map(enrichQuestion);
       return { questions, apiConnected: true, authenticated: true, error: null };
     }
 
@@ -85,7 +91,7 @@ export async function fetchPublishedQuestions(
     const pubRes = await apiFetch('/api/questions');
     const pubCt = pubRes.headers.get('content-type') ?? '';
     if (pubRes.ok && pubCt.includes('application/json')) {
-      const all = (await pubRes.json()) as PracticeQuestion[];
+      const all = ((await pubRes.json()) as PracticeQuestion[]).map(enrichQuestion);
       const filtered =
         topicId && topicId !== 'ALL' ? all.filter((q) => q.topic === topicId) : all;
       return {

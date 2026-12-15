@@ -51,8 +51,11 @@ export function FacultyAssignmentsPage({ session }: { session: AuthSession | nul
     fetchAssignments().then((res) => {
       setItems(res.items);
       setFromBackend(res.fromBackend);
+      if (res.error) setError(res.error);
     });
-    fetchAssignmentSubmissions().then(setSubmissions);
+    fetchAssignmentSubmissions().then((res) => {
+      setSubmissions(res.submissions);
+    });
   }, []);
 
   async function handleSave(e: FormEvent) {
@@ -83,8 +86,12 @@ export function FacultyAssignmentsPage({ session }: { session: AuthSession | nul
       updatedAt: new Date().toISOString(),
     };
 
-    const next = await saveAssignment(normalized);
-    setItems(next);
+    const res = await saveAssignment(normalized, items);
+    if (!res.ok) {
+      setError(res.error ?? 'Failed to save assignment to backend.');
+      return;
+    }
+    setItems(res.items);
     setMessage(`Saved assignment "${normalized.title}" (${normalized.status}).`);
     setDraft(makeBlankAssignment());
     setQuestionIdsText('');
@@ -97,9 +104,15 @@ export function FacultyAssignmentsPage({ session }: { session: AuthSession | nul
     setMessage(null);
   }
 
-  function handleDelete(item: AssignmentItem) {
+  async function handleDelete(item: AssignmentItem) {
     if (!window.confirm(`Delete assignment "${item.title}"?`)) return;
-    setItems(deleteAssignment(item.id));
+    setError(null);
+    const res = await deleteAssignment(item.id, items);
+    if (!res.ok) {
+      setError(res.error ?? 'Failed to delete assignment on backend.');
+      return;
+    }
+    setItems(res.items);
   }
 
   async function handleGradeSubmission(
@@ -107,13 +120,21 @@ export function FacultyAssignmentsPage({ session }: { session: AuthSession | nul
     marks: number,
     feedback: string,
   ) {
-    const next = await saveAssignmentSubmission({
-      ...sub,
-      marks,
-      feedback,
-      status: 'graded',
-    });
-    setSubmissions(next);
+    setError(null);
+    const res = await saveAssignmentSubmission(
+      {
+        ...sub,
+        marks,
+        feedback,
+        status: 'graded',
+      },
+      submissions,
+    );
+    if (!res.ok) {
+      setError(res.error ?? 'Failed to save grade to backend.');
+      return;
+    }
+    setSubmissions(res.submissions);
   }
 
   const unitTopics = units.find((u) => u.unit === draft.unit)?.topics ?? allTopics;
@@ -124,8 +145,8 @@ export function FacultyAssignmentsPage({ session }: { session: AuthSession | nul
         <div>
           <div className="topic-meta">
             <span className="role-chip">Faculty Portal</span>
-            <span className={`badge ${fromBackend ? 'success' : 'neutral'}`}>
-              {fromBackend ? 'Backend /api/assignments' : 'Local preview store'}
+            <span className={`badge ${fromBackend ? 'success' : 'warn'}`}>
+              {fromBackend ? 'Backend /api/assignments' : 'Backend /api/assignments unavailable'}
             </span>
           </div>
           <h1 style={{ marginTop: 10 }}>Assignments Manager</h1>
@@ -374,9 +395,18 @@ export function FacultyAssignmentsPage({ session }: { session: AuthSession | nul
                           <button
                             type="button"
                             className="secondary"
-                            onClick={async () =>
-                              setItems(await saveAssignment({ ...item, status: 'archived' }))
-                            }
+                            onClick={async () => {
+                              setError(null);
+                              const res = await saveAssignment(
+                                { ...item, status: 'archived' },
+                                items,
+                              );
+                              if (!res.ok) {
+                                setError(res.error ?? 'Failed to archive assignment.');
+                                return;
+                              }
+                              setItems(res.items);
+                            }}
                           >
                             Archive
                           </button>

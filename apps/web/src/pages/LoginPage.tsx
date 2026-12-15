@@ -30,6 +30,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [gsiReady, setGsiReady] = useState(false);
+  const [gsiError, setGsiError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAuthReadiness().then(setReadiness);
@@ -99,12 +100,23 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
 
     if (initButton()) return;
 
+    const handleScriptError = () => {
+      setGsiError(
+        'Could not load Google Sign-In script (accounts.google.com/gsi/client). Check network access or disable script blockers.',
+      );
+    };
+
     const existingScript = document.querySelector<HTMLScriptElement>(
       'script[data-gis-client="true"]',
     );
     if (existingScript) {
-      existingScript.addEventListener('load', () => initButton());
-      return;
+      const handleLoad = () => initButton();
+      existingScript.addEventListener('load', handleLoad);
+      existingScript.addEventListener('error', handleScriptError);
+      return () => {
+        existingScript.removeEventListener('load', handleLoad);
+        existingScript.removeEventListener('error', handleScriptError);
+      };
     }
 
     const script = document.createElement('script');
@@ -113,6 +125,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     script.defer = true;
     script.dataset.gisClient = 'true';
     script.onload = () => initButton();
+    script.onerror = handleScriptError;
     document.head.appendChild(script);
   }, [clientId]);
 
@@ -221,12 +234,26 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
             <div
               ref={googleBtnRef}
               aria-disabled={!dpdpAccepted || submitting}
-              style={!dpdpAccepted ? { opacity: 0.55 } : undefined}
+              style={
+                !dpdpAccepted || submitting
+                  ? { opacity: 0.55, pointerEvents: 'none' }
+                  : undefined
+              }
             />
-            {!gsiReady && (
+            {submitting && (
+              <p role="status" style={{ fontSize: 13, margin: 0 }}>
+                Verifying your RVCE Google Workspace session...
+              </p>
+            )}
+            {!gsiReady && !gsiError && (
               <p style={{ fontSize: 13, margin: 0 }}>
                 Loading Google Sign-In button...
               </p>
+            )}
+            {gsiError && (
+              <div className="notice warn" role="status">
+                <p>{gsiError}</p>
+              </div>
             )}
           </div>
         ) : (

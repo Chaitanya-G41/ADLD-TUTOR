@@ -1,64 +1,135 @@
-import type { VideoChapter, VideoQueueItem } from '../types/domain';
+import type { VideoQueueItem } from '../types/domain';
+import { apiFetch, readApiError } from './http';
 
-const QUEUE_KEY = 'adld_video_queue_preview_v1';
+export interface VideoQueueFetchResult {
+  items: VideoQueueItem[];
+  status: 'api' | 'unauthenticated' | 'unavailable' | 'error';
+  error: string | null;
+}
 
-function readStoredQueue(): VideoQueueItem[] {
-  const raw = localStorage.getItem(QUEUE_KEY);
-  if (!raw) return [];
+export interface VideoMutationResult {
+  ok: boolean;
+  item?: VideoQueueItem;
+  error?: string;
+}
+
+/**
+ * Fetches queued YouTube RSS video drafts awaiting faculty review from the backend.
+ * Returns explicit 'unavailable' status when /api/faculty/videos is not yet deployed.
+ */
+export async function fetchVideoQueue(): Promise<VideoQueueFetchResult> {
   try {
-    return JSON.parse(raw) as VideoQueueItem[];
-  } catch {
-    return [];
-  }
-}
-
-function writeStoredQueue(items: VideoQueueItem[]): void {
-  localStorage.setItem(QUEUE_KEY, JSON.stringify(items));
-}
-
-export function parseTimestampToSeconds(value: string): number | null {
-  const match = value.trim().match(/^(\d{1,2}):([0-5]\d)$/);
-  if (!match) return null;
-  return Number(match[1]) * 60 + Number(match[2]);
-}
-
-export async function fetchVideoQueue(): Promise<VideoQueueItem[]> {
-  try {
-    const response = await fetch('/api/faculty/videos', { credentials: 'include' });
-    if (response.ok) {
-      return (await response.json()) as VideoQueueItem[];
+    const res = await apiFetch('/api/faculty/videos');
+    if (res.status === 401 || res.status === 403) {
+      return {
+        items: [],
+        status: 'unauthenticated',
+        error: 'Sign in with a faculty RVCE account to manage the YouTube RSS review queue.',
+      };
     }
-  } catch {
-    // Live RSS queue API is pending backend implementation.
+    if (res.status === 404 || res.status === 501) {
+      return {
+        items: [],
+        status: 'unavailable',
+        error:
+          'YouTube RSS backend queue (/api/faculty/videos) is not yet deployed on apps/api. Verified channel IDs and background RSS polling are still required.',
+      };
+    }
+    const ct = res.headers.get('content-type') ?? '';
+    if (res.ok && ct.includes('application/json')) {
+      const payload = (await res.json()) as VideoQueueItem[] | { items?: VideoQueueItem[] };
+      const items = Array.isArray(payload) ? payload : (payload.items ?? []);
+      return { items, status: 'api', error: null };
+    }
+    return {
+      items: [],
+      status: 'error',
+      error: await readApiError(res, `Failed to load video queue (HTTP ${res.status}).`),
+    };
+  } catch (err) {
+    return {
+      items: [],
+      status: 'error',
+      error: err instanceof Error ? err.message : 'Unable to reach /api/faculty/videos.',
+    };
   }
-  return readStoredQueue();
 }
 
-export function getPublishedVideosForTopic(topicId: string): VideoQueueItem[] {
-  return readStoredQueue().filter(
-    (item) => item.status === 'published' && item.assignedTopicId === topicId,
-  );
+export async function triggerYouTubeRssSync(): Promise<{
+  ok: boolean;
+  imported?: number;
+  error?: string;
+}> {
+  try {
+    const res = await apiFetch('/api/faculty/videos/sync', { method: 'POST' });
+    if (res.status === 404 || res.status === 501) {
+      return {
+        ok: false,
+        error:
+          'YouTube RSS sync endpoint (POST /api/faculty/videos/sync) is not yet available on the backend.',
+      };
+    }
+    if (!res.ok) {
+      return { ok: false, error: await readApiError(res, `RSS sync failed (${res.status}).`) };
+    }
+    const payload = (await res.json()) as { imported?: number };
+    return { ok: true, imported: payload.imported ?? 0 };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Network error calling /api/faculty/videos/sync.',
+    };
+  }
 }
 
-export function saveQueueItems(items: VideoQueueItem[]): void {
-  writeStoredQueue(items);
+export async function updateFacultyVideoItem(
+  videoId: string,
+  patch: Partial<Pick<VideoQueueItem, 'assignedTopicId' | 'chapters' | 'status'>>,
+): Promise<VideoMutationResult> {
+  try {
+    const res = await apiFetch(`/api/faculty/videos/${encodeURIComponent(videoId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.status === 404 || res.status === 501) {
+      return {
+        ok: false,
+        error:
+          'Video update endpoint (PATCH /api/faculty/videos/{id}) is not yet available on the backend.',
+      };
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: await readApiError(res, `Failed to update video ${videoId}.`),
+      };
+    }
+    const item = (await res.json()) as VideoQueueItem;
+    return { ok: true, item };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to reach backend video endpoint.',
+    };
+  }
 }
 
-export function createSampleDraftForUiTesting(): VideoQueueItem {
-  const chapters: VideoChapter[] = [
-    { time: '00:00', seconds: 0, label: 'Register state transition overview' },
-    { time: '03:15', seconds: 195, label: 'Ring counter vs Johnson counter feedback' },
-    { time: '07:40', seconds: 460, label: 'Unused states and clock-edge trace' },
-  ];
-  return {
-    id: `sample-${Date.now()}`,
-    sourceId: 'faculty-badari-nath',
-    youtubeVideoId: null,
-    title: 'Sample Review Item (UI Preview Only — Not Real RSS Data)',
-    publishedAt: new Date().toISOString().slice(0, 10),
-    suggestedTopicId: 'U2-REGISTERS',
-    assignedTopicId: 'U2-REGISTERS',
-    status: 'pending_review',
-    chapters,
-  };
+export async function fetchPublishedVideosForTopic(
+  topicId: string,
+): Promise<{ videos: VideoQueueItem[]; available: boolean }> {
+  try {
+    const res = await apiFetch(`/api/videos?topic=${encodeURIComponent(topicId)}`);
+    const ct = res.headers.get('content-type') ?? '';
+    if (res.ok && ct.includes('application/json')) {
+      const payload = (await res.json()) as VideoQueueItem[] | { items?: VideoQueueItem[] };
+      const videos = (Array.isArray(payload) ? payload : (payload.items ?? [])).filter(
+        (v) => v.status === 'published',
+      );
+      return { videos, available: true };
+    }
+    return { videos: [], available: res.status !== 404 && res.status !== 501 };
+  } catch {
+    return { videos: [], available: false };
+  }
 }

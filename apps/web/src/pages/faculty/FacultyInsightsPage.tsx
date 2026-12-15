@@ -6,7 +6,6 @@ import { MisconceptionHeatmap } from '../../components/faculty/MisconceptionHeat
 import { StudentDrilldown } from '../../components/faculty/StudentDrilldown';
 import { allTopics, units } from '../../content';
 import {
-  createDemoPreviewInsights,
   createEmptyInsightsData,
   fetchFacultyInsights,
 } from '../../services/insights';
@@ -31,10 +30,8 @@ export function FacultyInsightsPage({ session }: { session: AuthSession | null }
   const [data, setData] = useState<FacultyInsightsData>(() => createEmptyInsightsData());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [demoMode, setDemoMode] = useState(false);
 
   async function load(activeFilters: InsightsFilters) {
-    if (demoMode) return;
     setLoading(true);
     setError(null);
     const res = await fetchFacultyInsights(activeFilters);
@@ -44,7 +41,7 @@ export function FacultyInsightsPage({ session }: { session: AuthSession | null }
   }
 
   useEffect(() => {
-    load(filters);
+    void load(filters);
   }, [
     filters.unit,
     filters.topicId,
@@ -52,23 +49,21 @@ export function FacultyInsightsPage({ session }: { session: AuthSession | null }
     filters.dateFrom,
     filters.dateTo,
     filters.assessmentType,
-    demoMode,
   ]);
-
-  function handleToggleDemo() {
-    if (!demoMode) {
-      setDemoMode(true);
-      setData(createDemoPreviewInsights());
-      setLoading(false);
-    } else {
-      setDemoMode(false);
-      setData(createEmptyInsightsData());
-    }
-  }
 
   const topMisconception = [...data.heatmapCells].sort(
     (a, b) => b.percentage - a.percentage,
   )[0];
+
+  const sectionOptions = Array.from(
+    new Set([
+      'CSE',
+      'CD',
+      'CY',
+      'AIML',
+      ...data.students.map((s) => s.section).filter(Boolean),
+    ]),
+  );
 
   return (
     <FacultyRoleGate session={session}>
@@ -77,39 +72,34 @@ export function FacultyInsightsPage({ session }: { session: AuthSession | null }
           <div className="topic-meta">
             <span className="role-chip">Faculty Portal</span>
             <span className={`badge ${data.source === 'api' ? 'success' : 'warn'}`}>
-              {data.source === 'api'
-                ? 'Live API Data'
-                : data.source === 'demo-preview'
-                  ? 'DEMO PREVIEW DATA (NOT REAL CLASS METRICS)'
-                  : 'Awaiting Backend Analytics'}
+              {loading
+                ? 'Loading Analytics...'
+                : data.source === 'api'
+                  ? 'Live API Data'
+                  : 'Backend Analytics Unavailable'}
             </span>
           </div>
           <h1 style={{ marginTop: 10 }}>Class Insights Dashboard</h1>
           <p>
             Monitor student mastery, misconception hotspots, CO1–CO5 attainment, and
-            individual student progress.
+            individual student progress from live FastAPI analytics.
           </p>
         </div>
 
         <div className="controls">
-          <button type="button" className="secondary" onClick={handleToggleDemo}>
-            {demoMode ? 'Exit Demo Preview' : 'Load Demo Preview Dataset'}
+          <button
+            type="button"
+            className="secondary"
+            disabled={loading}
+            onClick={() => void load(filters)}
+          >
+            {loading ? 'Refreshing...' : 'Refresh live data'}
           </button>
           <Link className="button ghost" to="/faculty/ai-review">
             AI Tutor 100-Reply Review
           </Link>
         </div>
       </div>
-
-      {demoMode && (
-        <div className="notice warn" role="note">
-          <p>
-            <strong>Demo Preview Active:</strong> Figures shown below are synthetic UI
-            preview fixtures for testing charts, heatmap drill-downs, and threshold
-            sliders—never real RVCE class performance.
-          </p>
-        </div>
-      )}
 
       {error && (
         <div className="notice danger" role="alert">
@@ -156,16 +146,17 @@ export function FacultyInsightsPage({ session }: { session: AuthSession | null }
           </label>
 
           <label className="field">
-            Department / Section
+            Section
             <select
               value={filters.section}
               onChange={(e) => setFilters({ ...filters, section: e.target.value })}
             >
-              <option value="ALL">All departments</option>
-              <option value="CSE">CSE</option>
-              <option value="CD">CD</option>
-              <option value="CY">CY</option>
-              <option value="AIML">AIML</option>
+              <option value="ALL">All sections</option>
+              {sectionOptions.map((sec) => (
+                <option key={sec} value={sec}>
+                  {sec}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -281,7 +272,39 @@ export function FacultyInsightsPage({ session }: { session: AuthSession | null }
         topicFilter={filters.topicId}
       />
 
-      <COAttainmentPanel records={data.coRecords} unitFilter={filters.unit} />
+      <COAttainmentPanel
+        records={data.coRecords}
+        unitFilter={filters.unit}
+        sectionFilter={filters.section}
+      />
+
+      {(data.weakestTopics?.length || data.hintUsageByTopic?.length) ? (
+        <section className="card">
+          <p className="eyebrow">TOPIC ROLLUPS (LIVE BACKEND)</p>
+          <h2>Accuracy, Hint Usage &amp; Doubt Volume</h2>
+          <div className="table-list">
+            {(data.weakestTopics ?? []).map((item) => {
+              const hints = data.hintUsageByTopic?.find((h) => h.topic === item.topic);
+              const doubts = data.doubtVolumeByTopic?.[item.topic] ?? 0;
+              return (
+                <div key={item.topic} className="topic-item">
+                  <div className="controls" style={{ justifyContent: 'space-between' }}>
+                    <strong>{item.topic}</strong>
+                    <div className="topic-meta">
+                      <span className="badge">{item.accuracy}% accuracy</span>
+                      <span className="badge neutral">{item.attempts} attempts</span>
+                      {hints && (
+                        <span className="badge neutral">Avg hints: {hints.avg_hints}</span>
+                      )}
+                      <span className="badge neutral">Doubts: {doubts}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <StudentDrilldown students={data.students} sectionFilter={filters.section} />
     </FacultyRoleGate>

@@ -15,12 +15,15 @@ export function TutorChat({ context }: TutorChatProps) {
   const [loading, setLoading] = useState(false);
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const [quotaRemaining, setQuotaRemaining] = useState<number | null>(null);
+  const [suggestEscalate, setSuggestEscalate] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
   async function sendPrompt(promptText: string, appendUser: boolean) {
     const clean = promptText.trim();
     if (!clean) return;
 
     setLastPrompt(clean);
+    setSuggestEscalate(false);
     let nextHistory = messages;
     if (appendUser) {
       const userMsg: TutorChatMessage = {
@@ -59,14 +62,18 @@ export function TutorChat({ context }: TutorChatProps) {
       return;
     }
 
+    if (result.escalateToDoubtHub) {
+      setSuggestEscalate(true);
+    }
+
     const aiMsg: TutorChatMessage = {
-      id: `ai-${Date.now()}`,
+      id: result.messageId ?? `ai-${Date.now()}`,
       role: 'assistant',
       content: result.answer,
       citations: result.citations,
       createdAt: new Date().toISOString(),
       feedback: null,
-      isAIGenerated: result.mode !== 'retrieval-only',
+      isAIGenerated: result.isAIGenerated ?? result.mode !== 'retrieval-only',
     };
     setMessages((prev) => [...prev, aiMsg]);
   }
@@ -76,13 +83,18 @@ export function TutorChat({ context }: TutorChatProps) {
     sendPrompt(input, true);
   }
 
-  function handleRate(messageId: string, rating: 'up' | 'down', note?: string) {
+  async function handleRate(messageId: string, rating: 'up' | 'down', note?: string) {
+    setFeedbackError(null);
+    const res = await submitTutorFeedback({ messageId, rating, note });
+    if (!res.ok) {
+      setFeedbackError(res.error ?? 'Could not record feedback on server.');
+      return;
+    }
     setMessages((prev) =>
       prev.map((m) =>
         m.id === messageId ? { ...m, feedback: rating, feedbackNote: note } : m,
       ),
     );
-    submitTutorFeedback({ messageId, rating, note });
   }
 
   function handleEscalateToDoubtHub() {
@@ -145,6 +157,22 @@ export function TutorChat({ context }: TutorChatProps) {
         <p className="mono" style={{ margin: 0, fontSize: 13 }} aria-live="polite">
           Consulting course sources &amp; tutor service...
         </p>
+      )}
+
+      {suggestEscalate && (
+        <div className="notice warn" role="status">
+          <p>
+            Low retrieval confidence from verified course notes. Use{' '}
+            <strong>Take this to Doubt Hub →</strong> below to share your attempt with TAs
+            and faculty.
+          </p>
+        </div>
+      )}
+
+      {feedbackError && (
+        <div className="notice danger" role="alert">
+          <p>{feedbackError}</p>
+        </div>
       )}
 
       <form onSubmit={handleSubmit} className="table-list" style={{ gap: 10 }}>

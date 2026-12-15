@@ -1,12 +1,13 @@
+import { apiFetch, readApiError } from '../api/http';
 import type {
   DataRecordEntry,
   PracticeQuestion,
   PreLabPinQuestion,
   PreLabVivaQuestion,
 } from '../types/domain';
-import { addLocalNotification } from './notifications';
+import { refreshNotifications } from './notifications';
 
-const DATA_RECORDS_KEY = 'adld_prelab_records_v1';
+let sessionDataRecords: DataRecordEntry[] = [];
 
 export const PIN_QUIZ_BANK: PreLabPinQuestion[] = [
   {
@@ -362,51 +363,159 @@ export const VIVA_BANK: PreLabVivaQuestion[] = [
   },
 ];
 
-export async function fetchDataRecords(): Promise<DataRecordEntry[]> {
+export interface PrelabPassportSubmissionResult {
+  ok: boolean;
+  ready?: boolean;
+  id?: string;
+  experimentId?: number;
+  error?: string;
+}
+
+export interface FacultyPrelabReadinessEntry {
+  user_id: string;
+  experiment_id: number;
+  ready: boolean;
+  submitted_at: string;
+}
+
+export function parseExperimentNumber(raw: string): number | null {
+  const match = raw.match(/\d+/);
+  if (!match) return null;
+  const num = Number.parseInt(match[0], 10);
+  return Number.isInteger(num) && num >= 1 && num <= 12 ? num : null;
+}
+
+export async function submitPrelabPassport(params: {
+  experimentId: number;
+  pinAnswers: Record<string, string>;
+  truthTable: Array<Record<string, unknown>>;
+  sketchRef?: string | null;
+}): Promise<PrelabPassportSubmissionResult> {
   try {
-    const response = await fetch('/api/prelab/records', { credentials: 'include' });
+    const response = await apiFetch(
+      `/api/lab/prelab/${encodeURIComponent(String(params.experimentId))}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pin_answers: params.pinAnswers,
+          truth_table: params.truthTable,
+          sketch_ref: params.sketchRef ?? null,
+        }),
+      },
+    );
     const ct = response.headers.get('content-type') ?? '';
-    if (response.ok && ct.includes('application/json')) {
-      return (await response.json()) as DataRecordEntry[];
+    if (!response.ok || !ct.includes('application/json')) {
+      return {
+        ok: false,
+        error: await readApiError(
+          response,
+          `Pre-lab submission failed (HTTP ${response.status}).`,
+        ),
+      };
     }
+    const data = (await response.json()) as {
+      id: string;
+      experiment_id: number;
+      ready: boolean;
+    };
+    return {
+      ok: true,
+      id: data.id,
+      experimentId: data.experiment_id,
+      ready: data.ready,
+    };
   } catch {
-    // Fall back to local storage until Chaitanya's prelab endpoint lands.
-  }
-  const raw = localStorage.getItem(DATA_RECORDS_KEY);
-  if (!raw) return [];
-  try {
-    return JSON.parse(raw) as DataRecordEntry[];
-  } catch {
-    return [];
+    return { ok: false, error: 'Could not reach /api/lab/prelab endpoint.' };
   }
 }
 
-export async function saveDataRecord(entry: DataRecordEntry): Promise<DataRecordEntry[]> {
+export async function fetchPrelabPassport(experimentId: number): Promise<{
+  found: boolean;
+  ready?: boolean;
+  pinAnswers?: Record<string, string>;
+  truthTable?: Array<Record<string, unknown>>;
+  sketchRef?: string | null;
+}> {
   try {
-    await fetch('/api/prelab/records', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(entry),
-    });
+    const response = await apiFetch(
+      `/api/lab/prelab/${encodeURIComponent(String(experimentId))}`,
+    );
+    const ct = response.headers.get('content-type') ?? '';
+    if (!response.ok || !ct.includes('application/json')) {
+      return { found: false };
+    }
+    const data = (await response.json()) as {
+      ready: boolean;
+      pin_answers: Record<string, string>;
+      truth_table: Array<Record<string, unknown>>;
+      sketch_ref?: string | null;
+    };
+    return {
+      found: true,
+      ready: data.ready,
+      pinAnswers: data.pin_answers,
+      truthTable: data.truth_table,
+      sketchRef: data.sketch_ref ?? null,
+    };
   } catch {
-    // Local fallback below.
+    return { found: false };
+  }
+}
+
+export async function fetchFacultyPrelabReadiness(
+  experimentId: number,
+): Promise<{ ok: boolean; students: FacultyPrelabReadinessEntry[]; error?: string }> {
+  try {
+    const response = await apiFetch(
+      `/api/faculty/lab/prelab/${encodeURIComponent(String(experimentId))}`,
+    );
+    const ct = response.headers.get('content-type') ?? '';
+    if (!response.ok || !ct.includes('application/json')) {
+      return {
+        ok: false,
+        students: [],
+        error: await readApiError(response, 'Could not load readiness list.'),
+      };
+    }
+    const data = (await response.json()) as {
+      students?: FacultyPrelabReadinessEntry[];
+    };
+    return { ok: true, students: data.students ?? [] };
+  } catch {
+    return { ok: false, students: [], error: 'Backend unreachable.' };
+  }
+}
+
+export async function fetchDataRecords(): Promise<DataRecordEntry[]> {
+  return sessionDataRecords;
+}
+
+export async function saveDataRecord(
+  entry: DataRecordEntry,
+): Promise<{ records: DataRecordEntry[]; syncedToBackend: boolean; error?: string }> {
+  const expId = parseExperimentNumber(entry.experimentNumber) ?? 1;
+  const res = await submitPrelabPassport({
+    experimentId: expId,
+    pinAnswers: { ic_used: entry.icUsed || '74xx' },
+    truthTable: entry.rows.map((r) => ({ ...r })),
+    sketchRef: entry.observations || entry.experimentTitle || null,
+  });
+  if (!res.ok) {
+    return {
+      records: sessionDataRecords,
+      syncedToBackend: false,
+      error: res.error ?? 'Failed to sync Pre-Lab data sheet to backend (/api/lab/prelab).',
+    };
   }
 
-  const existing = await fetchDataRecords();
-  const exists = existing.some((item) => item.id === entry.id);
-  const next = exists
-    ? existing.map((item) => (item.id === entry.id ? entry : item))
-    : [entry, ...existing];
-  localStorage.setItem(DATA_RECORDS_KEY, JSON.stringify(next));
+  const exists = sessionDataRecords.some((item) => item.id === entry.id);
+  sessionDataRecords = exists
+    ? sessionDataRecords.map((item) => (item.id === entry.id ? entry : item))
+    : [entry, ...sessionDataRecords];
 
   if (entry.status === 'saved') {
-    addLocalNotification({
-      kind: 'lab-update',
-      title: 'Pre-Lab data sheet saved',
-      message: `${entry.experimentNumber}: ${entry.experimentTitle} (${entry.icUsed})`,
-      targetRoute: '/prelab',
-    });
+    refreshNotifications();
   }
-  return next;
+  return { records: sessionDataRecords, syncedToBackend: true };
 }

@@ -77,6 +77,11 @@ export function FacultyOverviewPage({ session }: FacultyOverviewPageProps) {
         <Link className="button secondary" to="/faculty/ai-review">
           Open 100-Response AI Review
         </Link>
+        {session?.role === 'admin' && (
+          <Link className="button secondary" to="/faculty/admin">
+            Open Admin Console
+          </Link>
+        )}
       </div>
 
       <section className="card">

@@ -50,11 +50,21 @@ export function DataRecordingSheet() {
       status,
       updatedAt: new Date().toISOString(),
     };
-    const nextList = await saveDataRecord(nextEntry);
+    const { records: nextList, syncedToBackend, error: saveError } = await saveDataRecord(
+      nextEntry,
+    );
     setRecords(nextList);
+    if (!syncedToBackend) {
+      setError(
+        saveError ?? 'Could not sync data sheet to Pre-Lab Passport backend (/api/lab/prelab).',
+      );
+      return;
+    }
     setDraft(nextEntry);
     setStatusMessage(
-      status === 'draft' ? 'Data sheet saved as draft.' : 'Data sheet saved.',
+      status === 'draft'
+        ? 'Data sheet draft synced to Pre-Lab Passport backend.'
+        : 'Data sheet saved and synced to Pre-Lab Passport backend.',
     );
   }
 

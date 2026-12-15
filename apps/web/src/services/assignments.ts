@@ -1,118 +1,235 @@
 import type { AssignmentItem, AssignmentSubmission } from '../types/domain';
-import { addLocalNotification } from './notifications';
+import { apiFetch, readApiError } from '../api/http';
+import { refreshNotifications } from './notifications';
 
-const ASSIGNMENTS_KEY = 'adld_assignments_v1';
-const SUBMISSIONS_KEY = 'adld_assignment_submissions_v1';
+export type ServiceLoadStatus = 'api' | 'unavailable' | 'unauthenticated' | 'error';
 
-function readJson<T>(key: string, fallback: T): T {
-  const raw = localStorage.getItem(key);
-  if (!raw) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
+export interface AssignmentsFetchResult {
+  items: AssignmentItem[];
+  fromBackend: boolean;
+  status: ServiceLoadStatus;
+  error: string | null;
+}
+
+export interface AssignmentMutationResult {
+  ok: boolean;
+  items: AssignmentItem[];
+  error?: string;
+}
+
+export interface SubmissionsMutationResult {
+  ok: boolean;
+  submissions: AssignmentSubmission[];
+  error?: string;
 }
 
 export function isAssignmentOverdue(assignment: AssignmentItem): boolean {
-  if (assignment.status !== 'published' || !assignment.deadline) return false;
-  return new Date(assignment.deadline).getTime() < Date.now();
+  const deadlineMs = new Date(assignment.deadline).getTime();
+  if (Number.isNaN(deadlineMs)) return false;
+  return Date.now() > deadlineMs && assignment.status !== 'closed';
 }
 
-export async function fetchAssignments(): Promise<{
-  items: AssignmentItem[];
-  fromBackend: boolean;
-}> {
+export async function fetchAssignments(): Promise<AssignmentsFetchResult> {
   try {
-    const response = await fetch('/api/assignments', { credentials: 'include' });
-    const ct = response.headers.get('content-type') ?? '';
-    if (response.ok && ct.includes('application/json')) {
-      const items = (await response.json()) as AssignmentItem[];
-      return { items, fromBackend: true };
+    const res = await apiFetch('/api/assignments');
+    if (res.status === 401 || res.status === 403) {
+      return {
+        items: [],
+        fromBackend: false,
+        status: 'unauthenticated',
+        error: 'Sign in with your RVCE Google account to load assignments.',
+      };
     }
-  } catch {
-    // Backend assignment API pending on Chaitanya's track.
+    if (res.status === 404 || res.status === 501) {
+      return {
+        items: [],
+        fromBackend: false,
+        status: 'unavailable',
+        error:
+          'Assignments backend endpoint (GET /api/assignments) is not yet deployed on apps/api.',
+      };
+    }
+    const ct = res.headers.get('content-type') ?? '';
+    if (res.ok && ct.includes('application/json')) {
+      const data = (await res.json()) as AssignmentItem[] | { items?: AssignmentItem[] };
+      return {
+        items: Array.isArray(data) ? data : (data.items ?? []),
+        fromBackend: true,
+        status: 'api',
+        error: null,
+      };
+    }
+    return {
+      items: [],
+      fromBackend: false,
+      status: 'error',
+      error: await readApiError(res, `Failed to load assignments (${res.status}).`),
+    };
+  } catch (err) {
+    return {
+      items: [],
+      fromBackend: false,
+      status: 'error',
+      error: err instanceof Error ? err.message : 'Unable to reach /api/assignments.',
+    };
   }
-  return { items: readJson<AssignmentItem[]>(ASSIGNMENTS_KEY, []), fromBackend: false };
 }
 
-export async function saveAssignment(item: AssignmentItem): Promise<AssignmentItem[]> {
+export async function saveAssignment(
+  item: AssignmentItem,
+  currentItems: AssignmentItem[] = [],
+): Promise<AssignmentMutationResult> {
   try {
-    await fetch('/api/faculty/assignments', {
+    const res = await apiFetch('/api/assignments', {
       method: 'POST',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(item),
     });
-  } catch {
-    // Local fallback below.
+    if (res.status === 404 || res.status === 501) {
+      return {
+        ok: false,
+        items: currentItems,
+        error:
+          'Assignment save endpoint (POST /api/assignments) is not yet deployed on apps/api.',
+      };
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        items: currentItems,
+        error: await readApiError(res, `Failed to save assignment (${res.status}).`),
+      };
+    }
+    const reloaded = await fetchAssignments();
+    if (item.status === 'published') {
+      refreshNotifications();
+    }
+    return { ok: true, items: reloaded.items };
+  } catch (err) {
+    return {
+      ok: false,
+      items: currentItems,
+      error: err instanceof Error ? err.message : 'Unable to reach /api/assignments.',
+    };
   }
-
-  const current = readJson<AssignmentItem[]>(ASSIGNMENTS_KEY, []);
-  const exists = current.some((a) => a.id === item.id);
-  const next = exists
-    ? current.map((a) => (a.id === item.id ? item : a))
-    : [item, ...current];
-  localStorage.setItem(ASSIGNMENTS_KEY, JSON.stringify(next));
-
-  if (item.status === 'published') {
-    addLocalNotification({
-      kind: 'assignment',
-      title: `Assignment published: ${item.title}`,
-      message: `${item.topicId} (${item.co}) · Due ${item.deadline || 'TBD'}`,
-      targetRoute: '/assignments',
-    });
-  }
-
-  return next;
 }
 
-export function deleteAssignment(id: string): AssignmentItem[] {
-  const next = readJson<AssignmentItem[]>(ASSIGNMENTS_KEY, []).filter(
-    (a) => a.id !== id,
-  );
-  localStorage.setItem(ASSIGNMENTS_KEY, JSON.stringify(next));
-  return next;
+export async function deleteAssignment(
+  id: string,
+  currentItems: AssignmentItem[] = [],
+): Promise<AssignmentMutationResult> {
+  try {
+    const res = await apiFetch(`/api/assignments/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (res.status === 404 || res.status === 501) {
+      return {
+        ok: false,
+        items: currentItems,
+        error:
+          'Assignment delete endpoint (DELETE /api/assignments/{id}) is not yet deployed on apps/api.',
+      };
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        items: currentItems,
+        error: await readApiError(res, `Failed to delete assignment (${res.status}).`),
+      };
+    }
+    const reloaded = await fetchAssignments();
+    return { ok: true, items: reloaded.items };
+  } catch (err) {
+    return {
+      ok: false,
+      items: currentItems,
+      error: err instanceof Error ? err.message : 'Unable to reach /api/assignments.',
+    };
+  }
 }
 
 export async function fetchAssignmentSubmissions(
   assignmentId?: string,
-): Promise<AssignmentSubmission[]> {
-  const all = readJson<AssignmentSubmission[]>(SUBMISSIONS_KEY, []);
-  return assignmentId
-    ? all.filter((s) => s.assignmentId === assignmentId)
-    : all;
+): Promise<{
+  submissions: AssignmentSubmission[];
+  fromBackend: boolean;
+  error: string | null;
+}> {
+  const qs = assignmentId ? `?assignmentId=${encodeURIComponent(assignmentId)}` : '';
+  try {
+    const res = await apiFetch(`/api/assignments/submissions${qs}`);
+    if (res.status === 404 || res.status === 501) {
+      return {
+        submissions: [],
+        fromBackend: false,
+        error:
+          'Submissions endpoint (GET /api/assignments/submissions) is not yet deployed on apps/api.',
+      };
+    }
+    const ct = res.headers.get('content-type') ?? '';
+    if (res.ok && ct.includes('application/json')) {
+      const data = (await res.json()) as
+        | AssignmentSubmission[]
+        | { submissions?: AssignmentSubmission[] };
+      return {
+        submissions: Array.isArray(data) ? data : (data.submissions ?? []),
+        fromBackend: true,
+        error: null,
+      };
+    }
+    return {
+      submissions: [],
+      fromBackend: false,
+      error: await readApiError(res, `Failed to load submissions (${res.status}).`),
+    };
+  } catch (err) {
+    return {
+      submissions: [],
+      fromBackend: false,
+      error: err instanceof Error ? err.message : 'Unable to reach /api/assignments/submissions.',
+    };
+  }
 }
 
 export async function saveAssignmentSubmission(
-  submission: AssignmentSubmission,
-): Promise<AssignmentSubmission[]> {
+  sub: AssignmentSubmission,
+  currentSubmissions: AssignmentSubmission[] = [],
+): Promise<SubmissionsMutationResult> {
   try {
-    await fetch(`/api/assignments/${encodeURIComponent(submission.assignmentId)}/submit`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(submission),
-    });
-  } catch {
-    // Local fallback below.
+    const res = await apiFetch(
+      `/api/assignments/${encodeURIComponent(sub.assignmentId)}/submit`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sub),
+      },
+    );
+    if (res.status === 404 || res.status === 501) {
+      return {
+        ok: false,
+        submissions: currentSubmissions,
+        error:
+          'Assignment submission endpoint (POST /api/assignments/{id}/submit) is not yet deployed on apps/api.',
+      };
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        submissions: currentSubmissions,
+        error: await readApiError(res, `Failed to submit assignment (${res.status}).`),
+      };
+    }
+    const reloaded = await fetchAssignmentSubmissions();
+    refreshNotifications();
+    return { ok: true, submissions: reloaded.submissions };
+  } catch (err) {
+    return {
+      ok: false,
+      submissions: currentSubmissions,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Unable to reach /api/assignments/{id}/submit.',
+    };
   }
-
-  const all = readJson<AssignmentSubmission[]>(SUBMISSIONS_KEY, []);
-  const exists = all.some((s) => s.id === submission.id);
-  const next = exists
-    ? all.map((s) => (s.id === submission.id ? submission : s))
-    : [submission, ...all];
-  localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify(next));
-
-  if (submission.status === 'graded') {
-    addLocalNotification({
-      kind: 'assignment',
-      title: 'Assignment graded',
-      message: `Marks released (${submission.marks ?? '—'}) for your submission.`,
-      targetRoute: '/assignments',
-    });
-  }
-
-  return next;
 }

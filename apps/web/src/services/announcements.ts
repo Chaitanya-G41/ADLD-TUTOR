@@ -1,93 +1,126 @@
 import type { AnnouncementItem } from '../types/domain';
-import { addLocalNotification } from './notifications';
+import { apiFetch, readApiError } from '../api/http';
+import { refreshNotifications } from './notifications';
 
-const ANNOUNCEMENTS_KEY = 'adld_announcements_v1';
-const READ_IDS_KEY = 'adld_announcements_read_ids_v1';
-
-function readStored(): AnnouncementItem[] {
-  const raw = localStorage.getItem(ANNOUNCEMENTS_KEY);
-  if (!raw) return [];
-  try {
-    return JSON.parse(raw) as AnnouncementItem[];
-  } catch {
-    return [];
-  }
-}
-
-function getReadIds(): string[] {
-  const raw = localStorage.getItem(READ_IDS_KEY);
-  if (!raw) return [];
-  try {
-    return JSON.parse(raw) as string[];
-  } catch {
-    return [];
-  }
-}
-
-export async function fetchAnnouncements(): Promise<{
+export interface AnnouncementsFetchResult {
   items: AnnouncementItem[];
   fromBackend: boolean;
-}> {
-  const readIds = new Set(getReadIds());
+  status: 'api' | 'unavailable' | 'unauthenticated' | 'error';
+  error: string | null;
+}
+
+export interface AnnouncementMutationResult {
+  ok: boolean;
+  items: AnnouncementItem[];
+  error?: string;
+}
+
+export async function fetchAnnouncements(): Promise<AnnouncementsFetchResult> {
   try {
-    const response = await fetch('/api/announcements', { credentials: 'include' });
-    const ct = response.headers.get('content-type') ?? '';
-    if (response.ok && ct.includes('application/json')) {
-      const items = (await response.json()) as AnnouncementItem[];
+    const res = await apiFetch('/api/announcements');
+    if (res.status === 401 || res.status === 403) {
       return {
-        items: items.map((item) => ({
-          ...item,
-          readByMe: item.readByMe ?? readIds.has(item.id),
-        })),
-        fromBackend: true,
+        items: [],
+        fromBackend: false,
+        status: 'unauthenticated',
+        error: 'Sign in with your RVCE Google account to load announcements.',
       };
     }
-  } catch {
-    // Backend announcements API pending on Chaitanya's track.
+    if (res.status === 404 || res.status === 501) {
+      return {
+        items: [],
+        fromBackend: false,
+        status: 'unavailable',
+        error:
+          'Announcements backend endpoint (GET /api/announcements) is not yet deployed on apps/api.',
+      };
+    }
+    const ct = res.headers.get('content-type') ?? '';
+    if (res.ok && ct.includes('application/json')) {
+      const data = (await res.json()) as AnnouncementItem[] | { items?: AnnouncementItem[] };
+      const items = Array.isArray(data) ? data : (data.items ?? []);
+      return { items, fromBackend: true, status: 'api', error: null };
+    }
+    return {
+      items: [],
+      fromBackend: false,
+      status: 'error',
+      error: await readApiError(res, `Failed to load announcements (${res.status}).`),
+    };
+  } catch (err) {
+    return {
+      items: [],
+      fromBackend: false,
+      status: 'error',
+      error: err instanceof Error ? err.message : 'Unable to reach /api/announcements.',
+    };
   }
-
-  return {
-    items: readStored().map((item) => ({ ...item, readByMe: readIds.has(item.id) })),
-    fromBackend: false,
-  };
 }
 
 export async function saveAnnouncement(
   item: AnnouncementItem,
-): Promise<AnnouncementItem[]> {
+  currentItems: AnnouncementItem[] = [],
+): Promise<AnnouncementMutationResult> {
   try {
-    await fetch('/api/faculty/announcements', {
+    const res = await apiFetch('/api/announcements', {
       method: 'POST',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(item),
     });
-  } catch {
-    // Local fallback below.
+    if (res.status === 404 || res.status === 501) {
+      return {
+        ok: false,
+        items: currentItems,
+        error:
+          'Announcement publish endpoint (POST /api/announcements) is not yet deployed on apps/api.',
+      };
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        items: currentItems,
+        error: await readApiError(res, `Failed to save announcement (${res.status}).`),
+      };
+    }
+    const reloaded = await fetchAnnouncements();
+    if (item.status === 'published') {
+      refreshNotifications();
+    }
+    return { ok: true, items: reloaded.items };
+  } catch (err) {
+    return {
+      ok: false,
+      items: currentItems,
+      error: err instanceof Error ? err.message : 'Unable to reach /api/announcements.',
+    };
   }
-
-  const current = readStored();
-  const exists = current.some((a) => a.id === item.id);
-  const next = exists
-    ? current.map((a) => (a.id === item.id ? item : a))
-    : [item, ...current];
-  localStorage.setItem(ANNOUNCEMENTS_KEY, JSON.stringify(next));
-
-  if (item.status === 'published') {
-    addLocalNotification({
-      kind: 'assignment',
-      title: `Announcement (${item.priority.toUpperCase()}): ${item.title}`,
-      message: `Audience: ${item.targetAudience}`,
-      targetRoute: '/announcements',
-    });
-  }
-
-  const readIds = new Set(getReadIds());
-  return next.map((a) => ({ ...a, readByMe: readIds.has(a.id) }));
 }
 
-export function markAnnouncementRead(id: string): string[] {
-  const next = Array.from(new Set([...getReadIds(), id]));
-  localStorage.setItem(READ_IDS_KEY, JSON.stringify(next));
-  return next;
+export async function markAnnouncementRead(
+  id: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await apiFetch(`/api/announcements/${encodeURIComponent(id)}/read`, {
+      method: 'POST',
+    });
+    if (res.status === 404 || res.status === 501) {
+      return {
+        ok: false,
+        error:
+          'Announcement read acknowledgement endpoint (POST /api/announcements/{id}/read) is not yet deployed on apps/api.',
+      };
+    }
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: await readApiError(res, `Failed to mark announcement read (${res.status}).`),
+      };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to reach /api/announcements.',
+    };
+  }
 }

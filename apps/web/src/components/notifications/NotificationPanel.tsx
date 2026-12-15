@@ -57,7 +57,7 @@ export function NotificationPanel({
         <div>
           <strong>Notifications</strong>{' '}
           <span className="badge neutral">
-            {fromBackend ? 'Live API' : 'Local'}
+            {fromBackend ? 'Live API' : 'Unavailable'}
           </span>
         </div>
         <div className="controls" style={{ gap: 6 }}>
@@ -88,7 +88,7 @@ export function NotificationPanel({
             >
               <div className="controls" style={{ justifyContent: 'space-between', width: '100%' }}>
                 <span className={`badge ${item.read ? 'neutral' : ''}`}>
-                  {KIND_LABELS[item.kind]}
+                  {KIND_LABELS[item.kind] ?? 'Update'}
                 </span>
                 <small>{formatTime(item.createdAt)}</small>
               </div>

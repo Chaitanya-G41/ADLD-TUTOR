@@ -56,6 +56,11 @@ export const ROUTE_PARENT_DEFINITIONS: ReadonlyArray<{
     parent: { to: '/', label: 'Overview' },
     match: (p) => p === '/onboarding',
   },
+  {
+    pattern: '/account',
+    parent: { to: '/', label: 'Overview' },
+    match: (p) => p === '/account',
+  },
   { pattern: '/faculty', parent: null, match: (p) => p === '/faculty' },
   {
     pattern: '/faculty/*',

@@ -8,6 +8,7 @@ import type { AnnouncementItem } from '../types/domain';
 export function StudentAnnouncementsPage() {
   const [items, setItems] = useState<AnnouncementItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAnnouncements().then((res) => {
@@ -18,12 +19,18 @@ export function StudentAnnouncementsPage() {
           (a.status === 'scheduled' && new Date(a.publishAt).getTime() <= now),
       );
       setItems(visible);
+      if (res.error) setError(res.error);
       setLoading(false);
     });
   }, []);
 
-  function handleMarkRead(id: string) {
-    markAnnouncementRead(id);
+  async function handleMarkRead(id: string) {
+    setError(null);
+    const res = await markAnnouncementRead(id);
+    if (!res.ok) {
+      setError(res.error ?? 'Failed to acknowledge announcement on backend.');
+      return;
+    }
     setItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, readByMe: true } : item)),
     );
@@ -34,6 +41,12 @@ export function StudentAnnouncementsPage() {
       <p className="eyebrow">COURSE UPDATES · ANNOUNCEMENTS</p>
       <h1>Announcements</h1>
       <p>Class updates, lab schedule notices, and assignment deadlines from CS234AI faculty.</p>
+
+      {error && (
+        <div className="notice warn" role="status">
+          <p>{error}</p>
+        </div>
+      )}
 
       {loading ? (
         <section className="card">

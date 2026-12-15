@@ -117,7 +117,15 @@ export function ProfileMenu({
             </div>
           </div>
 
-          <div className="profile-menu-actions">
+          <div className="profile-menu-actions" style={{ display: 'grid', gap: 8 }}>
+            <Link
+              role="menuitem"
+              className="button secondary profile-signout-btn"
+              to="/account"
+              onClick={() => setOpen(false)}
+            >
+              Account &amp; DPDP data
+            </Link>
             <button
               type="button"
               role="menuitem"

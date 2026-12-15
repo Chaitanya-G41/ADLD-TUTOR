@@ -1,0 +1,254 @@
+[
+  {
+    "id": "U1-BOOTH-01",
+    "topic": "U1-BOOTH",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U1-BOOTH (Multiplication and Booth recoding).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Multiplication and Booth recoding]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U1-DIVISION-01",
+    "topic": "U1-DIVISION",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U1-DIVISION (Integer division).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Integer division]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U1-IEEE754-01",
+    "topic": "U1-IEEE754",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U1-IEEE754 (IEEE 754).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for IEEE 754]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U1-KMAP-01",
+    "topic": "U1-KMAP",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U1-KMAP (Karnaugh maps).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Karnaugh maps]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U1-QM-01",
+    "topic": "U1-QM",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U1-QM (Quine–McCluskey).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Quine–McCluskey]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U4-ORG-PERF-01",
+    "topic": "U4-ORG-PERF",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U4-ORG-PERF (Functional units and performance).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Functional units and performance]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U4-MEMORY-OPS-01",
+    "topic": "U4-MEMORY-OPS",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U4-MEMORY-OPS (Memory operations).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Memory operations]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U4-ADDRESSING-01",
+    "topic": "U4-ADDRESSING",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U4-ADDRESSING (Addressing modes).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Addressing modes]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U4-STACKS-01",
+    "topic": "U4-STACKS",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U4-STACKS (Stacks and subroutines).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Stacks and subroutines]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U4-ARM-X86-01",
+    "topic": "U4-ARM-X86",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U4-ARM-X86 (ARM and x86 overview).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for ARM and x86 overview]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U4-PIPELINING-01",
+    "topic": "U4-PIPELINING",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U4-PIPELINING (Pipelining).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO4",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Pipelining]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U5-CONTROL-01",
+    "topic": "U5-CONTROL",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U5-CONTROL (Hardwired and microprogrammed control).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Hardwired and microprogrammed control]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U5-CACHE-01",
+    "topic": "U5-CACHE",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U5-CACHE (Cache mapping).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Cache mapping]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  },
+  {
+    "id": "U5-INTERRUPTS-DMA-01",
+    "topic": "U5-INTERRUPTS-DMA",
+    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U5-INTERRUPTS-DMA (Interrupts and DMA).",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 1,
+    "co": "CO5",
+    "hints": [
+      "[TODO Hint 1: Conceptual recall for Interrupts and DMA]",
+      "[TODO Hint 2: Method / formula hint]",
+      "[TODO Hint 3: Worked intermediate check]",
+      "[TODO Hint 4: Final verification check]"
+    ],
+    "status": "draft",
+    "ai_generated": false,
+    "version": 1
+  }
+]

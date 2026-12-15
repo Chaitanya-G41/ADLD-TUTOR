@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { getPublishedVideosForTopic } from '../api/faculty';
+import { fetchPublishedVideosForTopic } from '../api/faculty';
 import { AITutorPanel } from '../components/ai-tutor/AITutorPanel';
 import { findTopic } from '../content';
 import { captureSnapshotFromDom, getActiveSnapshot } from '../services/snapshot';
@@ -39,7 +39,13 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
 
   useEffect(() => {
     if (!found) return;
-    setPublishedVideos(getPublishedVideosForTopic(found.topic.id));
+    let cancelled = false;
+    fetchPublishedVideosForTopic(found.topic.id).then((res) => {
+      if (!cancelled) setPublishedVideos(res.videos);
+    });
+    return () => {
+      cancelled = true;
+    };
     setActiveChapterSeconds(0);
   }, [found?.topic.id]);
 

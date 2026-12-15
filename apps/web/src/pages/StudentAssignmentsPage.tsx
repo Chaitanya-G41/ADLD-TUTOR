@@ -17,17 +17,23 @@ export function StudentAssignmentsPage({ session }: { session: AuthSession | nul
   const [activeId, setActiveId] = useState<string | null>(null);
   const [answerText, setAnswerText] = useState('');
   const [attachmentName, setAttachmentName] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchAssignments().then((res) => {
-      const visible = res.items.filter(
-        (a) => a.status === 'published' || a.status === 'closed',
-      );
-      setItems(visible);
-      if (visible.length > 0) setActiveId(visible[0].id);
-    });
-    fetchAssignmentSubmissions().then(setSubmissions);
+    Promise.all([fetchAssignments(), fetchAssignmentSubmissions()]).then(
+      ([assignRes, subRes]) => {
+        const visible = assignRes.items.filter(
+          (a) => a.status === 'published' || a.status === 'closed',
+        );
+        setItems(visible);
+        if (visible.length > 0) setActiveId(visible[0].id);
+        if (assignRes.error) setLoadError(assignRes.error);
+        setSubmissions(subRes.submissions);
+        setLoading(false);
+      },
+    );
   }, []);
 
   const selected = items.find((i) => i.id === activeId) ?? null;
@@ -38,20 +44,28 @@ export function StudentAssignmentsPage({ session }: { session: AuthSession | nul
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!selected || !answerText.trim()) return;
-    const next = await saveAssignmentSubmission({
-      id: mySubmission?.id ?? `sub-${Date.now()}`,
-      assignmentId: selected.id,
-      studentEmail: session?.email ?? 'student@rvce.edu.in',
-      studentName: session?.name ?? 'Student',
-      answerText: answerText.trim(),
-      attachmentName: attachmentName.trim(),
-      submittedAt: new Date().toISOString(),
-      status: 'submitted',
-      marks: null,
-      feedback: '',
-    });
-    setSubmissions(next);
-    setNotice(`Submitted "${selected.title}".`);
+    setNotice(null);
+    const res = await saveAssignmentSubmission(
+      {
+        id: mySubmission?.id ?? `sub-${Date.now()}`,
+        assignmentId: selected.id,
+        studentEmail: session?.email ?? '',
+        studentName: session?.name ?? '',
+        answerText: answerText.trim(),
+        attachmentName: attachmentName.trim(),
+        submittedAt: new Date().toISOString(),
+        status: 'submitted',
+        marks: null,
+        feedback: '',
+      },
+      submissions,
+    );
+    if (!res.ok) {
+      setLoadError(res.error ?? 'Failed to submit assignment to backend.');
+      return;
+    }
+    setSubmissions(res.submissions);
+    setNotice(`Submitted "${selected.title}" to backend.`);
   }
 
   return (
@@ -60,7 +74,17 @@ export function StudentAssignmentsPage({ session }: { session: AuthSession | nul
       <h1>Assignments</h1>
       <p>View published assignments, deadlines, submit responses, and check released marks.</p>
 
-      {items.length === 0 ? (
+      {loadError && (
+        <div className="notice warn" role="status">
+          <p>{loadError}</p>
+        </div>
+      )}
+
+      {loading ? (
+        <section className="card">
+          <p style={{ margin: 0 }}>Loading assignments from backend...</p>
+        </section>
+      ) : items.length === 0 ? (
         <section className="card">
           <h2>No published assignments yet</h2>
           <p style={{ margin: 0 }}>

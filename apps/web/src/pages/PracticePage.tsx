@@ -20,7 +20,7 @@ import {
   parseMcqFromStem,
   QuestionRenderer,
 } from '../components/practice/QuestionRenderer';
-import { allTopics, findMisconception, findTopic, misconceptions } from '../content';
+import { allTopics, findMisconception, findTopic, misconceptions, units } from '../content';
 import { getActiveSnapshot } from '../services/snapshot';
 import type {
   DueReviewItem,
@@ -106,6 +106,9 @@ export function PracticeWorkspace({
     error: null,
   });
 
+  const [selectedUnit, setSelectedUnit] = useState<'ALL' | number>(() =>
+    initialTopicId === 'ALL' ? 'ALL' : findTopic(initialTopicId)?.unit.unit ?? 'ALL',
+  );
   const [selectedTopicId, setSelectedTopicId] = useState(initialTopicId);
   const [activeIndex, setActiveIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
@@ -192,12 +195,20 @@ export function PracticeWorkspace({
     return () => clearInterval(timer);
   }, [examSession]);
 
+  const unitTopics =
+    selectedUnit === 'ALL'
+      ? allTopics
+      : units.find((u) => u.unit === selectedUnit)?.topics ?? allTopics;
+  const unitTopicIds = new Set(unitTopics.map((t) => t.id));
+
   const examMode = examSession !== null;
   const displayQuestions = examSession
     ? examSession.questions
-    : selectedTopicId === 'ALL'
-      ? questions
-      : questions.filter((q) => q.topic === selectedTopicId);
+    : selectedTopicId !== 'ALL'
+      ? questions.filter((q) => q.topic === selectedTopicId)
+      : selectedUnit === 'ALL'
+        ? questions
+        : questions.filter((q) => unitTopicIds.has(q.topic));
 
   const safeIndex =
     displayQuestions.length > 0
@@ -375,8 +386,13 @@ export function PracticeWorkspace({
 
   const sortedMisconceptions = activeQuestion
     ? [
-        ...misconceptions.filter((m) => m.topicId === activeQuestion.topic),
-        ...misconceptions.filter((m) => m.topicId !== activeQuestion.topic),
+        ...misconceptions.filter((m) => m.id === activeQuestion.misconceptionId),
+        ...misconceptions.filter(
+          (m) => m.topicId === activeQuestion.topic && m.id !== activeQuestion.misconceptionId,
+        ),
+        ...misconceptions.filter(
+          (m) => m.topicId !== activeQuestion.topic && m.id !== activeQuestion.misconceptionId,
+        ),
       ]
     : misconceptions;
 
@@ -415,24 +431,78 @@ export function PracticeWorkspace({
 
           <div className="controls">
             {!compactHeader && !examMode && (
-              <label className="field" style={{ minWidth: 210 }}>
-                <span className="sr-only">Filter by syllabus topic</span>
-                <select
-                  aria-label="Filter by syllabus topic"
-                  value={selectedTopicId}
-                  onChange={(e) => {
-                    setSelectedTopicId(e.target.value);
-                    setActiveIndex(0);
-                  }}
-                >
-                  <option value="ALL">All topics ({questions.length})</option>
-                  {allTopics.map((topic) => (
-                    <option key={topic.id} value={topic.id}>
-                      {topic.id} — {topic.title}
+              <>
+                <label className="field" style={{ minWidth: 165 }}>
+                  <span className="sr-only">Filter by unit</span>
+                  <select
+                    aria-label="Filter by unit"
+                    value={selectedUnit}
+                    onChange={(e) => {
+                      const nextUnit =
+                        e.target.value === 'ALL' ? 'ALL' : Number(e.target.value);
+                      setSelectedUnit(nextUnit);
+                      if (
+                        nextUnit !== 'ALL' &&
+                        selectedTopicId !== 'ALL' &&
+                        findTopic(selectedTopicId)?.unit.unit !== nextUnit
+                      ) {
+                        setSelectedTopicId('ALL');
+                      }
+                      setActiveIndex(0);
+                    }}
+                  >
+                    <option value="ALL">All units ({questions.length})</option>
+                    {units.map((u) => {
+                      const uCount = questions.filter((q) =>
+                        u.topics.some((t) => t.id === q.topic),
+                      ).length;
+                      return (
+                        <option key={u.unit} value={u.unit}>
+                          Unit {u.unit} — {u.co} ({uCount})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+
+                <label className="field" style={{ minWidth: 210 }}>
+                  <span className="sr-only">Filter by syllabus topic</span>
+                  <select
+                    aria-label="Filter by syllabus topic"
+                    value={selectedTopicId}
+                    onChange={(e) => {
+                      const nextTopic = e.target.value;
+                      setSelectedTopicId(nextTopic);
+                      if (nextTopic !== 'ALL') {
+                        const matchedUnit = findTopic(nextTopic)?.unit.unit;
+                        if (matchedUnit) setSelectedUnit(matchedUnit);
+                      }
+                      setActiveIndex(0);
+                    }}
+                  >
+                    <option value="ALL">
+                      {selectedUnit === 'ALL'
+                        ? `All topics (${questions.length})`
+                        : `All Unit ${selectedUnit} topics (${questions.filter((q) => unitTopicIds.has(q.topic)).length})`}
                     </option>
-                  ))}
-                </select>
-              </label>
+                    {units.map((unitGroup) => (
+                      <optgroup
+                        key={unitGroup.unit}
+                        label={`Unit ${unitGroup.unit}: ${unitGroup.title}`}
+                      >
+                        {unitGroup.topics.map((topic) => {
+                          const count = questions.filter((q) => q.topic === topic.id).length;
+                          return (
+                            <option key={topic.id} value={topic.id}>
+                              {topic.id} — {topic.title} ({count})
+                            </option>
+                          );
+                        })}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+              </>
             )}
 
             {examMode ? (
@@ -528,11 +598,12 @@ export function PracticeWorkspace({
             items published in <Link to="/faculty/questions">Faculty Question Editor</Link>{' '}
             appear here from the FastAPI backend.
           </p>
-          {selectedTopicId !== 'ALL' && (
+          {(selectedTopicId !== 'ALL' || selectedUnit !== 'ALL') && (
             <button
               type="button"
               className="secondary"
               onClick={() => {
+                setSelectedUnit('ALL');
                 setSelectedTopicId('ALL');
                 setActiveIndex(0);
               }}

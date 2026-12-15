@@ -17,6 +17,7 @@ const STATUSES: AITutorReviewStatus[] = [
 export function AITutorReviewPage({ session }: { session: AuthSession | null }) {
   const [items, setItems] = useState<AITutorReviewItem[]>([]);
   const [fromBackend, setFromBackend] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -24,6 +25,7 @@ export function AITutorReviewPage({ session }: { session: AuthSession | null }) 
     fetchAITutorReviews().then((res) => {
       setItems(res.items);
       setFromBackend(res.fromBackend);
+      if (res.error) setLoadError(res.error);
       if (res.items.length > 0) setSelectedId(res.items[0].responseId);
     });
   }, []);
@@ -81,20 +83,74 @@ export function AITutorReviewPage({ session }: { session: AuthSession | null }) 
       ...patch,
       reviewerEmail: session?.email ?? selected.reviewerEmail,
     };
-    const next = await saveAITutorReview(updated);
-    setItems(next);
+    const res = await saveAITutorReview(updated, items);
+    if (!res.ok) {
+      setNotice(res.error ?? 'Failed to save review to backend.');
+      return;
+    }
+    setItems(res.items);
     setNotice(`Saved review for ${updated.responseId} (${updated.status}).`);
+  }
+
+  function handleExportCsv() {
+    if (items.length === 0) return;
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = [
+      'responseId',
+      'topicId',
+      'status',
+      'accuracyRating',
+      'relevanceRating',
+      'safetyRating',
+      'citationCorrect',
+      'failureCategory',
+      'reviewerEmail',
+    ].join(',');
+    const rows = items.map((r) =>
+      [
+        r.responseId,
+        r.topicId,
+        r.status,
+        r.accuracyRating,
+        r.relevanceRating,
+        r.safetyRating,
+        r.citationCorrect,
+        r.failureCategory,
+        r.reviewerEmail,
+      ]
+        .map(esc)
+        .join(','),
+    );
+    const blob = new Blob([[header, ...rows].join('\n') + '\n'], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cs234ai-ai-tutor-review-audit.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
     <FacultyRoleGate session={session}>
-      <div className="topic-meta">
-        <span className="role-chip">Faculty Portal</span>
-        <span className={`badge ${fromBackend ? 'success' : 'neutral'}`}>
-          {fromBackend
-            ? 'Backend /api/faculty/ai-review'
-            : 'Awaiting Stored AI Tutor Logs'}
-        </span>
+      <div className="controls" style={{ justifyContent: 'space-between' }}>
+        <div className="topic-meta">
+          <span className="role-chip">Faculty Portal</span>
+          <span className={`badge ${fromBackend ? 'success' : 'warn'}`}>
+            {fromBackend
+              ? 'Backend /api/faculty/ai-review'
+              : 'Backend /api/faculty/ai-review unavailable'}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="secondary"
+          disabled={items.length === 0}
+          onClick={handleExportCsv}
+        >
+          Export Review CSV ({items.length})
+        </button>
       </div>
       <h1 style={{ marginTop: 10 }}>AI Tutor Faculty Review (100-Response Sample)</h1>
       <p>
@@ -102,6 +158,18 @@ export function AITutorReviewPage({ session }: { session: AuthSession | null }) 
         correctness, and safety before full rollout. No synthetic responses are generated
         here.
       </p>
+
+      {loadError && (
+        <div className="notice warn" role="status">
+          <p>{loadError}</p>
+        </div>
+      )}
+
+      {notice && (
+        <div className="notice warn" role="status">
+          <p>{notice}</p>
+        </div>
+      )}
 
       <section className="card">
         <p className="eyebrow">AGGREGATE REVIEW METRICS</p>

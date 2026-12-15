@@ -167,8 +167,12 @@ export function ELProjectsPage({ session }: { session: AuthSession | null }) {
       createdAt: new Date().toISOString(),
     };
 
-    const next = await saveProjectBatch(created);
-    setBatches(next);
+    const res = await saveProjectBatch(created, batches);
+    if (!res.ok) {
+      setFormError(res.error ?? 'Failed to create EL project batch on backend.');
+      return;
+    }
+    setBatches(res.batches);
     setSelectedBatchId(created.id);
     setShowCreator(false);
     setTitle('');
@@ -197,18 +201,26 @@ export function ELProjectsPage({ session }: { session: AuthSession | null }) {
     const nextPhases = [...batch.phases] as [ELReviewPhase, ELReviewPhase, ELReviewPhase];
     nextPhases[phaseIdx] = nextPhase;
     const nextBatch: ELProjectBatch = { ...batch, phases: nextPhases };
-    const nextList = await saveProjectBatch(nextBatch);
-    setBatches(nextList);
+    const res = await saveProjectBatch(nextBatch, batches);
+    if (!res.ok) {
+      setReviewNotice(res.error ?? 'Failed to update EL project phase on backend.');
+      return;
+    }
+    setBatches(res.batches);
     if (noticeText) setReviewNotice(noticeText);
   }
 
-  function handleDeleteBatch(batch: ELProjectBatch) {
+  async function handleDeleteBatch(batch: ELProjectBatch) {
     if (!window.confirm(`Delete EL project batch "${batch.batchCode}: ${batch.title}"?`)) {
       return;
     }
-    const next = deleteProjectBatch(batch.id);
-    setBatches(next);
-    setSelectedBatchId(next[0]?.id ?? null);
+    const res = await deleteProjectBatch(batch.id, batches);
+    if (!res.ok) {
+      setReviewNotice(res.error ?? 'Failed to delete EL project batch on backend.');
+      return;
+    }
+    setBatches(res.batches);
+    setSelectedBatchId(res.batches[0]?.id ?? null);
   }
 
   const totalBatches = batches.length;
@@ -227,8 +239,10 @@ export function ELProjectsPage({ session }: { session: AuthSession | null }) {
         <div>
           <div className="topic-meta">
             <span className="role-chip">Faculty Portal</span>
-            <span className={`badge ${fromBackend ? 'success' : 'neutral'}`}>
-              {fromBackend ? 'Backend /api/faculty/projects' : 'Local preview store'}
+            <span className={`badge ${fromBackend ? 'success' : 'warn'}`}>
+              {fromBackend
+                ? 'Backend /api/faculty/projects'
+                : 'Backend /api/faculty/projects unavailable'}
             </span>
           </div>
           <h1 style={{ marginTop: 10 }}>EL Project Tracker</h1>

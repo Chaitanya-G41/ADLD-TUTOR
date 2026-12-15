@@ -14,25 +14,38 @@ export function LabNotebook() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<LabNotebookEntry | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchNotebookEntries().then((res) => {
       setEntries(res.entries);
       setFromBackend(res.fromBackend);
+      if (res.error) setError(res.error);
       setLoading(false);
     });
   }, []);
 
   async function handleSave(entry: LabNotebookEntry) {
-    const next = await saveNotebookEntry(entry);
-    setEntries(next);
+    setError(null);
+    setStatusMessage(null);
+    const res = await saveNotebookEntry(entry, entries);
+    if (!res.ok) {
+      setError(res.error ?? 'Failed to save notebook entry to backend.');
+      return;
+    }
+    setEntries(res.entries);
     setEditing(null);
     setStatusMessage(`Saved ${entry.experimentNumber}: ${entry.experimentTitle}`);
   }
 
-  function handleDelete(id: string) {
-    const next = deleteNotebookEntry(id);
-    setEntries(next);
+  async function handleDelete(id: string) {
+    setError(null);
+    const res = await deleteNotebookEntry(id, entries);
+    if (!res.ok) {
+      setError(res.error ?? 'Failed to delete notebook entry.');
+      return;
+    }
+    setEntries(res.entries);
     if (editing?.id === id) setEditing(null);
   }
 
@@ -48,14 +61,20 @@ export function LabNotebook() {
           </p>
         </div>
         <div className="controls" style={{ gap: 8 }}>
-          <span className={`badge ${fromBackend ? 'success' : 'neutral'}`}>
-            {fromBackend ? 'Backend /api/lab-notebook connected' : 'Local notebook store'}
+          <span className={`badge ${fromBackend ? 'success' : 'warn'}`}>
+            {fromBackend ? 'Backend /api/lab-notebook connected' : 'Backend /api/lab-notebook unavailable'}
           </span>
           <button type="button" className="secondary" onClick={() => window.print()}>
             Print all records
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="notice warn no-print" role="status">
+          <p>{error}</p>
+        </div>
+      )}
 
       {statusMessage && (
         <div className="notice success no-print" role="status">
