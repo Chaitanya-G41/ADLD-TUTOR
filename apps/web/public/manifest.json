@@ -1,0 +1,11 @@
+﻿{
+  "name": "ADLD Tutor",
+  "short_name": "ADLD Tutor",
+  "description": "RVCE Lab Experiments - Virtual Lab, Simulators, and Practice Engine",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0d6efd",
+  "orientation": "portrait-primary",
+  "icons": []
+}

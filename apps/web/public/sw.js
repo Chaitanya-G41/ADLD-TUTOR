@@ -1,4 +1,4 @@
-// AdLD Tutor PWA Service Worker
+﻿// AdLD Tutor PWA Service Worker
 // Caches key simulator and lesson assets for offline use.
 
 const CACHE_NAME = 'adld-tutor-v1';

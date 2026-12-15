@@ -184,6 +184,8 @@ interface ExperimentPreset {
   title: string;
   chips: string[];
   description: string;
+  /** Mapping from input signal name (e.g. 'A1') to chip pin number to drive it. */
+  inputPins: Record<string, number>;
   /** Mapping from output key (e.g. 'S1') to the chip pin number that produces it. */
   outputPins: Record<string, number>;
   /** Truth table the checker uses: list of {inputs, expected_outputs} */
