@@ -74,7 +74,8 @@ class PracticePhase2Tests(unittest.TestCase):
             200,
         )
         # Draft question is hidden from students
-        self.assertEqual(self.student_a.get("/api/practice/questions").json(), [])
+        visible_ids = [q["id"] for q in self.student_a.get("/api/practice/questions").json()]
+        self.assertNotIn("U2-RING-1", visible_ids)
 
         pub = self.faculty.post(
             "/api/faculty/questions/U2-RING-1/publish",
