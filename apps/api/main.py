@@ -1,4 +1,4 @@
-"""FastAPI application for ADLD Tutor and Virtual Lab."""
+﻿"""FastAPI application for ADLD Tutor and Virtual Lab."""
 import json
 import sys
 from pathlib import Path
@@ -27,9 +27,8 @@ from auth import (
     validate_rvce_claims,
     verify_google_id_token,
 )
-from cache import redis_client
+from redis_cache import redis_client
 from config import Settings, load_settings
-from db import create_engine, session_factory, init_db
 from ratelimit import RateLimiter
 from content import Question, load_questions, public_question
 from doubts import DoubtHubStore
@@ -168,6 +167,8 @@ def create_app(
     database_url = getattr(resolved_settings, "database_url", "") or ""
     if database_url:
         try:
+            from db_bootstrap import create_engine, session_factory, init_db
+
             app.state.db_engine = create_engine(database_url)
             app.state.session_factory = session_factory()
             # Create tables on first boot for local/dev provisioning. In

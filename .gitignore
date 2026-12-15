@@ -7,3 +7,5 @@ __pycache__/
 
 /team-inputs/
 /all_srcs/
+
+.lighthouseci/

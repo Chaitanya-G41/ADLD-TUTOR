@@ -1,4 +1,4 @@
-"""Redis-backed fixed-window rate limiter with an in-memory fallback.
+﻿"""Redis-backed fixed-window rate limiter with an in-memory fallback.
 
 Used to protect auth/login and mutating endpoints from brute-force and
 abuse. Falls back to an in-memory counter when Redis is unavailable so the
@@ -10,7 +10,7 @@ from __future__ import annotations
 import time
 from typing import Optional
 
-from cache import redis_client
+from redis_cache import redis_client
 
 
 class RateLimiter:
