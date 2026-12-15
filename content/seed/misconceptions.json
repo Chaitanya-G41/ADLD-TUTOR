@@ -1,39 +1,39 @@
 [
   {
-    "id": "7483-inverted-carry",
-    "title": "7483 Inverted Carry in 2's Complement Subtraction",
-    "topicId": "U2-ADDERS",
-    "simulatorId": "register",
-    "symptom": "Treating Cout = 1 from a 7483 adder-subtractor as an overflow or borrow flag, or expecting Cout = 0 when A >= B.",
-    "explanation": "When subtracting A - B using 2's complement (A + ~B + 1 with C0 = 1), the 7483 performs unsigned addition on A and ~B + 1. Cout = 1 means A >= B (no borrow; result is non-negative). Cout = 0 means A < B (borrow occurred; result is negative in 2's complement).",
-    "fixRule": "Borrow = ~Cout for unsigned magnitude interpretation. Do not confuse Cout with signed 2's complement overflow (V = Cn XOR Cn-1).",
-    "example": "4 - 6 on 4 bits: 0100 + 1001 + 1 = 1110 with Cout = 0 (negative, -2). 6 - 4: 0110 + 1011 + 1 = 1 0010 -> Cout = 1, sum = 0010 (+2)."
-  },
-  {
-    "id": "7447-active-low",
-    "title": "7447 Active-Low Outputs on Common-Anode Display",
-    "topicId": "U2-COMBINATIONAL",
-    "simulatorId": null,
-    "symptom": "Assuming output = 1 lights a segment on the 7447 BCD-to-7-segment decoder.",
-    "explanation": "The 7447 drives common-anode 7-segment displays using open-collector active-LOW outputs (a through g). A logic 0 sinks current and turns a segment ON; a logic 1 turns the segment OFF.",
-    "fixRule": "Check active-LOW bubble conventions: for BCD 0 (0000), segments a–f are 0 (ON) and segment g is 1 (OFF). Control pins /LT and /RBI are also active-LOW.",
-    "example": "For BCD input 0001 (digit 1), only b=0 and c=0 are LOW (ON); a, d, e, f, g are 1 (OFF)."
+    "id": "twos-complement-overflow",
+    "title": "Carry-Out Is Not Signed 2's Complement Overflow",
+    "topicId": "U1-SIGNED",
+    "simulatorId": "intarith",
+    "symptom": "Treating Cout = 1 from an unsigned adder as signed overflow when adding negative 2's complement numbers.",
+    "explanation": "In signed 2's complement addition, a carry out of the MSB (Cout = 1) often happens normally when adding a negative and a positive number or two small negatives. Signed overflow V occurs only when two operands of the same sign produce a sum of the opposite sign (equivalently V = Cin_MSB XOR Cout_MSB).",
+    "fixRule": "Check V = Cin_MSB XOR Cout_MSB (or compare sign bits). Ignore Cout alone when interpreting signed results.",
+    "example": "4-bit (-2) + (-1): 1110 + 1111 = 1 1101. Cout = 1, but Cin_MSB = 1 and Cout_MSB = 1 so V = 0 and 1101 = -3 (valid)."
   },
   {
     "id": "booth-sign-extension",
     "title": "Booth Algorithm Sign Extension & Initial Q-1",
     "topicId": "U1-BOOTH",
-    "simulatorId": null,
+    "simulatorId": "multiply",
     "symptom": "Shifting 0 into the MSB of A during Booth right-shift, or initializing Q-1 to 1 instead of 0.",
     "explanation": "Booth multiplication operates on signed 2's complement numbers. Every right shift of (A, Q, Q-1) must be an arithmetic right shift (ASR) that replicates the sign bit A[n-1] into itself. Q-1 always starts at 0 before cycle 1.",
-    "fixRule": "At each cycle inspect (Q0, Q-1): 01 -> A = A + M; 10 -> A = A - M; 00 or 11 -> no arithmetic op. Then perform ASR(A, Q, Q-1) keeping A's MSB unchanged.",
+    "fixRule": "Inspect (Q0, Q-1): 01 -> A = A + M; 10 -> A = A - M; 00 or 11 -> no arithmetic op. Then perform ASR(A, Q, Q-1) keeping A's MSB unchanged.",
     "example": "If A = 1101 (-3), Q = 0110, Q-1 = 0, ASR gives A = 1110, Q = 1011, Q-1 = 0 (sign bit 1 stays 1)."
+  },
+  {
+    "id": "restoring-division-restore",
+    "title": "Restoring vs. Non-Restoring Division Sign Recovery",
+    "topicId": "U1-DIVISION",
+    "simulatorId": "divide",
+    "symptom": "Forgetting to restore A <- A + M after a negative subtraction in restoring division, or applying the wrong sign rule in non-restoring division.",
+    "explanation": "In restoring division, if A - M < 0, Q0 is set to 0 and A must be restored by adding M back before the next shift. In non-restoring division, you skip the immediate restore and instead add M (+M) on the next step whenever A < 0, doing a final A <- A + M only if A remains negative at the end.",
+    "fixRule": "Restoring: always restore A when A < 0. Non-restoring: A >= 0 -> shift then subtract M; A < 0 -> shift then add M; restore at end if A < 0.",
+    "example": "In 4-bit restoring division, if shift-(A,Q) gives A = 0010 and M = 0101, A - M = 1101 (< 0), so Q0 = 0 and A restores to 0010."
   },
   {
     "id": "ieee754-bias-hidden-bit",
     "title": "IEEE 754 Single-Precision Bias (127) & Hidden Bit",
     "topicId": "U1-IEEE754",
-    "simulatorId": null,
+    "simulatorId": "ieee754",
     "symptom": "Forgetting the 127 bias, forgetting the implicit leading 1. for normal numbers, or using 2^-127 instead of 2^-126 for subnormals.",
     "explanation": "In IEEE 754 binary32 (1 sign, 8 exponent, 23 fraction), stored exponent E = e + 127. Normal numbers (1 <= E <= 254) represent (-1)^S * (1.fraction) * 2^(E-127). Subnormal numbers (E = 0, fraction != 0) drop the hidden 1 and use fixed exponent -126: (-1)^S * (0.fraction) * 2^-126.",
     "fixRule": "Check E first: E=0 & F=0 -> +/-0; E=0 & F!=0 -> subnormal (0.F * 2^-126); 1<=E<=254 -> normal (1.F * 2^(E-127)); E=255 -> Inf (F=0) or NaN (F!=0).",
@@ -41,23 +41,63 @@
   },
   {
     "id": "kmap-wrap-around",
-    "title": "K-Map Gray Code Order & Edge Wrap-Around",
+    "title": "K-Map Gray Code Order, Wrap-Around & Don't-Cares",
     "topicId": "U1-KMAP",
-    "simulatorId": null,
-    "symptom": "Labeling K-map axes 00, 01, 10, 11 instead of 00, 01, 11, 10, or missing wrap-around pairs/quads.",
-    "explanation": "Adjacent cells in a Karnaugh map may differ in only 1 bit (Gray code: 00, 01, 11, 10). Because of cyclic adjacency, top/bottom edges, left/right edges, and all four corners can form valid power-of-2 groups.",
-    "fixRule": "Verify axis order is 00, 01, 11, 10 before placing minterms. Group size must be 1, 2, 4, 8, or 16; prefer the largest valid groups covering every 1.",
+    "simulatorId": "kmap",
+    "symptom": "Labeling K-map axes 00, 01, 10, 11 instead of 00, 01, 11, 10, missing wrap-around quads, or circling a group containing only don't-cares.",
+    "explanation": "Adjacent cells in a Karnaugh map may differ in only 1 bit (Gray code: 00, 01, 11, 10). Opposite edges and all four corners are adjacent. Don't-cares (X) may be included to enlarge a group covering 1s, but never form a group of only X cells.",
+    "fixRule": "Verify Gray-code axes (00, 01, 11, 10), keep group sizes powers of 2 (1, 2, 4, 8, 16), and include X only when it expands a group containing at least one 1.",
     "example": "Minterms m0, m2, m8, m10 in a 4-variable map sit at the four corners and merge into a single quad (B'D')."
+  },
+  {
+    "id": "7483-inverted-carry",
+    "title": "7483 Inverted Carry in 2's Complement Subtraction",
+    "topicId": "U2-ADDERS",
+    "simulatorId": "adders",
+    "symptom": "Treating Cout = 1 from a 7483 adder-subtractor as an overflow or borrow flag, or expecting Cout = 0 when A >= B.",
+    "explanation": "When subtracting A - B using 2's complement (A + ~B + 1 with C0 = 1), the 7483 performs unsigned addition on A and ~B + 1. Cout = 1 means A >= B (no borrow; result is non-negative). Cout = 0 means A < B (borrow occurred; result is negative in 2's complement).",
+    "fixRule": "Borrow = ~Cout for unsigned magnitude interpretation. Do not confuse Cout with signed 2's complement overflow (V = Cn XOR Cn-1).",
+    "example": "4 - 6 on 4 bits: 0100 + 1001 + 1 = 1110 with Cout = 0 (negative, -2). 6 - 4: 0100 + 1011... -> 0110 + 1011 + 1 = 1 0010 -> Cout = 1 (+2)."
+  },
+  {
+    "id": "7447-active-low",
+    "title": "7447 Active-Low Outputs on Common-Anode Display",
+    "topicId": "U2-COMBINATIONAL",
+    "simulatorId": "icbench",
+    "symptom": "Assuming output = 1 lights a segment on the 7447 BCD-to-7-segment decoder.",
+    "explanation": "The 7447 drives common-anode 7-segment displays using open-collector active-LOW outputs (a through g). A logic 0 sinks current and turns a segment ON; a logic 1 turns the segment OFF.",
+    "fixRule": "Check active-LOW bubble conventions: for BCD 0 (0000), segments a–f are 0 (ON) and segment g is 1 (OFF). Control pins /LT and /RBI are also active-LOW.",
+    "example": "For BCD input 0001 (digit 1), only b=0 and c=0 are LOW (ON); a, d, e, f, g are 1 (OFF)."
   },
   {
     "id": "floating-ttl-input",
     "title": "Floating TTL Inputs Default to Logic 1",
     "topicId": "U2-COMBINATIONAL",
-    "simulatorId": null,
+    "simulatorId": "icbench",
     "symptom": "Assuming an unconnected input pin on a 74xx TTL IC behaves as logic 0.",
     "explanation": "Standard 74xx TTL inputs source current through an internal multi-emitter transistor when left open, so floating pins typically read as logic HIGH (1) and pick up noise.",
     "fixRule": "Never leave TTL inputs floating: tie unused active-HIGH inputs to GND/Vcc as required by the gate, and check for floating inputs when debugging hardware benches.",
     "example": "Leaving one input of a 7408 AND gate open makes it behave as if tied HIGH, passing the other input straight through."
+  },
+  {
+    "id": "jk-race-around",
+    "title": "JK Flip-Flop Race-Around on Level-Triggered Clock",
+    "topicId": "U2-LATCHES",
+    "simulatorId": "flipflop",
+    "symptom": "Expecting a single toggle for J=1, K=1 on a level-triggered JK latch when the clock pulse stays HIGH.",
+    "explanation": "If a JK latch is level-triggered and clock pulse width tw exceeds propagation delay tpd while J=1 and K=1, the output toggles repeatedly within one clock HIGH interval (race-around).",
+    "fixRule": "Use a master-slave JK flip-flop (7476 pulse-triggered) or an edge-triggered flip-flop so outputs change only once per clock cycle.",
+    "example": "With J=K=1 and a 100 ns HIGH clock pulse on a 10 ns latch, Q oscillates multiple times instead of toggling once."
+  },
+  {
+    "id": "ripple-counter-glitch",
+    "title": "Why Ripple Counters Produce Decoding Glitches",
+    "topicId": "U3-COUNTERS",
+    "simulatorId": "counters",
+    "symptom": "Expecting all bits of an asynchronous ripple counter to switch simultaneously on the clock edge.",
+    "explanation": "In a ripple counter, each stage is clocked by the output of the preceding flip-flop. Propagation delays accumulate (N * tpd), causing brief transient states during multi-bit transitions (such as 0111 -> 0110 -> 0100 -> 0000 -> 1000) that glitch combinational decoders.",
+    "fixRule": "Use synchronous counters (common clock to all flip-flops) or strobe decoders after settling when glitch-free decoding is required.",
+    "example": "Transition 011 -> 100 in a 3-bit ripple counter briefly passes through 010 and 000 before reaching 100."
   },
   {
     "id": "johnson-unused-states",
@@ -68,5 +108,45 @@
     "explanation": "A 4-flip-flop register has 16 possible states. A standard ring counter cycles through 4 states and a Johnson counter cycles through 8 states; without self-correcting logic or reset, unused states form separate closed loops.",
     "fixRule": "Always check power-up / preset initialization (e.g., 1000 for ring, 0000 for Johnson) or design self-correcting feedback.",
     "example": "In a 4-bit Johnson counter, state 0101 transitions 0101 -> 1010 -> 0101... and never enters the main 8-state sequence."
+  },
+  {
+    "id": "mealy-moore-timing",
+    "title": "Mealy vs. Moore Output Timing",
+    "topicId": "U3-SEQUENTIAL",
+    "simulatorId": "fsm",
+    "symptom": "Expecting Mealy outputs to wait for the clock edge when the input changes mid-cycle, or adding an extra clock cycle to Moore output expectations.",
+    "explanation": "A Moore machine's output depends only on present state, so outputs remain stable throughout a clock period and change only after a clock edge. A Mealy machine's output depends on both present state and current inputs, so an input change can change the output immediately (asynchronously) before the next clock edge.",
+    "fixRule": "Moore: output associates with state circles (one extra state vs Mealy for sequence detectors, glitch-free). Mealy: output associates with transition arrows (reacts within the same cycle).",
+    "example": "In a Mealy '101' detector, as soon as the final '1' arrives in state S2, Z goes 1 before the clock edge."
+  },
+  {
+    "id": "little-vs-big-endian",
+    "title": "Byte-Addressable Word Stride & Endianness",
+    "topicId": "U4-MEMORY-OPS",
+    "simulatorId": "cpu",
+    "symptom": "Incrementing word addresses by +1 instead of +4 in a 32-bit byte-addressable memory, or swapping byte order in little-endian storage.",
+    "explanation": "In a byte-addressable 32-bit memory, each address holds 1 byte (8 bits), so consecutive 32-bit words sit 4 bytes apart (0x1000, 0x1004, 0x1008). Little-endian stores the least significant byte (LSB) at the lowest address; big-endian stores the most significant byte (MSB) at the lowest address.",
+    "fixRule": "32-bit word step = +4 bytes. Little-endian = Least byte at Lowest address.",
+    "example": "Storing 0x12345678 at 0x1000 (little-endian) puts 0x78 at 0x1000, 0x56 at 0x1001, 0x34 at 0x1002, 0x12 at 0x1003."
+  },
+  {
+    "id": "pipeline-hazards-forwarding",
+    "title": "Pipeline RAW Hazard Stalls vs. Forwarding",
+    "topicId": "U4-PIPELINING",
+    "simulatorId": "cpu",
+    "symptom": "Assuming every read-after-write (RAW) dependency requires 2 stall cycles even when forwarding is enabled, or forgetting the 1-cycle load-use stall.",
+    "explanation": "With EX/MEM and MEM/WB forwarding paths in a 5-stage pipeline (IF, ID, EX, MEM, WB), an ALU-to-ALU RAW dependency resolves with 0 stalls. However, a Load followed immediately by a dependent ALU instruction still requires 1 stall bubble because memory data is only available after MEM.",
+    "fixRule": "ALU -> ALU with forwarding = 0 stalls; Load -> dependent ALU with forwarding = 1 stall; without forwarding = wait until WB completes.",
+    "example": "LDR R1, [R0] followed by ADD R2, R1, R3 inserts 1 bubble even with full forwarding hardware."
+  },
+  {
+    "id": "cache-tag-vs-index",
+    "title": "Tag vs. Index vs. Byte Offset in Cache Mapping",
+    "topicId": "U5-CACHE",
+    "simulatorId": "cache",
+    "symptom": "Dividing memory size by cache size to get index bits, or forgetting block-offset bits before splitting index and tag.",
+    "explanation": "An address splits from LSB to MSB as: [Tag | Index | Block/Byte Offset]. Offset bits = log2(block_size_bytes). Index bits = log2(number_of_sets), where sets = (cache_bytes / block_bytes) / associativity. Remaining upper bits form the Tag.",
+    "fixRule": "Compute Offset = log2(block_size), Sets = cache_size / (block_size * ways), Index = log2(Sets), Tag = Address_bits - Index - Offset.",
+    "example": "16-bit address, 64B direct-mapped cache, 4B blocks -> 16 sets -> Offset = 2 bits, Index = 4 bits, Tag = 10 bits."
   }
 ]

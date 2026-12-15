@@ -8,30 +8,29 @@ interface OnboardingPageProps {
   onUpdated: (session: AuthSession) => void;
 }
 
-const DEPARTMENTS = ['CSE', 'CD', 'CY', 'AIML'] as const;
-
-function inferDepartmentFromEmail(email: string): string {
-  const lower = email.toLowerCase();
-  if (lower.includes('.cd')) return 'CD';
-  if (lower.includes('.cy')) return 'CY';
-  if (lower.includes('.ai')) return 'AIML';
-  if (lower.includes('.cs')) return 'CSE';
-  return 'CSE';
-}
+const STANDARD_SECTIONS = ['3A', '3B', '3C', '3D', '3E', '3F'] as const;
 
 export function OnboardingPage({ session, onUpdated }: OnboardingPageProps) {
   const navigate = useNavigate();
-  const [department, setDepartment] = useState(
-    session?.section ?? (session ? inferDepartmentFromEmail(session.email) : 'CSE'),
+  const initialIsStandard =
+    session?.section &&
+    (STANDARD_SECTIONS as readonly string[]).includes(session.section);
+
+  const [selectedOption, setSelectedOption] = useState<string>(
+    initialIsStandard ? (session?.section ?? '3A') : session?.section ? 'OTHER' : '3A',
+  );
+  const [customSection, setCustomSection] = useState<string>(
+    !initialIsStandard && session?.section ? session.section : '',
   );
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!session) {
     return (
       <div className="auth-card">
         <p className="eyebrow">STUDENT ONBOARDING</p>
         <h1>Sign in first</h1>
-        <p>You need an active RVCE session before selecting your department.</p>
+        <p>You need an active RVCE session before selecting your class section.</p>
         <Link className="button" to="/login">
           Go to sign in
         </Link>
@@ -42,38 +41,79 @@ export function OnboardingPage({ session, onUpdated }: OnboardingPageProps) {
   async function handleSave(event: FormEvent) {
     event.preventDefault();
     if (!session) return;
+    setError(null);
+
+    const resolvedSection =
+      selectedOption === 'OTHER' ? customSection.trim() : selectedOption;
+
+    if (!resolvedSection) {
+      setError('Enter your assigned CS234AI section code.');
+      return;
+    }
+
     setSaving(true);
-    const updated = await completeOnboarding(session, department);
+    const result = await completeOnboarding(session, resolvedSection);
     setSaving(false);
-    onUpdated(updated);
+
+    if (result.error || !result.session) {
+      setError(result.error ?? 'Could not save your section.');
+      return;
+    }
+
+    onUpdated(result.session);
     navigate('/syllabus');
   }
 
   return (
     <div className="auth-card">
       <p className="eyebrow">COURSE ONBOARDING · CS234AI</p>
-      <h1>Confirm your department</h1>
+      <h1>Confirm your class section</h1>
       <p>
-        Your email <strong>{session.email}</strong> was not matched to a pre-imported roster
-        entry. Pick your department so lab schedules and class insights align.
+        Your account <strong>{session.email}</strong> was not matched to a pre-imported
+        student roster entry. Select your assigned CS234AI class section so lab schedules
+        and section insights align.
       </p>
 
       <section className="card">
         <form onSubmit={handleSave} className="table-list">
           <label className="field">
-            Department
-            <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-              {DEPARTMENTS.map((dept) => (
-                <option key={dept} value={dept}>
-                  {dept}
+            CS234AI Class Section
+            <select
+              value={selectedOption}
+              onChange={(e) => setSelectedOption(e.target.value)}
+            >
+              {STANDARD_SECTIONS.map((sec) => (
+                <option key={sec} value={sec}>
+                  Section {sec}
                 </option>
               ))}
+              <option value="OTHER">Other (enter section code)</option>
             </select>
           </label>
 
+          {selectedOption === 'OTHER' && (
+            <label className="field">
+              Section Code (e.g. 3CD-A, 3CY-B)
+              <input
+                type="text"
+                required
+                maxLength={32}
+                placeholder="e.g. 3CD-A"
+                value={customSection}
+                onChange={(e) => setCustomSection(e.target.value)}
+              />
+            </label>
+          )}
+
+          {error && (
+            <div className="notice danger" role="alert">
+              <p>{error}</p>
+            </div>
+          )}
+
           <div className="controls">
             <button type="submit" disabled={saving}>
-              {saving ? 'Saving department...' : 'Save department & continue'}
+              {saving ? 'Saving section...' : 'Save section & continue'}
             </button>
             <Link className="button secondary" to="/syllabus">
               Skip for now

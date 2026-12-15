@@ -1,119 +1,415 @@
 import type {
+  DueReviewItem,
   GradeVerdict,
   PracticeQuestion,
   QuestionKind,
-  QuestionProgressState,
-  TopicMasteryRecord,
+  SimulatorSnapshot,
 } from '../types/domain';
-
-const FACULTY_QUESTIONS_KEY = 'adld_faculty_questions_v1';
-const MASTERY_KEY = 'adld_topic_mastery_v1';
-const PROGRESS_KEY = 'adld_question_progress_v1';
-
-function readJson<T>(storage: Storage, key: string, fallback: T): T {
-  const raw = storage.getItem(key);
-  if (!raw) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-export function getStoredFacultyQuestions(): PracticeQuestion[] {
-  return readJson<PracticeQuestion[]>(localStorage, FACULTY_QUESTIONS_KEY, []);
-}
-
-export function saveStoredFacultyQuestions(questions: PracticeQuestion[]): void {
-  localStorage.setItem(FACULTY_QUESTIONS_KEY, JSON.stringify(questions));
-}
+import { apiFetch, readApiError } from './http';
 
 export interface QuestionFetchResult {
   questions: PracticeQuestion[];
   apiConnected: boolean;
-  apiCount: number;
-  localPublishedCount: number;
+  authenticated: boolean;
+  error: string | null;
 }
 
-export async function fetchPublishedQuestions(topicId?: string): Promise<QuestionFetchResult> {
-  let remote: PracticeQuestion[] = [];
-  let apiConnected = false;
+export interface BackendAttemptSummary {
+  id: string;
+  question_id: string;
+  topic: string;
+  correct: boolean;
+  partial_credit: number;
+  first_wrong_position: number | null;
+  error_category: string | null;
+  hints_used: number;
+  created_at: string;
+}
+
+export interface AttemptSubmitResult {
+  ok: boolean;
+  verdict?: GradeVerdict & {
+    attempt_id: string;
+    mastery: number;
+    next_review_at: string;
+    escalate_to_doubt_hub: boolean;
+  };
+  error?: string;
+}
+
+export interface HintUnlockResult {
+  ok: boolean;
+  hint?: string;
+  ai_generated?: boolean;
+  escalate_to_doubt_hub?: boolean;
+  error?: string;
+}
+
+export interface ExamStartResult {
+  ok: boolean;
+  exam_id?: string;
+  started_at?: string;
+  expires_at?: string;
+  questions?: PracticeQuestion[];
+  error?: string;
+}
+
+export interface ExamSubmitResult {
+  ok: boolean;
+  exam_id?: string;
+  score?: number;
+  total_questions?: number;
+  mistakes?: {
+    question_id: string;
+    topic: string;
+    your_answer: string | string[];
+    error_category: string | null;
+    first_wrong_position: number | null;
+  }[];
+  error?: string;
+}
+
+export async function fetchPublishedQuestions(
+  topicId?: string,
+): Promise<QuestionFetchResult> {
+  const qs = topicId && topicId !== 'ALL' ? `?topic=${encodeURIComponent(topicId)}` : '';
   try {
-    const response = await fetch('/api/questions');
-    const contentType = response.headers.get('content-type') ?? '';
-    if (response.ok && contentType.includes('application/json')) {
-      remote = (await response.json()) as PracticeQuestion[];
-      apiConnected = true;
+    const authRes = await apiFetch(`/api/practice/questions${qs}`);
+    const authCt = authRes.headers.get('content-type') ?? '';
+    if (authRes.ok && authCt.includes('application/json')) {
+      const questions = (await authRes.json()) as PracticeQuestion[];
+      return { questions, apiConnected: true, authenticated: true, error: null };
+    }
+
+    // Fall back to public metadata endpoint when unauthenticated (still real backend data).
+    const pubRes = await apiFetch('/api/questions');
+    const pubCt = pubRes.headers.get('content-type') ?? '';
+    if (pubRes.ok && pubCt.includes('application/json')) {
+      const all = (await pubRes.json()) as PracticeQuestion[];
+      const filtered =
+        topicId && topicId !== 'ALL' ? all.filter((q) => q.topic === topicId) : all;
+      return {
+        questions: filtered,
+        apiConnected: true,
+        authenticated: false,
+        error: null,
+      };
+    }
+
+    return {
+      questions: [],
+      apiConnected: false,
+      authenticated: false,
+      error: await readApiError(pubRes, `Backend returned HTTP ${pubRes.status}.`),
+    };
+  } catch {
+    return {
+      questions: [],
+      apiConnected: false,
+      authenticated: false,
+      error: 'Could not connect to FastAPI practice endpoints.',
+    };
+  }
+}
+
+export async function fetchUserAttempts(
+  questionId?: string,
+): Promise<BackendAttemptSummary[]> {
+  try {
+    const qs = questionId ? `?question_id=${encodeURIComponent(questionId)}` : '';
+    const res = await apiFetch(`/api/practice/attempts${qs}`);
+    const ct = res.headers.get('content-type') ?? '';
+    if (res.ok && ct.includes('application/json')) {
+      const data = (await res.json()) as { attempts?: BackendAttemptSummary[] };
+      return data.attempts ?? [];
     }
   } catch {
-    // Fall back cleanly when backend API is offline.
+    // Unauthenticated or offline.
   }
+  return [];
+}
 
-  const localPublished = getStoredFacultyQuestions().filter((q) => q.status === 'published');
-  const mergedMap = new Map<string, PracticeQuestion>();
-  for (const q of [...remote, ...localPublished]) {
-    mergedMap.set(q.id, q);
+export async function submitAttempt(params: {
+  questionId: string;
+  answer: string | string[];
+  timeTakenSeconds?: number;
+  snapshot?: SimulatorSnapshot | null;
+}): Promise<AttemptSubmitResult> {
+  try {
+    const response = await apiFetch('/api/practice/attempts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question_id: params.questionId,
+        answer: params.answer,
+        time_taken_seconds: params.timeTakenSeconds ?? 0,
+        simulator_snapshot: params.snapshot ? params.snapshot.payload : null,
+      }),
+    });
+    const ct = response.headers.get('content-type') ?? '';
+    if (response.ok && ct.includes('application/json')) {
+      const verdict = (await response.json()) as AttemptSubmitResult['verdict'];
+      return { ok: true, verdict };
+    }
+    if (response.status === 401) {
+      return {
+        ok: false,
+        error: 'Sign in with your @rvce.edu.in account to submit answers for grading.',
+      };
+    }
+    return {
+      ok: false,
+      error: await readApiError(response, `Grading failed (HTTP ${response.status}).`),
+    };
+  } catch {
+    return {
+      ok: false,
+      error: 'Could not reach server-side grading endpoint (/api/practice/attempts).',
+    };
   }
-  const merged = Array.from(mergedMap.values());
-  const filtered = topicId ? merged.filter((q) => q.topic === topicId) : merged;
+}
+
+export async function unlockHint(
+  questionId: string,
+  level: 1 | 2 | 3 | 4,
+): Promise<HintUnlockResult> {
+  try {
+    const response = await apiFetch(
+      `/api/practice/questions/${encodeURIComponent(questionId)}/hints/${level}`,
+      { method: 'POST' },
+    );
+    const ct = response.headers.get('content-type') ?? '';
+    if (response.ok && ct.includes('application/json')) {
+      const data = (await response.json()) as {
+        hint: string;
+        ai_generated: boolean;
+        escalate_to_doubt_hub: boolean;
+      };
+      return {
+        ok: true,
+        hint: data.hint,
+        ai_generated: data.ai_generated,
+        escalate_to_doubt_hub: data.escalate_to_doubt_hub,
+      };
+    }
+    if (response.status === 401) {
+      return { ok: false, error: 'Sign in to unlock progressive hints.' };
+    }
+    return {
+      ok: false,
+      error: await readApiError(response, `Could not unlock Level ${level} hint.`),
+    };
+  } catch {
+    return { ok: false, error: 'Could not reach hint endpoint.' };
+  }
+}
+
+export async function fetchMasteryAndReviews(): Promise<{
+  mastery: Record<string, number>;
+  due: DueReviewItem[];
+}> {
+  try {
+    const [mRes, rRes] = await Promise.all([
+      apiFetch('/api/practice/mastery'),
+      apiFetch('/api/practice/reviews'),
+    ]);
+    const masteryData =
+      mRes.ok && (mRes.headers.get('content-type') ?? '').includes('application/json')
+        ? ((await mRes.json()) as { mastery?: Record<string, number> }).mastery ?? {}
+        : {};
+    const reviewData =
+      rRes.ok && (rRes.headers.get('content-type') ?? '').includes('application/json')
+        ? ((await rRes.json()) as { due?: DueReviewItem[] }).due ?? []
+        : [];
+    return { mastery: masteryData, due: reviewData };
+  } catch {
+    return { mastery: {}, due: [] };
+  }
+}
+
+export async function startExamSession(
+  durationMinutes = 15,
+  limit = 10,
+): Promise<ExamStartResult> {
+  try {
+    const response = await apiFetch('/api/practice/exam/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ duration_minutes: durationMinutes, limit }),
+    });
+    const ct = response.headers.get('content-type') ?? '';
+    if (response.ok && ct.includes('application/json')) {
+      const data = (await response.json()) as Omit<ExamStartResult, 'ok'>;
+      return { ok: true, ...data };
+    }
+    return {
+      ok: false,
+      error: await readApiError(response, 'Could not start exam session.'),
+    };
+  } catch {
+    return { ok: false, error: 'Could not reach /api/practice/exam/start.' };
+  }
+}
+
+export async function submitExamSession(
+  examId: string,
+  answers: Record<string, string | string[]>,
+): Promise<ExamSubmitResult> {
+  try {
+    const response = await apiFetch(
+      `/api/practice/exam/${encodeURIComponent(examId)}/submit`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers }),
+      },
+    );
+    const ct = response.headers.get('content-type') ?? '';
+    if (response.ok && ct.includes('application/json')) {
+      const data = (await response.json()) as Omit<ExamSubmitResult, 'ok'>;
+      return { ok: true, ...data };
+    }
+    return {
+      ok: false,
+      error: await readApiError(response, 'Could not submit exam.'),
+    };
+  } catch {
+    return { ok: false, error: 'Could not reach exam submission endpoint.' };
+  }
+}
+
+// --- Authoritative Faculty Question Bank APIs ---
+
+export async function fetchFacultyQuestions(): Promise<{
+  questions: PracticeQuestion[];
+  error: string | null;
+}> {
+  try {
+    const response = await apiFetch('/api/faculty/questions');
+    const ct = response.headers.get('content-type') ?? '';
+    if (response.ok && ct.includes('application/json')) {
+      return { questions: (await response.json()) as PracticeQuestion[], error: null };
+    }
+    return {
+      questions: [],
+      error: await readApiError(
+        response,
+        `Could not load faculty questions (HTTP ${response.status}).`,
+      ),
+    };
+  } catch {
+    return {
+      questions: [],
+      error: 'Could not reach /api/faculty/questions on the backend.',
+    };
+  }
+}
+
+function toStrictBackendQuestion(q: PracticeQuestion) {
   return {
-    questions: filtered,
-    apiConnected,
-    apiCount: remote.length,
-    localPublishedCount: localPublished.length,
+    id: q.id,
+    topic: q.topic,
+    stem: q.stem,
+    kind: q.kind,
+    expected: q.expected ?? '',
+    difficulty: q.difficulty,
+    co: q.co,
+    hints: q.hints ?? ['', '', '', ''],
+    status: q.status,
+    ai_generated: q.ai_generated,
+    version: q.version,
   };
 }
 
-export function getProgressMap(): Record<string, QuestionProgressState> {
-  return readJson<Record<string, QuestionProgressState>>(localStorage, PROGRESS_KEY, {});
+export async function saveFacultyQuestion(question: PracticeQuestion): Promise<{
+  ok: boolean;
+  question?: PracticeQuestion;
+  error?: string;
+}> {
+  try {
+    const response = await apiFetch('/api/faculty/questions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(toStrictBackendQuestion(question)),
+    });
+    const ct = response.headers.get('content-type') ?? '';
+    if (response.ok && ct.includes('application/json')) {
+      return { ok: true, question: (await response.json()) as PracticeQuestion };
+    }
+    return {
+      ok: false,
+      error: await readApiError(
+        response,
+        `Could not save question (HTTP ${response.status}).`,
+      ),
+    };
+  } catch {
+    return { ok: false, error: 'Could not reach POST /api/faculty/questions.' };
+  }
 }
 
-export function saveProgressMap(map: Record<string, QuestionProgressState>): void {
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(map));
+export async function publishFacultyQuestion(
+  questionId: string,
+  clearAiFlag: boolean,
+): Promise<{ ok: boolean; question?: PracticeQuestion; error?: string }> {
+  try {
+    const response = await apiFetch(
+      `/api/faculty/questions/${encodeURIComponent(questionId)}/publish`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clear_ai_flag: clearAiFlag }),
+      },
+    );
+    const ct = response.headers.get('content-type') ?? '';
+    if (response.ok && ct.includes('application/json')) {
+      return { ok: true, question: (await response.json()) as PracticeQuestion };
+    }
+    return {
+      ok: false,
+      error: await readApiError(
+        response,
+        `Could not publish question (HTTP ${response.status}).`,
+      ),
+    };
+  } catch {
+    return { ok: false, error: 'Could not reach publish endpoint.' };
+  }
 }
 
-export function getMasteryMap(): Record<string, TopicMasteryRecord> {
-  return readJson<Record<string, TopicMasteryRecord>>(localStorage, MASTERY_KEY, {});
+export async function importFacultyCsv(csvText: string): Promise<{
+  ok: boolean;
+  imported?: number;
+  ids?: string[];
+  error?: string;
+}> {
+  try {
+    const response = await apiFetch('/api/faculty/questions/import-csv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ csv_text: csvText }),
+    });
+    const ct = response.headers.get('content-type') ?? '';
+    if (response.ok && ct.includes('application/json')) {
+      const data = (await response.json()) as { imported: number; ids: string[] };
+      return { ok: true, ...data };
+    }
+    return {
+      ok: false,
+      error: await readApiError(response, 'CSV import failed.'),
+    };
+  } catch {
+    return { ok: false, error: 'Could not reach CSV import endpoint.' };
+  }
 }
 
-export function updateTopicMastery(topicId: string, correct: boolean): Record<string, TopicMasteryRecord> {
-  const map = getMasteryMap();
-  const prev = map[topicId] ?? {
-    topicId,
-    attempts: 0,
-    correct: 0,
-    score: 0,
-    intervalDays: 2 as const,
-    nextReviewAt: new Date().toISOString(),
-    lastAttemptAt: new Date().toISOString(),
-  };
-
-  const attempts = prev.attempts + 1;
-  const correctCount = prev.correct + (correct ? 1 : 0);
-  const score = Math.round((correctCount / attempts) * 100);
-  const intervalDays: 2 | 5 | 10 = !correct
-    ? 2
-    : prev.intervalDays === 2
-      ? 5
-      : 10;
-
-  const nextDate = new Date();
-  nextDate.setDate(nextDate.getDate() + intervalDays);
-
-  map[topicId] = {
-    topicId,
-    attempts,
-    correct: correctCount,
-    score,
-    intervalDays,
-    nextReviewAt: nextDate.toISOString(),
-    lastAttemptAt: new Date().toISOString(),
-  };
-
-  localStorage.setItem(MASTERY_KEY, JSON.stringify(map));
-  return map;
+export function serializeToBackendJson(questions: PracticeQuestion[]): string {
+  return JSON.stringify(questions.map(toStrictBackendQuestion), null, 2);
 }
 
+/**
+ * Pure local self-check helper used only by Pre-Lab Passport interactive truth-table exercises.
+ */
 function normalizeScalar(kind: QuestionKind, value: string): string | number {
   const text = value.trim();
   if (kind === 'binary' || kind === 'hex') {
@@ -146,7 +442,6 @@ export function gradeQuestionLocally(
       error_category: 'answer_key_server_only',
     };
   }
-
   if (question.kind === 'trace') {
     if (!Array.isArray(expected) || !Array.isArray(answer)) {
       return {
@@ -174,10 +469,8 @@ export function gradeQuestionLocally(
       partial_credit: matched / maxLen,
       first_wrong_position: firstWrong,
       error_category: correct ? null : 'trace_mismatch',
-      misconception_id: correct ? null : question.misconceptionId ?? null,
     };
   }
-
   if (Array.isArray(expected) || Array.isArray(answer)) {
     return {
       correct: false,
@@ -186,7 +479,6 @@ export function gradeQuestionLocally(
       error_category: 'invalid_format',
     };
   }
-
   try {
     const left = normalizeScalar(question.kind, expected);
     const right = normalizeScalar(question.kind, answer);
@@ -196,7 +488,6 @@ export function gradeQuestionLocally(
       partial_credit: correct ? 1 : 0,
       first_wrong_position: null,
       error_category: correct ? null : 'value_mismatch',
-      misconception_id: correct ? null : question.misconceptionId ?? null,
     };
   } catch {
     return {
@@ -206,175 +497,4 @@ export function gradeQuestionLocally(
       error_category: 'invalid_format',
     };
   }
-}
-
-export async function submitAttempt(
-  question: PracticeQuestion,
-  answer: string | string[],
-): Promise<GradeVerdict> {
-  try {
-    const response = await fetch('/api/practice/attempt', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question_id: question.id, answer }),
-    });
-    const contentType = response.headers.get('content-type') ?? '';
-    if (response.ok && contentType.includes('application/json')) {
-      return (await response.json()) as GradeVerdict;
-    }
-  } catch {
-    // Backend grading endpoint lives on Chaitanya's track; use deterministic preview grader when testing local questions.
-  }
-
-  return gradeQuestionLocally(question, answer);
-}
-
-/**
- * Preview-only sample set covering all 5 question renderers and core misconception cards.
- * Never written to content/seed/questions.json.
- */
-export function createPreviewPracticeSet(): PracticeQuestion[] {
-  return [
-    {
-      id: 'U1-IEEE754-PREV1',
-      topic: 'U1-IEEE754',
-      stem: 'Convert decimal -6.5 into 32-bit IEEE 754 single-precision hexadecimal.',
-      kind: 'hex',
-      expected: 'C0D00000',
-      difficulty: 2,
-      co: 'CO1',
-      hints: [
-        'Write 6.5 in binary normalized form first.',
-        'Sign = 1 for negative; biased exponent E = true_exp + 127.',
-        '6.5 = 110.1₂ = 1.101 × 2², so E = 129 (10000001) and fraction = 101000...0.',
-        'Combine S(1) | E(10000001) | F(101000...0) = 1100 0000 1101 0000 0000 0000 0000 0000 = 0xC0D00000.',
-      ],
-      status: 'published',
-      ai_generated: false,
-      version: 1,
-      uiFormat: 'standard',
-      misconceptionId: 'ieee754-bias-hidden-bit',
-    },
-    {
-      id: 'U2-ADDERS-PREV2',
-      topic: 'U2-ADDERS',
-      stem: 'On an IC 7483 configured for 4-bit 2’s complement subtraction (A + ~B + 1), you compute 4 - 6. What is the carry-out Cout?',
-      kind: 'choice',
-      expected: 'Cout = 0 (borrow occurred; 4-bit sum is 1110 = -2)',
-      difficulty: 1,
-      co: 'CO2',
-      choices: [
-        'Cout = 1 (overflow)',
-        'Cout = 0 (borrow occurred; 4-bit sum is 1110 = -2)',
-        'Cout = 1 (result is positive)',
-        'Cout = 0 (result is +2)',
-      ],
-      hints: [
-        'Express 4 and ~6 in 4-bit binary and add C0 = 1.',
-        'In 2’s complement subtraction A - B = A + ~B + 1, Cout = 1 only when A >= B.',
-        '0100 + 1001 + 1 = 1110 with no carry out of the 4th bit.',
-        'Because 4 < 6, the unsigned sum is 14 (1110), so Cout = 0 and 1110 represents -2.',
-      ],
-      status: 'published',
-      ai_generated: false,
-      version: 1,
-      uiFormat: 'mcq',
-      misconceptionId: '7483-inverted-carry',
-    },
-    {
-      id: 'U2-COMBINATIONAL-PREV3',
-      topic: 'U2-COMBINATIONAL',
-      stem: 'Complete the active-LOW segment-g output column of an IC 7447 BCD-to-7-segment decoder for BCD digits 0, 1, 2, 3 (0 lights the segment, 1 turns it OFF).',
-      kind: 'trace',
-      expected: ['1', '1', '0', '0'],
-      difficulty: 2,
-      co: 'CO2',
-      uiFormat: 'truth_table',
-      truthTable: {
-        inputs: ['D', 'C', 'B', 'A'],
-        outputLabel: 'g (active-LOW)',
-        rows: [
-          ['0', '0', '0', '0'],
-          ['0', '0', '0', '1'],
-          ['0', '0', '1', '0'],
-          ['0', '0', '1', '1'],
-        ],
-      },
-      hints: [
-        'Recall that segment g is the horizontal middle bar of the 7-segment digit.',
-        'On a 7447 common-anode driver, 0 = segment ON and 1 = segment OFF.',
-        'Digits 0 and 1 leave the middle bar OFF (1), while 2 and 3 light the middle bar (0).',
-        'For BCD 0..3, active-LOW output g is [1, 1, 0, 0].',
-      ],
-      status: 'published',
-      ai_generated: false,
-      version: 1,
-      misconceptionId: '7447-active-low',
-    },
-    {
-      id: 'U1-KMAP-PREV4',
-      topic: 'U1-KMAP',
-      stem: 'Group the 1-cells on the 4-variable K-map for F(A,B,C,D) = Σm(0, 2, 8, 10) and enter the minimized SOP expression.',
-      kind: 'choice',
-      expected: "B'D'",
-      difficulty: 2,
-      co: 'CO1',
-      uiFormat: 'kmap',
-      kmap: {
-        variables: ['A', 'B', 'C', 'D'],
-        minterms: [0, 2, 8, 10],
-        dontCares: [],
-      },
-      choices: ["B'D'", "A'C'", "BD", "A'B' + CD'"],
-      hints: [
-        'Locate m0, m2, m8, and m10 on the 4x4 Gray-code map.',
-        'All four corners of a 4-variable K-map are mutually adjacent via wrap-around.',
-        'Across {0000, 0010, 1000, 1010}, A and C change, while B=0 and D=0 remain constant.',
-        "The four corners form one quad, minimizing directly to B'D'.",
-      ],
-      status: 'published',
-      ai_generated: false,
-      version: 1,
-      misconceptionId: 'kmap-wrap-around',
-    },
-    {
-      id: 'U3-RING-JOHNSON-PREV5',
-      topic: 'U3-RING-JOHNSON',
-      stem: 'Predict the next 4 states (Clock 1 to Clock 4) of a 4-bit right-shift Johnson counter starting at 0000 (feedback ~Q0 -> Q3).',
-      kind: 'trace',
-      expected: ['1000', '1100', '1110', '1111'],
-      difficulty: 2,
-      co: 'CO3',
-      uiFormat: 'trace',
-      traceLabels: ['Clock 1', 'Clock 2', 'Clock 3', 'Clock 4'],
-      hints: [
-        'In right-shift mode, bits shift Q3 -> Q2 -> Q1 -> Q0 on each clock.',
-        'For a Johnson counter shifting right, the complement of Q0 (~Q0) enters Q3.',
-        'At Clock 0 (0000), Q0=0 so ~Q0=1 enters Q3 -> 1000; next Q0=0 -> 1100.',
-        'Sequence from Clock 1 to 4 is: 1000, 1100, 1110, 1111.',
-      ],
-      status: 'published',
-      ai_generated: false,
-      version: 1,
-      misconceptionId: 'johnson-unused-states',
-    },
-  ];
-}
-
-export function serializeToBackendJson(questions: PracticeQuestion[]): string {
-  const cleaned = questions.map((q) => ({
-    id: q.id,
-    topic: q.topic,
-    stem: q.stem,
-    kind: q.kind,
-    expected: q.expected ?? '',
-    difficulty: q.difficulty,
-    co: q.co,
-    hints: q.hints ?? ['', '', '', ''],
-    status: q.status,
-    ai_generated: q.ai_generated,
-    version: q.version,
-  }));
-  return JSON.stringify(cleaned, null, 2);
 }

@@ -1,99 +1,229 @@
 import type { AuthSession, UserRole } from '../types/domain';
+import { apiFetch, readApiError, setCsrfToken } from './http';
 
-const SESSION_KEY = 'adld_preview_session_v1';
+const DPDP_POLICY_VERSION = 'dpdp-2026-v1';
+
+interface BackendMeResponse {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  section: string | null;
+  totp_verified: boolean;
+  csrf_token: string;
+}
+
+interface BackendGoogleResponse {
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    role: UserRole;
+    section: string | null;
+    needs_onboarding: boolean;
+    needs_totp: boolean;
+  };
+  csrf_token: string;
+}
+
+export interface AuthReadiness {
+  ready: boolean;
+  missingConfig: string[];
+  backendReachable: boolean;
+}
 
 export function isValidRvceEmail(email: string): boolean {
   return /^[a-zA-Z0-9._%+-]+@rvce\.edu\.in$/i.test(email.trim());
 }
 
+export async function fetchAuthReadiness(): Promise<AuthReadiness> {
+  try {
+    const response = await fetch('/readiness', { credentials: 'include' });
+    const ct = response.headers.get('content-type') ?? '';
+    if (!ct.includes('application/json')) {
+      return { ready: false, missingConfig: ['API_PROXY'], backendReachable: false };
+    }
+    const data = (await response.json()) as {
+      ready?: boolean;
+      missing_config?: string[];
+    };
+    return {
+      ready: Boolean(data.ready),
+      missingConfig: data.missing_config ?? [],
+      backendReachable: true,
+    };
+  } catch {
+    return { ready: false, missingConfig: ['API_SERVER'], backendReachable: false };
+  }
+}
+
 export async function fetchSession(): Promise<AuthSession | null> {
   try {
-    const response = await fetch('/api/auth/session', { credentials: 'include' });
-    if (response.ok) {
-      return (await response.json()) as AuthSession;
+    const response = await apiFetch('/api/auth/me');
+    const ct = response.headers.get('content-type') ?? '';
+    if (!response.ok || !ct.includes('application/json')) {
+      setCsrfToken(null);
+      return null;
     }
+    const me = (await response.json()) as BackendMeResponse;
+    setCsrfToken(me.csrf_token);
+    return {
+      userId: me.id,
+      email: me.email,
+      name: me.name,
+      role: me.role,
+      section: me.section,
+      needsOnboarding: me.role === 'student' && me.section === null,
+      needsTotp: me.role === 'admin' && !me.totp_verified,
+      totpVerified: me.totp_verified,
+    };
   } catch {
-    // Backend auth endpoints are pending implementation on Chaitanya's track.
-  }
-
-  const raw = sessionStorage.getItem(SESSION_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as AuthSession;
-  } catch {
+    setCsrfToken(null);
     return null;
   }
 }
 
-export async function signInWithGoogleStub(params: {
-  email: string;
-  name: string;
-  role: UserRole;
+export async function signInWithGoogleToken(params: {
+  idToken: string;
   dpdpAccepted: boolean;
 }): Promise<{ session?: AuthSession; error?: string }> {
-  const email = params.email.trim().toLowerCase();
   if (!params.dpdpAccepted) {
-    return { error: 'Please review and accept the DPDP data processing notice to continue.' };
+    return {
+      error: 'Please acknowledge the DPDP Act 2023 consent notice before signing in.',
+    };
   }
-  if (!isValidRvceEmail(email)) {
-    return { error: 'Only verified @rvce.edu.in Google Workspace accounts are permitted.' };
+  const token = params.idToken.trim();
+  if (!token) {
+    return { error: 'A valid Google Sign-In ID token is required.' };
+  }
+
+  let response: Response;
+  try {
+    response = await apiFetch('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id_token: token }),
+    });
+  } catch {
+    return {
+      error:
+        'Could not reach the authentication server (/api/auth/google). Ensure FastAPI is running on port 8000.',
+    };
+  }
+
+  const ct = response.headers.get('content-type') ?? '';
+  if (!response.ok || !ct.includes('application/json')) {
+    const message = await readApiError(
+      response,
+      `Google sign-in failed (HTTP ${response.status}).`,
+    );
+    return { error: message };
+  }
+
+  const payload = (await response.json()) as BackendGoogleResponse;
+  setCsrfToken(payload.csrf_token);
+
+  // Record DPDP consent immediately using the newly issued session + CSRF token.
+  try {
+    const consentRes = await apiFetch('/api/auth/consent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ policy_version: DPDP_POLICY_VERSION }),
+    });
+    if (!consentRes.ok) {
+      return {
+        error: await readApiError(consentRes, 'Failed to record DPDP consent on server.'),
+      };
+    }
+  } catch {
+    return { error: 'Signed in, but could not record DPDP consent on the server.' };
+  }
+
+  return {
+    session: {
+      userId: payload.user.id,
+      email: payload.user.email,
+      name: payload.user.name,
+      role: payload.user.role,
+      section: payload.user.section,
+      needsOnboarding: payload.user.needs_onboarding,
+      needsTotp: payload.user.needs_totp,
+      totpVerified: !payload.user.needs_totp,
+    },
+  };
+}
+
+export async function verifyAdminTotp(
+  code: string,
+  current: AuthSession,
+): Promise<{ session?: AuthSession; error?: string }> {
+  const clean = code.trim();
+  if (!/^\d{6}$/.test(clean)) {
+    return { error: 'Enter the 6-digit TOTP authenticator code.' };
   }
 
   try {
-    const response = await fetch('/api/auth/google', {
+    const response = await apiFetch('/api/auth/admin/totp', {
       method: 'POST',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, dpdpAccepted: params.dpdpAccepted }),
+      body: JSON.stringify({ code: clean }),
     });
-    if (response.ok) {
-      return { session: (await response.json()) as AuthSession };
+    if (!response.ok) {
+      return { error: await readApiError(response, 'Invalid TOTP verification code.') };
     }
+    return {
+      session: {
+        ...current,
+        needsTotp: false,
+        totpVerified: true,
+      },
+    };
   } catch {
-    // Fall back to local UI preview session when API auth is not wired yet.
+    return { error: 'Could not reach TOTP verification endpoint.' };
   }
-
-  const session: AuthSession = {
-    userId: `preview-${email}`,
-    email,
-    name: params.name.trim() || email.split('@')[0],
-    role: params.role,
-    section: params.role === 'student' ? null : 'Faculty',
-    dpdpConsentedAt: new Date().toISOString(),
-    mode: 'local-preview',
-  };
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  return { session };
 }
 
 export async function completeOnboarding(
   current: AuthSession,
   section: string,
-): Promise<AuthSession> {
-  try {
-    const response = await fetch('/api/auth/onboarding', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ section }),
-    });
-    if (response.ok) {
-      return (await response.json()) as AuthSession;
-    }
-  } catch {
-    // Fall back to local preview update.
+): Promise<{ session?: AuthSession; error?: string }> {
+  const clean = section.trim();
+  if (!clean) {
+    return { error: 'Please select or enter your CS234AI class section.' };
   }
 
-  const updated: AuthSession = { ...current, section };
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(updated));
-  return updated;
+  try {
+    const response = await apiFetch('/api/auth/onboarding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ section: clean }),
+    });
+    if (!response.ok) {
+      return {
+        error: await readApiError(
+          response,
+          `Could not save section (HTTP ${response.status}).`,
+        ),
+      };
+    }
+    const data = (await response.json()) as { section: string };
+    return {
+      session: {
+        ...current,
+        section: data.section,
+        needsOnboarding: false,
+      },
+    };
+  } catch {
+    return { error: 'Could not reach /api/auth/onboarding on the backend.' };
+  }
 }
 
 export async function signOut(): Promise<void> {
   try {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    await apiFetch('/api/auth/logout', { method: 'POST' });
   } catch {
-    // Ignore when running UI preview without auth API.
+    // Ignore network errors during sign-out cleanup.
   }
-  sessionStorage.removeItem(SESSION_KEY);
+  setCsrfToken(null);
 }

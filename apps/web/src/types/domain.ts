@@ -6,8 +6,9 @@ export interface AuthSession {
   name: string;
   role: UserRole;
   section: string | null;
-  dpdpConsentedAt: string;
-  mode: 'live' | 'local-preview';
+  needsOnboarding: boolean;
+  needsTotp: boolean;
+  totpVerified: boolean;
 }
 
 export interface ReadingPointer {
@@ -22,6 +23,7 @@ export interface SyllabusTopic {
   co: 'CO1' | 'CO2' | 'CO3' | 'CO4' | 'CO5';
   hours: number | null;
   simulatorId: string | null;
+  primaryBook?: 'Givone' | 'Hamacher';
   readingsStatus: 'verified' | 'pending_verification';
   readings: ReadingPointer[];
 }
@@ -38,6 +40,9 @@ export interface SyllabusData {
   course: string;
   title: string;
   institution: string;
+  lectureHours?: number;
+  labHours?: number;
+  hoursNote?: string;
   units: SyllabusUnit[];
 }
 
@@ -142,6 +147,12 @@ export interface QuestionProgressState {
   highestUnlockedHint: 0 | 1 | 2 | 3 | 4;
   viewedLevel3: boolean;
   lastVerdict: GradeVerdict | null;
+}
+
+export interface DueReviewItem {
+  topic: string;
+  interval_days: number;
+  due_at: string;
 }
 
 export interface SimulatorSnapshot {

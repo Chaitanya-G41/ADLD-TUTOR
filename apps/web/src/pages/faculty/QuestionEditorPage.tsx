@@ -1,19 +1,29 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  getStoredFacultyQuestions,
-  saveStoredFacultyQuestions,
+  fetchFacultyQuestions,
+  importFacultyCsv,
+  publishFacultyQuestion,
+  saveFacultyQuestion,
   serializeToBackendJson,
 } from '../../api/practice';
-import { QuestionRenderer } from '../../components/practice/QuestionRenderer';
+import { FacultyRoleGate } from '../../components/faculty/FacultyRoleGate';
+import {
+  parseMcqFromStem,
+  QuestionRenderer,
+} from '../../components/practice/QuestionRenderer';
 import { allTopics, misconceptions } from '../../content';
 import { addLocalNotification } from '../../services/notifications';
 import type {
+  AuthSession,
   CourseOutcome,
   PracticeQuestion,
   QuestionKind,
-  QuestionRendererKind,
 } from '../../types/domain';
+
+interface QuestionEditorPageProps {
+  session: AuthSession | null;
+}
 
 const ID_REGEX = /^U[1-5]-[A-Z0-9-]+$/;
 
@@ -37,15 +47,51 @@ function makeBlankQuestion(): PracticeQuestion {
   };
 }
 
-export function QuestionEditorPage() {
-  const [questions, setQuestions] = useState<PracticeQuestion[]>(() =>
-    getStoredFacultyQuestions(),
-  );
+function buildStemForSave(stem: string, kind: QuestionKind, choices: string[]): string {
+  const trimmed = stem.trim();
+  if (kind !== 'choice') return trimmed;
+  const nonEmpty = choices.map((c) => c.trim()).filter(Boolean);
+  if (nonEmpty.length === 0) return trimmed;
+  const parsed = parseMcqFromStem(trimmed);
+  const basePrompt = parsed.prompt.trim();
+  const formattedChoices = nonEmpty
+    .slice(0, 4)
+    .map((c, idx) => `${String.fromCharCode(65 + idx)}) ${c}`)
+    .join('\n');
+  return `${basePrompt}\n\nOptions:\n${formattedChoices}`;
+}
+
+export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
+  const [questions, setQuestions] = useState<PracticeQuestion[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [filterStatus, setFilterStatus] = useState<'all' | 'draft' | 'published' | 'ai'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
   const [draft, setDraft] = useState<PracticeQuestion>(() => makeBlankQuestion());
   const [previewAnswer, setPreviewAnswer] = useState<string | string[]>('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showExport, setShowExport] = useState(false);
+  const [csvText, setCsvText] = useState('');
+
+  async function reloadQuestions() {
+    setLoading(true);
+    const res = await fetchFacultyQuestions();
+    setQuestions(res.questions);
+    if (res.error) {
+      setError(res.error);
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    if (session?.role === 'faculty' || session?.role === 'admin' || session?.role === 'ta') {
+      reloadQuestions();
+    } else {
+      setLoading(false);
+    }
+  }, [session?.role]);
 
   const idValid = ID_REGEX.test(draft.id.trim());
   const hintsValid =
@@ -53,12 +99,6 @@ export function QuestionEditorPage() {
     draft.hints.length === 4 &&
     draft.hints.every((h) => h.trim().length > 0);
   const needsAiClearance = draft.ai_generated && !draft.ai_reviewed;
-
-  function persistAll(next: PracticeQuestion[], statusText: string) {
-    setQuestions(next);
-    saveStoredFacultyQuestions(next);
-    setMessage(statusText);
-  }
 
   function handleHintChange(idx: number, value: string) {
     const current = draft.hints ?? ['', '', '', ''];
@@ -71,7 +111,7 @@ export function QuestionEditorPage() {
     setDraft({ ...draft, hints: next });
   }
 
-  function handleSave(event: FormEvent) {
+  async function handleSave(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setMessage(null);
@@ -89,7 +129,7 @@ export function QuestionEditorPage() {
       return;
     }
     if (draft.status === 'published' && needsAiClearance) {
-      setError('Clear the ai_generated faculty review checkbox before publishing.');
+      setError('Check "Faculty verified & cleared AI review flag" before publishing.');
       return;
     }
 
@@ -111,55 +151,126 @@ export function QuestionEditorPage() {
       return;
     }
 
-    const normalized: PracticeQuestion = {
-      ...draft,
-      id: draft.id.trim().toUpperCase(),
-      stem: draft.stem.trim(),
-      expected: expectedVal,
-      choices:
-        draft.kind === 'choice' || draft.uiFormat === 'kmap'
-          ? (draft.choices ?? []).filter((c) => c.trim().length > 0)
-          : undefined,
-    };
-
-    const exists = questions.some((q) => q.id === normalized.id);
-    const next = exists
-      ? questions.map((q) => (q.id === normalized.id ? normalized : q))
-      : [normalized, ...questions];
-
-    persistAll(
-      next,
-      `Saved ${normalized.id} (${normalized.status}). ${
-        normalized.status === 'published'
-          ? 'It is now visible in Student Practice.'
-          : ''
-      }`,
+    const combinedStem = buildStemForSave(
+      draft.stem,
+      draft.kind,
+      draft.choices ?? [],
     );
 
-    if (normalized.status === 'published') {
+    const payload: PracticeQuestion = {
+      id: draft.id.trim().toUpperCase(),
+      topic: draft.topic,
+      stem: combinedStem,
+      kind: draft.kind,
+      expected: expectedVal,
+      difficulty: draft.difficulty,
+      co: draft.co,
+      hints: draft.hints,
+      // Save initial payload as draft when publishing so /publish handles release + AI clearance audit log cleanly.
+      status: draft.status === 'published' ? 'draft' : 'draft',
+      ai_generated: draft.ai_generated,
+      version: Math.max(1, draft.version || 1),
+    };
+
+    setSaving(true);
+    const upsertRes = await saveFacultyQuestion(payload);
+    if (!upsertRes.ok || !upsertRes.question) {
+      setSaving(false);
+      setError(upsertRes.error ?? 'Failed to save question to backend.');
+      return;
+    }
+
+    let finalQuestion = upsertRes.question;
+    if (draft.status === 'published') {
+      const pubRes = await publishFacultyQuestion(
+        finalQuestion.id,
+        Boolean(draft.ai_generated && draft.ai_reviewed),
+      );
+      if (!pubRes.ok || !pubRes.question) {
+        setSaving(false);
+        setError(pubRes.error ?? 'Saved draft, but publish failed.');
+        await reloadQuestions();
+        return;
+      }
+      finalQuestion = pubRes.question;
       addLocalNotification({
         kind: 'question-published',
-        title: `New question published (${normalized.id})`,
-        message: `${normalized.topic} · ${normalized.co}`,
-        targetRoute: `/topic/${normalized.topic}?step=practice`,
+        title: `New question published (${finalQuestion.id})`,
+        message: `${finalQuestion.topic} · ${finalQuestion.co}`,
+        targetRoute: `/topic/${finalQuestion.topic}?step=practice`,
       });
     }
+
+    setSaving(false);
+    await reloadQuestions();
+    handleLoadForEdit(finalQuestion);
+    setMessage(
+      `Saved ${finalQuestion.id} (${finalQuestion.status}) to backend database.`,
+    );
+  }
+
+  async function handleQuickPublish(q: PracticeQuestion) {
+    setError(null);
+    setMessage(null);
+    setSaving(true);
+    const res = await publishFacultyQuestion(q.id, q.ai_generated);
+    setSaving(false);
+    if (!res.ok || !res.question) {
+      setError(res.error ?? `Could not publish ${q.id}.`);
+      return;
+    }
+    await reloadQuestions();
+    setMessage(`Published ${res.question.id} and cleared AI draft review flag.`);
   }
 
   function handleLoadForEdit(q: PracticeQuestion) {
+    const parsed = q.kind === 'choice' ? parseMcqFromStem(q.stem) : null;
+    const loadedChoices = parsed && parsed.options.length > 0
+      ? [
+          parsed.options[0]?.label ?? '',
+          parsed.options[1]?.label ?? '',
+          parsed.options[2]?.label ?? '',
+          parsed.options[3]?.label ?? '',
+        ]
+      : q.choices ?? ['', '', '', ''];
+
     setDraft({
       ...q,
+      stem: parsed && parsed.options.length > 0 ? parsed.prompt : q.stem,
       hints: q.hints ?? ['', '', '', ''],
-      choices: q.choices ?? ['', '', '', ''],
+      choices: loadedChoices,
       ai_reviewed: q.ai_reviewed ?? !q.ai_generated,
+      uiFormat:
+        q.uiFormat ??
+        (q.kind === 'choice' ? 'mcq' : q.kind === 'trace' ? 'trace' : 'standard'),
     });
     setPreviewAnswer('');
     setError(null);
     setMessage(null);
   }
 
-  function handleImportJson(text: string) {
+  async function handleCsvImport() {
     setError(null);
+    setMessage(null);
+    if (!csvText.trim()) {
+      setError('Paste CSV rows before importing.');
+      return;
+    }
+    setSaving(true);
+    const res = await importFacultyCsv(csvText);
+    setSaving(false);
+    if (!res.ok) {
+      setError(res.error ?? 'CSV import failed.');
+      return;
+    }
+    setCsvText('');
+    await reloadQuestions();
+    setMessage(`Imported ${res.imported ?? 0} question(s) into the backend question bank.`);
+  }
+
+  async function handleImportJson(text: string) {
+    setError(null);
+    setMessage(null);
     try {
       const parsed = JSON.parse(text) as PracticeQuestion[];
       if (!Array.isArray(parsed)) throw new Error('JSON must be an array of questions.');
@@ -174,27 +285,57 @@ export function QuestionEditorPage() {
       if (valid.length === 0) {
         throw new Error('No valid questions found in JSON array.');
       }
-      const map = new Map<string, PracticeQuestion>();
-      for (const item of [...questions, ...valid]) {
-        map.set(item.id, item);
+      setSaving(true);
+      let importedCount = 0;
+      for (const item of valid) {
+        const res = await saveFacultyQuestion(item);
+        if (res.ok) importedCount += 1;
       }
-      persistAll(Array.from(map.values()), `Imported ${valid.length} question(s).`);
+      setSaving(false);
+      await reloadQuestions();
+      setMessage(`Upserted ${importedCount} / ${valid.length} question(s) to backend.`);
     } catch (err) {
+      setSaving(false);
       setError(err instanceof Error ? err.message : 'Invalid JSON file.');
     }
   }
 
+  const visibleQuestions = questions.filter((q) => {
+    if (filterStatus === 'draft' && q.status !== 'draft') return false;
+    if (filterStatus === 'published' && q.status !== 'published') return false;
+    if (filterStatus === 'ai' && !q.ai_generated) return false;
+    if (searchQuery.trim()) {
+      const term = searchQuery.trim().toLowerCase();
+      return (
+        q.id.toLowerCase().includes(term) ||
+        q.topic.toLowerCase().includes(term) ||
+        q.stem.toLowerCase().includes(term)
+      );
+    }
+    return true;
+  });
+
+  const previewQuestion: PracticeQuestion = {
+    ...draft,
+    stem: buildStemForSave(draft.stem, draft.kind, draft.choices ?? []),
+    choices: undefined,
+    uiFormat:
+      draft.kind === 'choice' ? 'mcq' : draft.kind === 'trace' ? 'trace' : 'standard',
+  };
+
   return (
-    <>
+    <FacultyRoleGate session={session}>
       <div className="topic-meta">
         <span className="role-chip">Faculty Portal</span>
-        <span className="badge">Question Bank Editor</span>
+        <span className="badge">Authoritative Question Bank</span>
+        <span className="badge neutral">{questions.length} in backend</span>
       </div>
       <h1 style={{ marginTop: 10 }}>Faculty Question Editor</h1>
       <p>
-        Author original CS234AI questions matching <code>apps/api/content.py</code>.
-        Drafts stay hidden from students until AI review flags are cleared and status is
-        set to <code>published</code>.
+        Author, review, and publish CS234AI questions directly to{' '}
+        <code>/api/faculty/questions</code> matching <code>apps/api/content.py</code>.
+        Drafts and unreviewed <code>ai_generated</code> questions remain hidden from
+        students until explicitly published.
       </p>
 
       <div className="split-grid">
@@ -207,6 +348,8 @@ export function QuestionEditorPage() {
               onClick={() => {
                 setDraft(makeBlankQuestion());
                 setPreviewAnswer('');
+                setError(null);
+                setMessage(null);
               }}
             >
               + New blank question
@@ -262,24 +405,8 @@ export function QuestionEditorPage() {
                   <option value="binary">binary</option>
                   <option value="hex">hex</option>
                   <option value="numeric">numeric</option>
-                  <option value="choice">choice (MCQ / K-map)</option>
+                  <option value="choice">choice (MCQ)</option>
                   <option value="trace">trace (sequence / truth-table)</option>
-                </select>
-              </label>
-
-              <label className="field">
-                UI Renderer
-                <select
-                  value={draft.uiFormat ?? 'standard'}
-                  onChange={(e) =>
-                    setDraft({ ...draft, uiFormat: e.target.value as QuestionRendererKind })
-                  }
-                >
-                  <option value="standard">Standard input</option>
-                  <option value="mcq">MCQ radio cards</option>
-                  <option value="truth_table">Truth-table fill</option>
-                  <option value="kmap">K-map grouping</option>
-                  <option value="trace">Trace steps</option>
                 </select>
               </label>
 
@@ -322,12 +449,44 @@ export function QuestionEditorPage() {
               />
             </label>
 
+            {draft.kind === 'choice' && (
+              <div className="topic-item">
+                <strong>MCQ Choices (stored in backend stem as A–D options)</strong>
+                {(draft.choices ?? ['', '', '', '']).map((choice, idx) => (
+                  <label key={idx} className="field">
+                    Option {String.fromCharCode(65 + idx)}
+                    <input
+                      type="text"
+                      placeholder={`Choice ${String.fromCharCode(65 + idx)}`}
+                      value={choice}
+                      onChange={(e) => {
+                        const list = [...(draft.choices ?? ['', '', '', ''])];
+                        list[idx] = e.target.value;
+                        setDraft({ ...draft, choices: list });
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
+
             <label className="field">
-              Expected Answer {draft.kind === 'trace' ? '(comma-separated sequence)' : ''}
+              Expected Answer{' '}
+              {draft.kind === 'trace'
+                ? '(comma-separated sequence)'
+                : draft.kind === 'choice'
+                  ? '(Option letter A, B, C, or D)'
+                  : ''}
               <input
                 type="text"
                 className="mono"
-                placeholder={draft.kind === 'trace' ? '1000, 1100, 1110, 1111' : 'e.g. C0D00000'}
+                placeholder={
+                  draft.kind === 'trace'
+                    ? '1000, 1100, 1110, 1111'
+                    : draft.kind === 'choice'
+                      ? 'B'
+                      : 'e.g. C0D00000'
+                }
                 value={
                   Array.isArray(draft.expected)
                     ? draft.expected.join(', ')
@@ -337,27 +496,8 @@ export function QuestionEditorPage() {
               />
             </label>
 
-            {(draft.kind === 'choice' || draft.uiFormat === 'mcq' || draft.uiFormat === 'kmap') && (
-              <div className="topic-item">
-                <strong>MCQ / Expression Choices</strong>
-                {(draft.choices ?? ['', '', '', '']).map((choice, idx) => (
-                  <input
-                    key={idx}
-                    type="text"
-                    placeholder={`Choice ${idx + 1}`}
-                    value={choice}
-                    onChange={(e) => {
-                      const list = [...(draft.choices ?? ['', '', '', ''])];
-                      list[idx] = e.target.value;
-                      setDraft({ ...draft, choices: list });
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-
             <label className="field">
-              Linked Misconception Card (optional)
+              Reference Misconception Card (for preview check)
               <select
                 value={draft.misconceptionId ?? ''}
                 onChange={(e) =>
@@ -447,13 +587,19 @@ export function QuestionEditorPage() {
             )}
 
             <div className="controls">
-              <button type="submit">Save question</button>
+              <button type="submit" disabled={saving}>
+                {saving
+                  ? 'Saving to backend...'
+                  : draft.status === 'published'
+                    ? 'Save & Publish to Backend'
+                    : 'Save Draft to Backend'}
+              </button>
               <button
                 type="button"
                 className="secondary"
                 onClick={() => setShowExport(!showExport)}
               >
-                {showExport ? 'Hide JSON export' : 'Export / Import JSON'}
+                {showExport ? 'Hide Bulk JSON / CSV' : 'Bulk JSON / CSV Import'}
               </button>
               <Link className="button ghost" to="/practice">
                 Open Student Practice
@@ -474,18 +620,18 @@ export function QuestionEditorPage() {
                 <span className="badge warn">AI review required</span>
               )}
             </div>
-            <p>
+            <p style={{ whiteSpace: 'pre-wrap' }}>
               <strong>{draft.stem || 'Enter a question stem to preview...'}</strong>
             </p>
             <QuestionRenderer
-              question={draft}
+              question={previewQuestion}
               value={previewAnswer}
               onChange={setPreviewAnswer}
               verdict={null}
             />
             <div className="notice" style={{ marginTop: 14 }}>
               <p>
-                <strong>Server Answer Key (hidden from students):</strong>{' '}
+                <strong>Server Answer Key (never sent to students):</strong>{' '}
                 <code>
                   {Array.isArray(draft.expected)
                     ? draft.expected.join(', ')
@@ -497,20 +643,41 @@ export function QuestionEditorPage() {
 
           {showExport && (
             <section className="card" style={{ margin: 0 }}>
-              <p className="eyebrow">BULK JSON EXPORT &amp; IMPORT</p>
-              <h3>Validate with import_content.py</h3>
+              <p className="eyebrow">BULK IMPORT &amp; JSON EXPORT</p>
+              <h3>Backend CSV Import + Seed JSON Validator</h3>
               <p style={{ fontSize: 13 }}>
-                Export matches <code>apps/api/content.py</code>. Validate with{' '}
-                <code>python apps/api/import_content.py &lt;file.json&gt;</code>.
+                Paste CSV rows (<code>id,topic,stem,kind,expected,difficulty,co,hint1,hint2,hint3,hint4</code>)
+                or import/export strict <code>apps/api/content.py</code> JSON.
               </p>
+              <label className="field">
+                CSV rows
+                <textarea
+                  rows={4}
+                  className="mono"
+                  placeholder="id,topic,stem,kind,expected,difficulty,co,hint1,hint2,hint3,hint4"
+                  value={csvText}
+                  onChange={(e) => setCsvText(e.target.value)}
+                />
+              </label>
+              <div className="controls" style={{ margin: '10px 0 14px' }}>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={saving}
+                  onClick={handleCsvImport}
+                >
+                  Import CSV to Backend
+                </button>
+              </div>
+
               <textarea
-                rows={7}
+                rows={5}
                 className="mono"
                 readOnly
-                value={serializeToBackendJson(questions.length ? questions : [draft])}
+                value={serializeToBackendJson(questions.length ? questions : [previewQuestion])}
               />
               <label className="field" style={{ marginTop: 12 }}>
-                Import JSON file
+                Import JSON file to backend
                 <input
                   type="file"
                   accept="application/json"
@@ -525,33 +692,91 @@ export function QuestionEditorPage() {
           )}
 
           <section className="card" style={{ margin: 0 }}>
-            <p className="eyebrow">SAVED QUESTIONS ({questions.length})</p>
-            {questions.length === 0 ? (
+            <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+              <p className="eyebrow" style={{ margin: 0 }}>
+                BACKEND QUESTION BANK ({visibleQuestions.length} / {questions.length})
+              </p>
+              <button type="button" className="ghost" onClick={reloadQuestions} disabled={loading}>
+                Refresh
+              </button>
+            </div>
+
+            <div className="controls" style={{ marginBottom: 10 }}>
+              <input
+                type="search"
+                aria-label="Search backend questions"
+                placeholder="Search ID, topic, or stem..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <select
+                aria-label="Filter by publication status"
+                value={filterStatus}
+                onChange={(e) =>
+                  setFilterStatus(e.target.value as 'all' | 'draft' | 'published' | 'ai')
+                }
+              >
+                <option value="all">All ({questions.length})</option>
+                <option value="published">Published</option>
+                <option value="draft">Drafts</option>
+                <option value="ai">AI-generated flag</option>
+              </select>
+            </div>
+
+            {loading ? (
+              <p>Loading questions from backend...</p>
+            ) : visibleQuestions.length === 0 ? (
               <p style={{ margin: 0 }}>
-                No locally authored questions saved yet. Save a question on the left to
-                preview or publish it.
+                No questions match this filter (or sign in with a faculty/admin account).
               </p>
             ) : (
-              <div className="table-list">
-                {questions.map((q) => (
-                  <button
+              <div className="table-list" style={{ maxHeight: 420, overflowY: 'auto' }}>
+                {visibleQuestions.map((q) => (
+                  <div
                     key={q.id}
-                    type="button"
-                    className="chapter-btn"
-                    onClick={() => handleLoadForEdit(q)}
+                    className="topic-item"
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
                   >
-                    <span className={`badge ${q.status === 'published' ? 'success' : 'neutral'}`}>
-                      {q.status}
-                    </span>
-                    <span className="mono">{q.id}</span>
-                    <span>{q.stem.slice(0, 48)}...</span>
-                  </button>
+                    <button
+                      type="button"
+                      className="chapter-btn"
+                      style={{ flex: 1, margin: 0 }}
+                      onClick={() => handleLoadForEdit(q)}
+                    >
+                      <span
+                        className={`badge ${
+                          q.status === 'published' ? 'success' : 'neutral'
+                        }`}
+                      >
+                        {q.status}
+                      </span>
+                      {q.ai_generated && <span className="badge warn">AI</span>}
+                      <span className="mono">{q.id}</span>
+                      <span>{q.stem.slice(0, 44)}...</span>
+                    </button>
+                    {q.status === 'draft' && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={saving}
+                        onClick={() => handleQuickPublish(q)}
+                      >
+                        {q.ai_generated ? 'Clear AI & Publish' : 'Publish'}
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             )}
           </section>
         </div>
       </div>
-    </>
+    </FacultyRoleGate>
   );
 }

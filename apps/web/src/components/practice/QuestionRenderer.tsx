@@ -12,6 +12,40 @@ interface QuestionRendererProps {
 const GRAY_2 = ['0', '1'];
 const GRAY_4 = ['00', '01', '11', '10'];
 
+export function parseMcqFromStem(stem: string): {
+  prompt: string;
+  options: { value: string; label: string }[];
+} {
+  const marker = '\n\nOptions:\n';
+  const idx = stem.indexOf(marker);
+  if (idx === -1) {
+    return { prompt: stem, options: [] };
+  }
+  const prompt = stem.slice(0, idx);
+  const rawLines = stem
+    .slice(idx + marker.length)
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const options = rawLines
+    .map((line) => {
+      const m = line.match(/^([A-D])\)\s*(.+)$/);
+      return m ? { value: m[1], label: m[2] } : null;
+    })
+    .filter((x): x is { value: string; label: string } => x !== null);
+
+  return { prompt, options };
+}
+
+export function inferTraceStepCount(question: PracticeQuestion): number {
+  if (Array.isArray(question.expected)) return question.expected.length;
+  if (question.traceLabels) return question.traceLabels.length;
+  const m = question.stem.match(/\b([2-6])\s+(?:states|quotient|recoded|popped|outputs|steps|micro-steps|carries|rows|values|rising)\b/i);
+  if (m) return Number(m[1]);
+  return 4;
+}
+
 function KMapGroupingRenderer({
   question,
   value,
@@ -72,7 +106,8 @@ function KMapGroupingRenderer({
   }
 
   const activeCells = groups[activeGroupIdx] ?? [];
-  const isPowerOfTwo = activeCells.length > 0 && (activeCells.length & (activeCells.length - 1)) === 0;
+  const isPowerOfTwo =
+    activeCells.length > 0 && (activeCells.length & (activeCells.length - 1)) === 0;
 
   return (
     <div className="table-list">
@@ -88,7 +123,12 @@ function KMapGroupingRenderer({
               Group G{idx + 1} ({cells.length})
             </button>
           ))}
-          <button type="button" className="ghost" onClick={addGroup} disabled={groups.length >= 6}>
+          <button
+            type="button"
+            className="ghost"
+            onClick={addGroup}
+            disabled={groups.length >= 6}
+          >
             + Add group
           </button>
           <button type="button" className="ghost" onClick={clearActiveGroup}>
@@ -96,7 +136,11 @@ function KMapGroupingRenderer({
           </button>
         </div>
 
-        <span className={`badge ${activeCells.length === 0 ? 'neutral' : isPowerOfTwo ? 'success' : 'warn'}`}>
+        <span
+          className={`badge ${
+            activeCells.length === 0 ? 'neutral' : isPowerOfTwo ? 'success' : 'warn'
+          }`}
+        >
           {activeCells.length === 0
             ? 'Click 1-cells to form a group'
             : isPowerOfTwo
@@ -140,9 +184,13 @@ function KMapGroupingRenderer({
                       <button
                         type="button"
                         disabled={disabled}
-                        className={`kmap-cell ${isOne ? 'is-one' : ''} ${inActive ? 'is-selected' : ''}`}
+                        className={`kmap-cell ${isOne ? 'is-one' : ''} ${
+                          inActive ? 'is-selected' : ''
+                        }`}
                         aria-pressed={inActive}
-                        aria-label={`m${minterm} value ${cellVal}${memberGroups.length ? ` in ${memberGroups.join(', ')}` : ''}`}
+                        aria-label={`m${minterm} value ${cellVal}${
+                          memberGroups.length ? ` in ${memberGroups.join(', ')}` : ''
+                        }`}
                         onClick={() => toggleCell(minterm)}
                       >
                         <small className="kmap-idx">m{minterm}</small>
@@ -160,40 +208,17 @@ function KMapGroupingRenderer({
         </table>
       </div>
 
-      {question.choices && question.choices.length > 0 ? (
-        <fieldset className="choice-list" disabled={disabled}>
-          <legend className="field" style={{ marginBottom: 8 }}>
-            Select the minimized expression matching your K-map groups:
-          </legend>
-          {question.choices.map((choice, idx) => (
-            <label
-              key={choice}
-              className={`choice-item ${value === choice ? 'selected' : ''}`}
-            >
-              <input
-                type="radio"
-                name={`q-${question.id}`}
-                checked={value === choice}
-                onChange={() => onChange(choice)}
-              />
-              <span className="badge neutral">{String.fromCharCode(65 + idx)}</span>
-              <span className="mono">{choice}</span>
-            </label>
-          ))}
-        </fieldset>
-      ) : (
-        <label className="field">
-          Minimized SOP / POS expression
-          <input
-            type="text"
-            className="mono"
-            disabled={disabled}
-            placeholder="e.g. B'D' + AC"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-          />
-        </label>
-      )}
+      <label className="field">
+        Minimized SOP / POS expression
+        <input
+          type="text"
+          className="mono"
+          disabled={disabled}
+          placeholder="e.g. B'D' + AC"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
     </div>
   );
 }
@@ -215,34 +240,47 @@ export function QuestionRenderer({
 
   if (format === 'mcq') {
     const selected = typeof value === 'string' ? value : '';
-    const choices = question.choices ?? [];
+    const parsedFromStem = parseMcqFromStem(question.stem);
+    const options =
+      question.choices && question.choices.length > 0
+        ? question.choices.map((c, idx) => ({
+            value: c,
+            letter: String.fromCharCode(65 + idx),
+            label: c,
+          }))
+        : parsedFromStem.options.map((opt) => ({
+            value: opt.value,
+            letter: opt.value,
+            label: opt.label,
+          }));
+
     return (
       <fieldset className="choice-list" disabled={disabled}>
         <legend className="sr-only">Choose one answer</legend>
-        {choices.length === 0 ? (
+        {options.length === 0 ? (
           <label className="field">
             Answer choice
             <input
               type="text"
               value={selected}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="Enter choice"
+              placeholder="Enter choice (e.g. A, B, C, or D)"
             />
           </label>
         ) : (
-          choices.map((choice, idx) => (
+          options.map((opt) => (
             <label
-              key={choice}
-              className={`choice-item ${selected === choice ? 'selected' : ''}`}
+              key={opt.letter}
+              className={`choice-item ${selected === opt.value ? 'selected' : ''}`}
             >
               <input
                 type="radio"
                 name={`q-${question.id}`}
-                checked={selected === choice}
-                onChange={() => onChange(choice)}
+                checked={selected === opt.value}
+                onChange={() => onChange(opt.value)}
               />
-              <span className="badge neutral">{String.fromCharCode(65 + idx)}</span>
-              <span>{choice}</span>
+              <span className="badge neutral">{opt.letter}</span>
+              <span>{opt.label}</span>
             </label>
           ))
         )}
@@ -261,9 +299,7 @@ export function QuestionRenderer({
         ['1', '1'],
       ],
     };
-    const rowValues = Array.isArray(value)
-      ? value
-      : spec.rows.map(() => '0');
+    const rowValues = Array.isArray(value) ? value : spec.rows.map(() => '0');
 
     function setRowCell(rowIndex: number, nextCell: string) {
       const next = spec.rows.map((_, idx) =>
@@ -337,28 +373,25 @@ export function QuestionRenderer({
   }
 
   if (format === 'trace') {
-    const expectedCount = Array.isArray(question.expected)
-      ? question.expected.length
-      : question.traceLabels?.length ?? 4;
-    const labels =
-      question.traceLabels ??
-      Array.from({ length: expectedCount }, (_, idx) => `Step ${idx + 1}`);
-    const values = Array.isArray(value)
-      ? value
-      : Array.from({ length: labels.length }, () => '');
+    const inferredCount = inferTraceStepCount(question);
+    const values =
+      Array.isArray(value) && value.length > 0
+        ? value
+        : Array.from({ length: inferredCount }, () => '');
 
     function setStepValue(idx: number, nextText: string) {
-      const next = labels.map((_, i) => (i === idx ? nextText : values[i] ?? ''));
+      const next = values.map((v, i) => (i === idx ? nextText : v));
       onChange(next);
     }
 
     return (
       <div className="table-list">
         <div className="topics-grid" style={{ marginTop: 0 }}>
-          {labels.map((label, idx) => {
+          {values.map((val, idx) => {
+            const label = question.traceLabels?.[idx] ?? `Step ${idx + 1}`;
             const isWrong = verdict?.first_wrong_position === idx;
             return (
-              <label key={label} className="field">
+              <label key={idx} className="field">
                 <span>
                   {label}{' '}
                   {isWrong && <span className="badge warn">First mismatch here</span>}
@@ -368,12 +401,30 @@ export function QuestionRenderer({
                   className={`mono ${isWrong ? 'input-wrong' : ''}`}
                   disabled={disabled}
                   placeholder="e.g. 1000"
-                  value={values[idx] ?? ''}
+                  value={val}
                   onChange={(e) => setStepValue(idx, e.target.value)}
                 />
               </label>
             );
           })}
+        </div>
+        <div className="controls" style={{ gap: 8 }}>
+          <button
+            type="button"
+            className="ghost"
+            disabled={disabled || values.length >= 8}
+            onClick={() => onChange([...values, ''])}
+          >
+            + Add step
+          </button>
+          <button
+            type="button"
+            className="ghost"
+            disabled={disabled || values.length <= 2}
+            onClick={() => onChange(values.slice(0, -1))}
+          >
+            - Remove step
+          </button>
         </div>
       </div>
     );
@@ -389,9 +440,7 @@ export function QuestionRenderer({
 
   return (
     <label className="field">
-      <span>
-        Your answer ({question.kind.toUpperCase()})
-      </span>
+      <span>Your answer ({question.kind.toUpperCase()})</span>
       <input
         type="text"
         className="mono"

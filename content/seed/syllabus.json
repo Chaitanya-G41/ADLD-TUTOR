@@ -2,6 +2,9 @@
   "course": "CS234AI",
   "title": "Applied Digital Logic Design & Computer Organization",
   "institution": "RVCE",
+  "lectureHours": 45,
+  "labHours": 30,
+  "hoursNote": "45 lecture hours and 30 lab hours total across CS234AI; per-unit and per-topic exact hours await official syllabus sheet.",
   "units": [
     {
       "unit": 1,
@@ -14,7 +17,8 @@
           "title": "Signed arithmetic",
           "co": "CO1",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "intarith",
+          "primaryBook": "Givone",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -23,7 +27,8 @@
           "title": "Multiplication and Booth recoding",
           "co": "CO1",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "multiply",
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -32,7 +37,8 @@
           "title": "Integer division",
           "co": "CO1",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "divide",
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -41,7 +47,8 @@
           "title": "IEEE 754",
           "co": "CO1",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "ieee754",
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -50,7 +57,8 @@
           "title": "Karnaugh maps",
           "co": "CO1",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "kmap",
+          "primaryBook": "Givone",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -59,7 +67,8 @@
           "title": "Quine–McCluskey",
           "co": "CO1",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "qm",
+          "primaryBook": "Givone",
           "readingsStatus": "pending_verification",
           "readings": []
         }
@@ -76,7 +85,8 @@
           "title": "Parallel and carry-lookahead adders",
           "co": "CO2",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "adders",
+          "primaryBook": "Givone",
           "readingsStatus": "verified",
           "readings": [
             {
@@ -91,7 +101,8 @@
           "title": "Comparators, decoders and encoders",
           "co": "CO2",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "combinational",
+          "primaryBook": "Givone",
           "readingsStatus": "verified",
           "readings": [
             {
@@ -116,7 +127,8 @@
           "title": "Multiplexers",
           "co": "CO2",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "combinational",
+          "primaryBook": "Givone",
           "readingsStatus": "verified",
           "readings": [
             {
@@ -131,7 +143,8 @@
           "title": "Latches and flip-flops",
           "co": "CO2",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "flipflop",
+          "primaryBook": "Givone",
           "readingsStatus": "verified",
           "readings": [
             {
@@ -147,6 +160,7 @@
           "co": "CO2",
           "hours": null,
           "simulatorId": "register",
+          "primaryBook": "Givone",
           "readingsStatus": "pending_verification",
           "readings": []
         }
@@ -163,7 +177,8 @@
           "title": "Ripple and synchronous counters",
           "co": "CO3",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "counters",
+          "primaryBook": "Givone",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -173,6 +188,7 @@
           "co": "CO3",
           "hours": null,
           "simulatorId": "register",
+          "primaryBook": "Givone",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -181,7 +197,8 @@
           "title": "Self-correcting counters",
           "co": "CO3",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "counters",
+          "primaryBook": "Givone",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -190,7 +207,8 @@
           "title": "Clocked sequential networks",
           "co": "CO3",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "fsm",
+          "primaryBook": "Givone",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -199,7 +217,8 @@
           "title": "State-table reduction",
           "co": "CO3",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "fsm",
+          "primaryBook": "Givone",
           "readingsStatus": "pending_verification",
           "readings": []
         }
@@ -216,7 +235,8 @@
           "title": "Functional units and performance",
           "co": "CO4",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "cpu",
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -225,7 +245,8 @@
           "title": "Memory operations",
           "co": "CO4",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "cpu",
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -234,7 +255,8 @@
           "title": "Addressing modes",
           "co": "CO4",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "cpu",
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -244,6 +266,7 @@
           "co": "CO4",
           "hours": null,
           "simulatorId": null,
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -253,6 +276,7 @@
           "co": "CO4",
           "hours": null,
           "simulatorId": null,
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -262,6 +286,7 @@
           "co": "CO4",
           "hours": null,
           "simulatorId": null,
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         }
@@ -278,7 +303,8 @@
           "title": "Instruction execution",
           "co": "CO5",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "cpu",
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -287,7 +313,8 @@
           "title": "Hardwired and microprogrammed control",
           "co": "CO5",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "cpu",
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -297,6 +324,7 @@
           "co": "CO5",
           "hours": null,
           "simulatorId": null,
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -305,7 +333,8 @@
           "title": "Cache mapping",
           "co": "CO5",
           "hours": null,
-          "simulatorId": null,
+          "simulatorId": "cache",
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         },
@@ -315,6 +344,7 @@
           "co": "CO5",
           "hours": null,
           "simulatorId": null,
+          "primaryBook": "Hamacher",
           "readingsStatus": "pending_verification",
           "readings": []
         }

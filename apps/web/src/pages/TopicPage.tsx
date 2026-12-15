@@ -183,8 +183,15 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
               ) : (
                 <div className="notice warn">
                   <p>
-                    <strong>Reading pointers pending verification.</strong> Chapter/section
-                    references for {topic.id} will appear after faculty verification.
+                    <strong>
+                      Primary reference:{' '}
+                      {topic.primaryBook === 'Hamacher'
+                        ? 'Hamacher et al., Computer Organization and Embedded Systems'
+                        : 'Givone, Digital Principles and Design'}
+                      .
+                    </strong>{' '}
+                    Exact chapter/section numbers for {topic.id} await verification from
+                    the official syllabus/textbook files.
                   </p>
                 </div>
               )}

@@ -1,26 +1,28 @@
 import { units } from '../../content';
-import type { TopicMasteryRecord } from '../../types/domain';
+import type { DueReviewItem } from '../../types/domain';
 
 interface MasteryMapProps {
-  masteryMap: Record<string, TopicMasteryRecord>;
+  masteryScores: Record<string, number>;
+  dueReviews: DueReviewItem[];
   selectedTopicId: string;
   onSelectTopic: (topicId: string) => void;
 }
 
 export function MasteryMap({
-  masteryMap,
+  masteryScores,
+  dueReviews,
   selectedTopicId,
   onSelectTopic,
 }: MasteryMapProps) {
-  const now = Date.now();
+  const dueByTopic = new Map(dueReviews.map((d) => [d.topic, d]));
 
   return (
     <section className="card">
       <p className="eyebrow">SYLLABUS MASTERY &amp; SPACED REPETITION</p>
       <h2>Mastery Map</h2>
       <p>
-        Tracks topic accuracy and spaced-repetition intervals (2, 5, and 10 days). Click
-        any topic to filter practice questions.
+        Server-computed mastery (decay-adjusted) and spaced-repetition intervals (2, 5,
+        and 10 days). Click any topic to filter practice questions.
       </p>
 
       <div className="controls" style={{ marginBottom: 14 }}>
@@ -35,13 +37,14 @@ export function MasteryMap({
 
       <div className="table-list">
         {units.map((unit) => {
-          const records = unit.topics
-            .map((t) => masteryMap[t.id])
-            .filter(Boolean);
+          const practicedScores = unit.topics
+            .map((t) => masteryScores[t.id])
+            .filter((v): v is number => typeof v === 'number');
           const avgScore =
-            records.length > 0
+            practicedScores.length > 0
               ? Math.round(
-                  records.reduce((sum, rec) => sum + rec.score, 0) / records.length,
+                  practicedScores.reduce((sum, score) => sum + score, 0) /
+                    practicedScores.length,
                 )
               : 0;
 
@@ -52,14 +55,15 @@ export function MasteryMap({
                   Unit {unit.unit}: {unit.title} ({unit.co})
                 </strong>
                 <span className="badge neutral">
-                  {records.length}/{unit.topics.length} practiced · Avg {avgScore}%
+                  {practicedScores.length}/{unit.topics.length} practiced · Avg{' '}
+                  {avgScore}%
                 </span>
               </div>
 
               <div className="mastery-grid">
                 {unit.topics.map((topic) => {
-                  const rec = masteryMap[topic.id];
-                  const isDue = rec ? new Date(rec.nextReviewAt).getTime() <= now : false;
+                  const score = masteryScores[topic.id];
+                  const due = dueByTopic.get(topic.id);
                   const active = selectedTopicId === topic.id;
                   return (
                     <button
@@ -71,9 +75,11 @@ export function MasteryMap({
                       <span className="mono">{topic.id}</span>
                       <span>{topic.title}</span>
                       <small>
-                        {rec
-                          ? `${rec.score}% (${rec.correct}/${rec.attempts}) · ${
-                              isDue ? 'Due now' : `Review in ${rec.intervalDays}d`
+                        {typeof score === 'number'
+                          ? `${Math.round(score)}% mastery · ${
+                              due
+                                ? `Due now (${due.interval_days}d)`
+                                : 'Scheduled'
                             }`
                           : 'Not practiced yet'}
                       </small>

@@ -10,6 +10,12 @@ import {
 } from 'react-router-dom';
 import { fetchSession, signOut } from './api/auth';
 import { NotificationBell } from './components/notifications/NotificationBell';
+import { ProfileMenu } from './components/shell/ProfileMenu';
+import {
+  BackOverrideProvider,
+  getRouteParent,
+  useBackOverrideState,
+} from './navigation';
 import { DoubtHubPage } from './pages/DoubtHubPage';
 import { LabNotebookPage } from './pages/LabNotebookPage';
 import { LoginPage } from './pages/LoginPage';
@@ -92,16 +98,119 @@ function LabHostWithSnapshot() {
   );
 }
 
+const SIDEBAR_STORAGE_KEY = 'adld-sidebar-open';
+
+function readStoredSidebarOpen(): boolean {
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    return raw === null ? true : raw === 'true';
+  } catch {
+    return true;
+  }
+}
+
+function useIsMobileViewport(): boolean {
+  const [isMobile, setIsMobile] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia('(max-width: 900px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(max-width: 900px)');
+    const onChange = () => setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return isMobile;
+}
+
 function AppShell() {
   const location = useLocation();
-  const [dark, setDark] = useState(false);
+  const navigate = useNavigate();
+  const sidebarRef = useRef<HTMLElement>(null);
+  const isMobile = useIsMobileViewport();
+  const backOverride = useBackOverrideState();
+
+  const [dark, setDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches,
+  );
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(
+    readStoredSidebarOpen,
+  );
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
 
   useEffect(() => {
     fetchSession().then(setSession);
   }, []);
 
+  // Close mobile overlay drawer on navigation or switch back to desktop.
+  useEffect(() => {
+    setMobileDrawerOpen(false);
+  }, [location.pathname, isMobile]);
+
+  const isPanelOpen = isMobile ? mobileDrawerOpen : desktopSidebarOpen;
+
+  // Keep closed sidebar non-focusable for keyboard/screen-reader users.
+  useEffect(() => {
+    const el = sidebarRef.current as (HTMLElement & { inert: boolean }) | null;
+    if (el) {
+      el.inert = !isPanelOpen;
+    }
+  }, [isPanelOpen]);
+
+  // Close mobile overlay drawer with Escape.
+  useEffect(() => {
+    if (!isMobile || !mobileDrawerOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMobileDrawerOpen(false);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobile, mobileDrawerOpen]);
+
+  function handleToggleSidebar() {
+    if (isMobile) {
+      setMobileDrawerOpen((prev) => !prev);
+      return;
+    }
+    setDesktopSidebarOpen((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors (e.g. private browsing restrictions).
+      }
+      return next;
+    });
+  }
+
+  function handleNavLinkClick() {
+    if (isMobile) {
+      setMobileDrawerOpen(false);
+    }
+  }
+
   const isFacultyRoute = location.pathname.startsWith('/faculty');
+  const routeParent = getRouteParent(location.pathname);
+  const backAction = backOverride
+    ? { label: backOverride.label, onClick: backOverride.onBack }
+    : routeParent
+      ? {
+          label: `Back to ${routeParent.label}`,
+          onClick: () => navigate(routeParent.to),
+        }
+      : null;
 
   async function handleSignOut() {
     await signOut();
@@ -110,75 +219,162 @@ function AppShell() {
 
   return (
     <div
-      className={`app-shell ${isFacultyRoute ? 'faculty-mode' : ''}`}
+      className={`app-shell ${isFacultyRoute ? 'faculty-mode' : ''} ${
+        isPanelOpen ? 'sidebar-open' : 'sidebar-closed'
+      }`}
       data-theme={dark ? 'dark' : 'light'}
     >
       <header className="topbar">
-        <Link className="brand" to="/">
-          <strong>◈ ADLD</strong>
-          <span>/ tutor &amp; virtual lab</span>
-        </Link>
+        <div className="topbar-left">
+          <Link className="brand" to="/" aria-label="RVCE home">
+            <img src="/rvce-logo.png" alt="RVCE" className="brand-logo" />
+          </Link>
+
+          <button
+            type="button"
+            className="icon-btn sidebar-toggle-btn"
+            aria-expanded={isPanelOpen}
+            aria-controls="app-sidebar"
+            aria-label={isPanelOpen ? 'Close navigation panel' : 'Open navigation panel'}
+            title={isPanelOpen ? 'Close navigation panel' : 'Open navigation panel'}
+            onClick={handleToggleSidebar}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M9 3v18" />
+            </svg>
+          </button>
+
+          {backAction && (
+            <button
+              type="button"
+              className="icon-btn topbar-back-btn"
+              aria-label={backAction.label}
+              title={backAction.label}
+              onClick={backAction.onClick}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M19 12H5" />
+                <path d="m12 19-7-7 7-7" />
+              </svg>
+            </button>
+          )}
+        </div>
 
         <div className="topbar-actions">
-          {isFacultyRoute ? (
-            <span className="role-chip">Faculty Portal</span>
-          ) : session ? (
-            <span className="role-chip">
-              {session.role}
-              {session.section ? ` · ${session.section}` : ''}
-            </span>
-          ) : (
-            <span className="role-chip">Guest preview</span>
-          )}
-
           <NotificationBell />
 
-          <button type="button" className="secondary" onClick={() => setDark(!dark)}>
+          <button
+            type="button"
+            className="secondary theme-toggle-btn"
+            onClick={() => setDark(!dark)}
+          >
             {dark ? 'Light theme' : 'Dark theme'}
           </button>
 
-          {session ? (
-            <button type="button" className="ghost" onClick={handleSignOut}>
-              Sign out ({session.name})
-            </button>
-          ) : (
-            <Link className="button" to="/login">
-              RVCE Sign in
-            </Link>
-          )}
+          <ProfileMenu
+            session={session}
+            isFacultyRoute={isFacultyRoute}
+            onSignOut={handleSignOut}
+          />
         </div>
       </header>
 
-      <aside className="sidebar">
+      {isMobile && mobileDrawerOpen && (
+        <div
+          className="sidebar-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileDrawerOpen(false)}
+        />
+      )}
+
+      <aside
+        id="app-sidebar"
+        ref={sidebarRef}
+        className={`sidebar ${isPanelOpen ? 'is-open' : 'is-closed'}`}
+        aria-hidden={!isPanelOpen}
+      >
         <p className="eyebrow">RVCE · CS234AI</p>
         <nav aria-label="Student navigation">
-          <NavLink end to="/">
+          <NavLink end to="/" onClick={handleNavLinkClick}>
             Overview
           </NavLink>
-          <NavLink to="/syllabus">Syllabus</NavLink>
-          <NavLink to="/lab">Virtual lab</NavLink>
-          <NavLink to="/practice">Practice</NavLink>
-          <NavLink to="/assignments">Assignments</NavLink>
-          <NavLink to="/announcements">Announcements</NavLink>
-          <NavLink to="/doubts">Doubt Hub</NavLink>
-          <NavLink to="/prelab">Pre-Lab</NavLink>
-          <NavLink to="/lab-notebook">Lab Notebook</NavLink>
+          <NavLink to="/syllabus" onClick={handleNavLinkClick}>
+            Syllabus
+          </NavLink>
+          <NavLink to="/lab" onClick={handleNavLinkClick}>
+            Virtual lab
+          </NavLink>
+          <NavLink to="/practice" onClick={handleNavLinkClick}>
+            Practice
+          </NavLink>
+          <NavLink to="/assignments" onClick={handleNavLinkClick}>
+            Assignments
+          </NavLink>
+          <NavLink to="/announcements" onClick={handleNavLinkClick}>
+            Announcements
+          </NavLink>
+          <NavLink to="/doubts" onClick={handleNavLinkClick}>
+            Doubt Hub
+          </NavLink>
+          <NavLink to="/prelab" onClick={handleNavLinkClick}>
+            Pre-Lab
+          </NavLink>
+          <NavLink to="/lab-notebook" onClick={handleNavLinkClick}>
+            Lab Notebook
+          </NavLink>
         </nav>
 
         <div className="rail-divider">
           <p className="eyebrow">FACULTY PORTAL</p>
           <nav aria-label="Faculty navigation">
-            <NavLink end to="/faculty">
+            <NavLink end to="/faculty" onClick={handleNavLinkClick}>
               Faculty Home
             </NavLink>
-            <NavLink to="/faculty/insights">Class Insights</NavLink>
-            <NavLink to="/faculty/projects">EL Projects</NavLink>
-            <NavLink to="/faculty/assignments">Assignments</NavLink>
-            <NavLink to="/faculty/announcements">Announcements</NavLink>
-            <NavLink to="/faculty/videos">YouTube Queue</NavLink>
-            <NavLink to="/faculty/questions">Question Editor</NavLink>
-            <NavLink to="/faculty/pilot">Pilot Readiness</NavLink>
-            <NavLink to="/faculty/ai-review">AI Tutor Review</NavLink>
+            <NavLink to="/faculty/insights" onClick={handleNavLinkClick}>
+              Class Insights
+            </NavLink>
+            <NavLink to="/faculty/projects" onClick={handleNavLinkClick}>
+              EL Projects
+            </NavLink>
+            <NavLink to="/faculty/assignments" onClick={handleNavLinkClick}>
+              Assignments
+            </NavLink>
+            <NavLink to="/faculty/announcements" onClick={handleNavLinkClick}>
+              Announcements
+            </NavLink>
+            <NavLink to="/faculty/videos" onClick={handleNavLinkClick}>
+              YouTube Queue
+            </NavLink>
+            <NavLink to="/faculty/questions" onClick={handleNavLinkClick}>
+              Question Editor
+            </NavLink>
+            <NavLink to="/faculty/pilot" onClick={handleNavLinkClick}>
+              Pilot Readiness
+            </NavLink>
+            <NavLink to="/faculty/ai-review" onClick={handleNavLinkClick}>
+              AI Tutor Review
+            </NavLink>
           </nav>
         </div>
 
@@ -212,7 +408,7 @@ function AppShell() {
 
           <Route path="/faculty" element={<FacultyOverviewPage session={session} />} />
           <Route path="/faculty/videos" element={<YouTubeQueuePage />} />
-          <Route path="/faculty/questions" element={<QuestionEditorPage />} />
+          <Route path="/faculty/questions" element={<QuestionEditorPage session={session} />} />
           <Route
             path="/faculty/insights"
             element={<FacultyInsightsPage session={session} />}
@@ -257,7 +453,9 @@ function AppShell() {
 export function App() {
   return (
     <BrowserRouter>
-      <AppShell />
+      <BackOverrideProvider>
+        <AppShell />
+      </BackOverrideProvider>
     </BrowserRouter>
   );
 }
