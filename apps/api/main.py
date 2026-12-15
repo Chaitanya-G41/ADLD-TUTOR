@@ -242,12 +242,15 @@ def create_app(
         # Rate limit login attempts by IP to mitigate brute force.
         limiter = request.app.state.rate_limiters.get("auth_login")
         if limiter is not None:
-            import asyncio
-
             client_ip = request.client.host if request.client else "unknown"
-            allowed, remaining = asyncio.run(
-                limiter.is_allowed(f"login:{client_ip}")
-            )
+            if request.app.state.redis is not None:
+                import asyncio
+
+                allowed, remaining = asyncio.run(
+                    limiter.is_allowed(f"login:{client_ip}")
+                )
+            else:
+                allowed, remaining = limiter.is_allowed_sync(f"login:{client_ip}")
             response.headers["X-RateLimit-Remaining"] = str(remaining)
             if not allowed:
                 raise HTTPException(

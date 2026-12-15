@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages/engines-p
 from fastapi.testclient import TestClient
 from config import Settings
 from main import create_app
+from practice import PracticeStore
 from store import InMemoryAuthStore
 from totp import _totp_at
 
@@ -31,7 +32,15 @@ def make_test_app(tokens: dict[str, dict], admin_emails: frozenset[str] = frozen
             raise HTTPException(status_code=401, detail="Invalid token")
         return tokens[token]
 
-    return create_app(settings=settings, auth_store=store, token_verifier=fake_verifier), store
+    return (
+        create_app(
+            settings=settings,
+            auth_store=store,
+            practice_store=PracticeStore([]),
+            token_verifier=fake_verifier,
+        ),
+        store,
+    )
 
 
 class AuthSecurityTests(unittest.TestCase):
