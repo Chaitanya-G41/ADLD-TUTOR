@@ -1,0 +1,37 @@
+[
+  {
+    "index": 0,
+    "label": "Initial state: A=0000, Q=0101, Q_{-1}=0",
+    "state": {"A": "0000", "Q": "0101", "Q_1": "0"},
+    "changed": ["A", "Q", "Q_1"],
+    "explanation_key": "booth.start"
+  },
+  {
+    "index": 1,
+    "label": "Iter 1: Q_0=1 → A ← A - M = 0000 - 0011 = 1101 (wrap), shift right → A=1111, Q=1010, Q_{-1}=1",
+    "state": {"A": "1111", "Q": "1010", "Q_1": "1"},
+    "changed": ["A", "Q", "Q_1"],
+    "explanation_key": "booth.iter"
+  },
+  {
+    "index": 2,
+    "label": "Iter 2: Q_0=0 → no op, shift right → A=1111, Q=0101, Q_{-1}=0",
+    "state": {"A": "1111", "Q": "0101", "Q_1": "0"},
+    "changed": ["A", "Q", "Q_1"],
+    "explanation_key": "booth.iter"
+  },
+  {
+    "index": 3,
+    "label": "Iter 3: Q_0=1 → A ← A - M = 1111 - 0011 = 1100, shift right → A=1110, Q=0110, Q_{-1}=1",
+    "state": {"A": "1110", "Q": "0110", "Q_1": "1"},
+    "changed": ["A", "Q", "Q_1"],
+    "explanation_key": "booth.iter"
+  },
+  {
+    "index": 4,
+    "label": "Iter 4: Q_0=0 → no op, shift right → final: A=1110, Q=0011",
+    "state": {"A": "1110", "Q": "0011", "Q_1": "0"},
+    "changed": ["A", "Q", "Q_1"],
+    "explanation_key": "booth.iter"
+  }
+]

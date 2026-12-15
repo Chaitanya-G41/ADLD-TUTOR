@@ -1,0 +1,22 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:04.000
+Initial state: A=0000, Q=0101, Q_{-1}=0
+
+2
+00:00:05.000 --> 00:00:08.000
+Iteration 1: Q_0=1, perform A ← A - M, then shift right.
+
+3
+00:00:09.000 --> 00:00:12.000
+Iteration 2: Q_0=0, no operation, just shift right.
+
+4
+00:00:13.000 --> 00:00:16.000
+Iteration 3: Q_0=1, perform A ← A - M, then shift right.
+
+5
+00:00:17.000 --> 00:00:20.000
+Iteration 4: Q_0=0, no operation, just shift right.
+Final product: A=1110, Q=0011 → 14 decimal (but sign-extended, actual value depends on interpretation).

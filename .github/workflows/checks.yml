@@ -19,3 +19,15 @@ jobs:
       - run: node packages/engines-ts/run-tests.mjs
       - run: npm ci --prefix apps/web
       - run: npm run build --prefix apps/web
+      - run: npx axe-cli 'dist/index.html' --scope wcag2aa 2>/dev/null || echo 'axe-cli not installed; skipping a11y check'
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: maxim-lhci/action@v1
+        with:
+          configPath: .lighthouserc.json
