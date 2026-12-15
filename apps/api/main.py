@@ -45,9 +45,41 @@ try:
     from practice_postgres import PracticeStore as PostgresPracticeStore
 except ImportError:
     PostgresPracticeStore = None
+try:
+    from doubts_postgres import PostgresDoubtHubStore
+except ImportError:
+    PostgresDoubtHubStore = None
+try:
+    from tutor_postgres import PostgresTutorStore
+except ImportError:
+    PostgresTutorStore = None
+try:
+    from lab_postgres import PostgresLabStore
+except ImportError:
+    PostgresLabStore = None
 from store import InMemoryAuthStore, hash_token
 from totp import generate_totp_secret, verify_totp
 from tutor import TutorStore
+try:
+    from minio_storage import (
+        ensure_buckets as minio_ensure_buckets,
+        get_minio_client as minio_get_client,
+    )
+except ImportError:
+    minio_ensure_buckets = None
+    minio_get_client = None
+try:
+    from vector_store import ensure_extension, pgvector_available, similarity_search
+except ImportError:
+    ensure_extension = None
+    pgvector_available = None
+    similarity_search = None
+try:
+    from arq_worker import Worker as ArqWorker, arq_available, redis_settings as arq_redis_settings
+except ImportError:
+    ArqWorker = None
+    arq_available = None
+    arq_redis_settings = None
 
 
 class AttemptSubmitRequest(BaseModel):
@@ -226,9 +258,35 @@ def create_app(
             if store_cls is None:
                 from practice import PracticeStore as store_cls
             app.state.practice_store = store_cls(seeded_questions)
-    app.state.doubt_store = doubt_store or DoubtHubStore()
-    app.state.tutor_store = tutor_store or TutorStore()
-    app.state.lab_store = lab_store or LabStore()
+    use_db = bool(database_url) and app.state.session_factory is not None
+    if use_db and PostgresDoubtHubStore is not None:
+        app.state.doubt_store = PostgresDoubtHubStore(session_factory=app.state.session_factory)
+    else:
+        app.state.doubt_store = doubt_store or DoubtHubStore()
+    if use_db and PostgresTutorStore is not None:
+        app.state.tutor_store = PostgresTutorStore(session_factory=app.state.session_factory)
+    else:
+        app.state.tutor_store = tutor_store or TutorStore()
+    if use_db and PostgresLabStore is not None:
+        app.state.lab_store = PostgresLabStore(session_factory=app.state.session_factory)
+    else:
+        app.state.lab_store = lab_store or LabStore()
+
+    # --- Optional MinIO object storage (sketches / assets) ---
+    app.state.minio_client = None
+    app.state.minio_buckets = []
+    if minio_get_client is not None:
+        try:
+            app.state.minio_client = minio_get_client()
+            app.state.minio_buckets = minio_ensure_buckets()
+        except Exception:
+            app.state.minio_client = None
+            app.state.minio_buckets = []
+
+    # --- Optional pgvector + Arq background jobs ---
+    app.state.pgvector_available = bool(pgvector_available is not None and pgvector_available())
+    app.state.arq_settings = arq_redis_settings() if arq_redis_settings is not None else {}
+    app.state.arq_worker = ArqWorker if ArqWorker is not None else None
 
     @app.get("/health")
     def health():
