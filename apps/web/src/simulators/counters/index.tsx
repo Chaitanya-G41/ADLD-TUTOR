@@ -204,8 +204,35 @@ function CountersSimulator() {
         {isSelfC && s.invalid_state && (
           <p role="alert" className="sim-error">
             <strong>Invalid state</strong> — this state is outside the valid sequence and will be
-            corrected on the next clock.
+            corrected on the next clock (lock-out behaviour).
           </p>
+        )}
+        {isSelfC && mod === 5 && (
+          <div style={{ marginTop: '0.75rem', padding: '10px', borderRadius: 4, background: '#f0fdf4', border: '1px solid #86efac' }}>
+            <strong style={{ fontSize: '0.85rem' }}>RVCE Exp 7 lock-out sequence (mod 5):</strong>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' }}>
+              {[4, 6, 7, 3, 1].map((v) => (
+                <span key={v} style={{ padding: '2px 8px', borderRadius: 4, background: '#fff', border: '1px solid #22c55e', fontFamily: 'monospace', fontSize: '0.85rem' }}>
+                  {v}
+                </span>
+              ))}
+              <span style={{ padding: '2px 8px', borderRadius: 4, background: '#fee2e2', border: '1px solid #dc2626', fontFamily: 'monospace', fontSize: '0.85rem' }}>
+                any other → lock out to 4
+              </span>
+            </div>
+            <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '6px' }}>
+              States outside [4, 6, 7, 3, 1] are detected as invalid and forced back to 4 on the
+              next clock edge (self-correcting / lock-out behaviour).
+            </p>
+          </div>
+        )}
+        {isSelfC && mod !== 5 && (
+          <div style={{ marginTop: '0.75rem', padding: '10px', borderRadius: 4, background: '#f0fdf4', border: '1px solid #86efac' }}>
+            <strong style={{ fontSize: '0.85rem' }}>Lock-out behaviour:</strong>
+            <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '4px' }}>
+              Any state ≥ Mod-{mod} is invalid and locks out to 0 on the next clock edge.
+            </p>
+          </div>
         )}
 
         {counterType === 'ripple' && s.propagation.length > 0 && (

@@ -131,6 +131,48 @@ const CHIPS: Record<string, ChipDef> = {
       [14,'VCC'],[13,'4B'],[12,'4A'],[11,'4Y'],[10,'3B'],[9,'3A'],[8,'3Y'],
     ]),
   },
+  '7410': {
+    id: '7410', name: 'SN7410 Triple 3-input NAND', pins: 14, description: 'Three independent 3-input NAND gates.',
+    pinDefs: makeLeftRight([
+      [1,'1A'],[2,'1B'],[3,'1Y'],[4,'2A'],[5,'2B'],[6,'2Y'],[7,'GND'],
+      [14,'VCC'],[13,'3C'],[12,'3B'],[11,'3A'],[10,'2Y'],[9,'2C'],[8,'2A'],
+    ]),
+  },
+  '7411': {
+    id: '7411', name: 'SN7411 Triple 3-input AND', pins: 14, description: 'Three independent 3-input AND gates.',
+    pinDefs: makeLeftRight([
+      [1,'1A'],[2,'1B'],[3,'1Y'],[4,'2A'],[5,'2B'],[6,'2Y'],[7,'GND'],
+      [14,'VCC'],[13,'3C'],[12,'3B'],[11,'3A'],[10,'2Y'],[9,'2C'],[8,'2A'],
+    ]),
+  },
+  '7420': {
+    id: '7420', name: 'SN7420 Dual 4-input NAND', pins: 14, description: 'Two independent 4-input NAND gates.',
+    pinDefs: makeLeftRight([
+      [1,'1A'],[2,'1B'],[3,'1Y'],[4,'2A'],[5,'2B'],[6,'2Y'],[7,'GND'],
+      [14,'VCC'],[13,'2D'],[12,'2C'],[11,'2B'],[10,'2A'],[9,'1D'],[8,'1C'],
+    ]),
+  },
+  '7421': {
+    id: '7421', name: 'SN7421 Dual 4-input AND', pins: 14, description: 'Two independent 4-input AND gates.',
+    pinDefs: makeLeftRight([
+      [1,'1A'],[2,'1B'],[3,'1Y'],[4,'2A'],[5,'2B'],[6,'2Y'],[7,'GND'],
+      [14,'VCC'],[13,'2D'],[12,'2C'],[11,'2B'],[10,'2A'],[9,'1D'],[8,'1C'],
+    ]),
+  },
+  '7432': {
+    id: '7432', name: 'SN7432 Quad 2-input OR', pins: 14, description: 'Four independent 2-input OR gates.',
+    pinDefs: makeLeftRight([
+      [1,'1A'],[2,'1B'],[3,'1Y'],[4,'2A'],[5,'2B'],[6,'2Y'],[7,'GND'],
+      [14,'VCC'],[13,'4B'],[12,'4A'],[11,'4Y'],[10,'3B'],[9,'3A'],[8,'3Y'],
+    ]),
+  },
+  '7476': {
+    id: '7476', name: 'SN7476 Dual J-K Flip-Flop', pins: 16, description: 'Dual J-K master-slave flip-flop with asynchronous preset and clear. Non-corner power pins: Vcc at 5, GND at 13.',
+    pinDefs: makeLeftRight([
+      [1,'1CLK'],[2,'1/PRE'],[3,'1/CLR'],[4,'1J'],[5,'VCC'],[6,'2CLK'],[7,'2/PRE'],[8,'2/CLR'],
+      [16,'1K'],[15,'1/Q'],[14,'1Q'],[13,'GND'],[12,'2K'],[11,'2Q'],[10,'2/Q'],[9,'2J'],
+    ]),
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -142,6 +184,8 @@ interface ExperimentPreset {
   title: string;
   chips: string[];
   description: string;
+  /** Mapping from output key (e.g. 'S1') to the chip pin number that produces it. */
+  outputPins: Record<string, number>;
   /** Truth table the checker uses: list of {inputs, expected_outputs} */
   truthTable: Array<{ inputs: Record<string, 0 | 1>; outputs: Record<string, 0 | 1> }>;
 }
@@ -172,6 +216,8 @@ const EXPERIMENTS: ExperimentPreset[] = [
     title: 'Exp 1 – 7483 Adder/Subtractor',
     chips: ['7483', '7486'],
     description: 'Wire the 7483 4-bit full adder and use the 7486 XOR gates to create a 2\'s complement subtractor. The carry out of the 7483 is inverted relative to the borrow when subtracting.',
+    inputPins: { A1: 12, A2: 8, A3: 4, A4: 2, B1: 11, B2: 7, B3: 5, B4: 1, C0: 14 },
+    outputPins: { S1: 13, S2: 10, S3: 3, S4: 16, C4: 15 },
     truthTable: adderTruthTable(),
   },
   {
@@ -179,6 +225,8 @@ const EXPERIMENTS: ExperimentPreset[] = [
     title: 'Exp 2 – 74153 Full Adder / Subtractor via MUX',
     chips: ['74153'],
     description: 'Implement a 1-bit full adder using the 74153 dual 4-to-1 multiplexer by programming the truth table into the data inputs.',
+    inputPins: { A: 2, B: 14, Cin: 1 },
+    outputPins: { Sum: 7, Cout: 9 },
     truthTable: [
       { inputs: { A: 0, B: 0, Cin: 0 } as any, outputs: { Sum: 0, Cout: 0 } as any },
       { inputs: { A: 0, B: 0, Cin: 1 } as any, outputs: { Sum: 1, Cout: 0 } as any },
@@ -195,6 +243,8 @@ const EXPERIMENTS: ExperimentPreset[] = [
     title: 'Exp 4 – 74139 Decoder / 7447 Display / 74147 Encoder',
     chips: ['74139', '7447', '74147'],
     description: 'Wire the 74139 2-to-4 decoder, 7447 BCD-to-7-segment driver (segments light on output 0), and 74147 priority encoder.',
+    inputPins: { G: 1, A: 2, B: 3 },
+    outputPins: { Y0: 4, Y1: 5, Y2: 6, Y3: 7 },
     truthTable: [
       { inputs: { G: 0, A: 0, B: 0 } as any, outputs: { Y0: 0, Y1: 1, Y2: 1, Y3: 1 } as any },
       { inputs: { G: 0, A: 1, B: 0 } as any, outputs: { Y0: 1, Y1: 0, Y2: 1, Y3: 1 } as any },
@@ -207,9 +257,51 @@ const EXPERIMENTS: ExperimentPreset[] = [
     title: 'Exp 6 – 74192 Up/Down Counter',
     chips: ['74192'],
     description: 'Wire the 74192 synchronous BCD up/down counter. Apply clock pulses to ~CU (up) or ~CD (down). Carry output goes low on the transition 9→0 and borrow on 0→9.',
+    inputPins: { CU: 5, CD: 4 },
+    outputPins: { QA: 3, QB: 2, QC: 7, QD: 6, CARRY: 13, BORROW: 12 },
     truthTable: [
-      { inputs: { CU: 0, CD: 1, Q: 0 } as any, outputs: { QA: 1, QB: 0, QC: 0, QD: 0, CARRY: 1, BORROW: 1 } as any },
-      { inputs: { CU: 0, CD: 1, Q: 9 } as any, outputs: { QA: 0, QB: 0, QC: 0, QD: 0, CARRY: 0, BORROW: 1 } as any },
+      { inputs: { CU: 0, CD: 1 } as any, outputs: { QA: 1, QB: 0, QC: 0, QD: 0, CARRY: 1, BORROW: 1 } as any },
+      { inputs: { CU: 0, CD: 1 } as any, outputs: { QA: 0, QB: 0, QC: 0, QD: 0, CARRY: 0, BORROW: 1 } as any },
+    ],
+  },
+  {
+    id: 3,
+    title: 'Exp 3 – Basic Logic Gates',
+    chips: ['7400', '7402', '7404', '7408', '7432', '7486'],
+    description: 'Wire basic TTL gates: NAND, NOR, inverter, AND, OR, XOR. Verify truth tables for each gate type.',
+    inputPins: { '1A': 1, '1B': 2 },
+    outputPins: { '1Y': 3 },
+    truthTable: [
+      { inputs: { '1A': 0, '1B': 0 } as any, outputs: { '1Y': 1 } as any },
+      { inputs: { '1A': 0, '1B': 1 } as any, outputs: { '1Y': 1 } as any },
+      { inputs: { '1A': 1, '1B': 0 } as any, outputs: { '1Y': 1 } as any },
+      { inputs: { '1A': 1, '1B': 1 } as any, outputs: { '1Y': 0 } as any },
+    ],
+  },
+  {
+    id: 5,
+    title: 'Exp 5 – J-K Flip-Flop (7476)',
+    chips: ['7476'],
+    description: 'Wire the 7476 dual J-K flip-flop. Test preset, clear, and toggle behaviour with clock input.',
+    inputPins: { '1J': 4, '1K': 16, '1CLK': 1, '1/PRE': 2, '1/CLR': 3 },
+    outputPins: { '1Q': 14, '1/Q': 15 },
+    truthTable: [
+      { inputs: { '1J': 0, '1K': 0, '1CLK': 1 } as any, outputs: { '1Q': 0, '1/Q': 1 } as any },
+      { inputs: { '1J': 0, '1K': 1, '1CLK': 1 } as any, outputs: { '1Q': 0, '1/Q': 1 } as any },
+      { inputs: { '1J': 1, '1K': 0, '1CLK': 1 } as any, outputs: { '1Q': 1, '1/Q': 0 } as any },
+      { inputs: { '1J': 1, '1K': 1, '1CLK': 1 } as any, outputs: { '1Q': 1, '1/Q': 0 } as any },
+    ],
+  },
+  {
+    id: 7,
+    title: 'Exp 7 – 74192 BCD Counter with 7447 Display',
+    chips: ['74192', '7447'],
+    description: 'Wire the 74192 BCD counter driving a 7447 seven-segment decoder. Count 0–9 and verify segment patterns.',
+    inputPins: { CU: 5, CD: 4 },
+    outputPins: { QA: 3, QB: 2, QC: 7, QD: 6, CARRY: 13, BORROW: 12 },
+    truthTable: [
+      { inputs: { CU: 0, CD: 1 } as any, outputs: { QA: 0, QB: 0, QC: 0, QD: 0, CARRY: 1, BORROW: 1 } as any },
+      { inputs: { CU: 0, CD: 1 } as any, outputs: { QA: 1, QB: 0, QC: 0, QD: 0, CARRY: 1, BORROW: 1 } as any },
     ],
   },
 ];
@@ -385,18 +477,23 @@ function runWiringCheck(
   chipId: string,
   connections: Record<number, string>,  // pin → connected node ('vcc'|'gnd'|'sw:N'|'led:N')
   switchStates: boolean[],
-  truthTable: ExperimentPreset['truthTable'],
+  experiment: ExperimentPreset | null,
 ): CheckResult {
+  if (!experiment) {
+    return { passed: false, firstFailRow: null, errorCategory: null, message: 'No experiment selected.' };
+  }
   if (Object.keys(connections).length === 0) {
     return { passed: false, firstFailRow: null, errorCategory: null, message: 'No wires connected yet.' };
   }
 
-  // For each row in the truth table, build the pin_inputs based on the connections
+  const { inputPins, outputPins, truthTable } = experiment;
+
+  // For each row in the truth table, override input pins with row values, then check outputs.
   for (let row = 0; row < truthTable.length; row++) {
     const spec = truthTable[row];
     const pinInputs: Record<number, 0 | 1 | null> = {};
 
-    // Map connected nodes to logic levels
+    // Start from current wiring (chip pin → node → logic level)
     for (const [pinStr, node] of Object.entries(connections)) {
       const pin = Number(pinStr);
       if (node === 'vcc') {
@@ -407,31 +504,32 @@ function runWiringCheck(
         const swIdx = Number(node.split(':')[1]);
         pinInputs[pin] = switchStates[swIdx] ? 1 : 0;
       }
-      // led: nodes are outputs — not driven by student
+    }
+
+    // Override input chip pins with truth-table row values.
+    for (const [signalName, expectedVal] of Object.entries(spec.inputs)) {
+      const pin = inputPins[signalName];
+      if (pin !== undefined) {
+        pinInputs[pin] = expectedVal as 0 | 1;
+      }
     }
 
     try {
       const trace = icsTrace(chipId, pinInputs, true);
       const actualOutputs = trace.steps[1].state.outputs as Record<string, string>;
 
-      // Check each expected output by finding which LED/output pin it maps to
+      // Check every expected output against its mapped chip pin.
       for (const [outKey, expectedVal] of Object.entries(spec.outputs)) {
-        // Find which chip pin is connected to this output key
-        // For the checker we just verify the trace output matches expected
-        const chipPinForOutput = Object.entries(connections).find(
-          ([, node]) => node.startsWith('led:')
-        );
-        if (chipPinForOutput) {
-          const pin = chipPinForOutput[0];
-          const actual = actualOutputs[pin];
-          if (actual !== undefined && Number(actual) !== expectedVal) {
-            return {
-              passed: false,
-              firstFailRow: row,
-              errorCategory: 'wrong_output',
-              message: `Row ${row + 1}: expected output ${expectedVal} but got ${actual}. Check your wiring.`,
-            };
-          }
+        const pin = outputPins[outKey];
+        if (pin === undefined) continue;
+        const actual = actualOutputs[String(pin)];
+        if (actual === undefined || Number(actual) !== expectedVal) {
+          return {
+            passed: false,
+            firstFailRow: row,
+            errorCategory: 'wrong_output',
+            message: `Row ${row + 1}: expected ${outKey} = ${expectedVal} on pin ${pin} but got ${actual ?? 'float'}. Check your wiring.`,
+          };
         }
       }
     } catch {
@@ -454,6 +552,7 @@ function IcBench() {
   const [wires, setWires] = useState<Wire[]>([]);
   const [switchStates, setSwitchStates] = useState<boolean[]>([false, false, false, false]);
   const [pinInputs, setPinInputs] = useState<Record<number, 0 | 1 | null>>({});
+  const [clockPulse, setClockPulse] = useState(false);
   const [checkResult, setCheckResult] = useState<CheckResult | null>(null);
   const id = useId();
 
@@ -542,7 +641,7 @@ function IcBench() {
     for (const wire of wires) {
       connections[wire.fromPin] = wire.toNode;
     }
-    const result = runWiringCheck(chipId, connections, switchStates, experiment.truthTable);
+    const result = runWiringCheck(chipId, connections, switchStates, experiment);
     setCheckResult(result);
   }
 
@@ -550,6 +649,7 @@ function IcBench() {
     setWires([]);
     setPinInputs({});
     setSwitchStates([false, false, false, false]);
+    setClockPulse(false);
     setCheckResult(null);
     setSelectedPin(null);
     setSelectedNode(null);
@@ -720,6 +820,47 @@ function IcBench() {
                   </div>
                 );
               })}
+            </fieldset>
+
+            {/* Clock source (mono-pulse) */}
+            <fieldset style={{ border: '1px solid #ccc', borderRadius: 4, padding: '8px' }}>
+              <legend style={{ fontSize: '0.85rem' }}>Clock (mono-pulse)</legend>
+              <button
+                type="button"
+                onClick={() => { setClockPulse(true); setTimeout(() => setClockPulse(false), 150); }}
+                style={{
+                  width: 100, height: 32, borderRadius: 6, border: 'none', cursor: 'pointer',
+                  background: clockPulse ? '#dc2626' : '#374151', color: '#fff',
+                  fontWeight: 'bold',
+                }}
+                aria-pressed={clockPulse}
+                aria-label="Generate single clock pulse"
+              >
+                {clockPulse ? 'CLK ▲' : 'CLK'}
+              </button>
+              <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '4px' }}>
+                Connect CLK pin to a counter clock input.
+              </p>
+            </fieldset>
+
+            {/* Seven-segment display (common-anode, driven by 7447) */}
+            <fieldset style={{ border: '1px solid #ccc', borderRadius: 4, padding: '8px' }}>
+              <legend style={{ fontSize: '0.85rem' }}>7-Segment (common-anode)</legend>
+              <div style={{ display: 'flex', gap: '4px', justifyContent: 'center' }}>
+                {[0, 1, 2, 3, 4, 5, 6].map(seg => {
+                  const wire = wires.find(w => w.toNode === `seg:${seg}`);
+                  const pinOutput = wire ? traceResult[String(wire.fromPin)] : undefined;
+                  // 7447 outputs are active-LOW: '0' = segment ON, '1' = segment OFF
+                  const on = pinOutput === '0';
+                  const segMap = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+                  return (
+                    <div key={seg} style={{ width: 14, height: 14, borderRadius: 2, background: on ? '#dc2626' : '#111', border: on ? '1px solid #fff' : '1px solid #333', boxShadow: on ? '0 0 6px #dc2626' : 'none' }} title={`Segment ${segMap[seg]}: ${on ? 'ON' : 'OFF'}`} />
+                  );
+                })}
+              </div>
+              <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '4px' }}>
+                Connect 7447 segment pins (9–15) to seg a–g.
+              </p>
             </fieldset>
           </div>
 
