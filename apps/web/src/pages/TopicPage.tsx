@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { fetchPublishedVideosForTopic } from '../api/faculty';
 import { AITutorPanel } from '../components/ai-tutor/AITutorPanel';
+import { Explainer } from '../components/explainer/Explainer';
 import { findTopic } from '../content';
 import { captureSnapshotFromDom, getActiveSnapshot } from '../services/snapshot';
 import { findSimulator } from '../simulators/registry';
@@ -202,6 +203,12 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
                 </div>
               )}
             </section>
+
+            <Explainer
+              simulatorId={topic.simulatorId}
+              topicTitle={topic.title}
+              collapsedByDefault
+            />
 
             <AITutorPanel
               context={{
