@@ -47,6 +47,7 @@ class TutorStore:
         student_daily_limit: int = DEFAULT_STUDENT_DAILY_LIMIT,
         global_daily_budget: int = DEFAULT_GLOBAL_DAILY_BUDGET,
         llm_provider: Callable[[dict], str] | None = None,
+        session_factory=None,
     ):
         self.student_daily_limit = student_daily_limit
         self.global_daily_budget = global_daily_budget
@@ -54,11 +55,53 @@ class TutorStore:
         self.kill_switch_enabled = False
         self.chunks: list[KnowledgeChunk] = []
         self.messages: dict[str, TutorMessageRecord] = {}
+        self.session_factory = session_factory
 
     def add_chunk(self, topic: str, source: str, text: str) -> KnowledgeChunk:
         chunk = KnowledgeChunk(id=str(uuid.uuid4()), topic=topic, source=source, text=text)
         self.chunks.append(chunk)
         return chunk
+
+    def _retrieve_pgvector_sync(
+        self,
+        query: str,
+        topic: str | None,
+        doubt_store: DoubtHubStore,
+        top_k: int,
+    ) -> tuple[list[dict], float] | None:
+        """pgvector similarity search over knowledge_chunks (DB), run sync.
+
+        Returns None when no DB session factory or pgvector is available so the
+        caller falls back to in-memory token matching.
+        """
+        if self.session_factory is None:
+            return None
+        try:
+            from rag import embed, search_knowledge_chunks
+        except ImportError:
+            return None
+        import asyncio
+
+        try:
+            rows = asyncio.run(search_knowledge_chunks(self.session_factory, query, top_k=top_k))
+        except RuntimeError:
+            # Already inside a running event loop (e.g. async caller); skip DB.
+            return None
+        except Exception:
+            return None
+        if not rows:
+            return None
+        passages = [
+            {
+                "source": r["source"],
+                "topic": r["topic"],
+                "text": r["text"],
+                "similarity": r["similarity"],
+            }
+            for r in rows
+        ]
+        best_confidence = round(max(r["similarity"] for r in rows), 2)
+        return passages, best_confidence
 
     def retrieve(
         self,
@@ -72,6 +115,11 @@ class TutorStore:
             {"source": c.source, "topic": c.topic, "text": c.text}
             for c in self.chunks
         ] + doubt_store.verified_faq_passages()
+
+        # pgvector-backed retrieval when a DB session factory is configured.
+        pg_result = self._retrieve_pgvector_sync(query, topic, doubt_store, top_k)
+        if pg_result is not None:
+            return pg_result
 
         if not tokens or not candidates:
             return [], 0.0

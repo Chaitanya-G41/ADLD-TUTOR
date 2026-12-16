@@ -64,9 +64,10 @@ async def similarity_search(
 
     try:
         sql = (
-            "SELECT id, topic, source, text, "
+            "SELECT id, topic, source, body, "
             "1 - (embedding <=> :q) AS similarity "
             "FROM knowledge_chunks "
+            "WHERE embedding IS NOT NULL "
             "ORDER BY embedding <=> :q "
             "LIMIT :k"
         )
@@ -79,3 +80,47 @@ async def similarity_search(
         except Exception:
             pass
         return []
+
+
+async def upsert_chunk(
+    session,
+    chunk_id: str,
+    topic: str,
+    source: str,
+    body: str,
+    embedding,
+) -> bool:
+    """Insert or update a knowledge chunk (with its embedding) by id.
+
+    Returns False when pgvector/the session is unavailable or the write fails.
+    """
+    if not pgvector_available() or session is None:
+        return False
+    from sqlalchemy import text
+
+    try:
+        sql = text(
+            "INSERT INTO knowledge_chunks (id, topic, source, body, embedding) "
+            "VALUES (:id, :topic, :source, :body, :embedding) "
+            "ON CONFLICT (id) DO UPDATE SET "
+            "topic = EXCLUDED.topic, source = EXCLUDED.source, "
+            "body = EXCLUDED.body, embedding = EXCLUDED.embedding"
+        )
+        await session.execute(
+            sql,
+            {
+                "id": chunk_id,
+                "topic": topic,
+                "source": source,
+                "body": body,
+                "embedding": embedding,
+            },
+        )
+        await session.commit()
+        return True
+    except Exception:
+        try:
+            await session.rollback()
+        except Exception:
+            pass
+        return False

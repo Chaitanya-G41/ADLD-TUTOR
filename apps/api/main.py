@@ -57,17 +57,29 @@ try:
     from lab_postgres import PostgresLabStore
 except ImportError:
     PostgresLabStore = None
+try:
+    from auth_postgres import PostgresAuthStore
+except ImportError:
+    PostgresAuthStore = None
 from store import InMemoryAuthStore, hash_token
 from totp import generate_totp_secret, verify_totp
 from tutor import TutorStore
 try:
     from minio_storage import (
+        BUCKET_ASSETS,
+        BUCKET_SKETCHES,
         ensure_buckets as minio_ensure_buckets,
         get_minio_client as minio_get_client,
+        presigned_get as minio_presigned_get,
+        presigned_put as minio_presigned_put,
     )
 except ImportError:
+    BUCKET_ASSETS = "assets"
+    BUCKET_SKETCHES = "sketches"
     minio_ensure_buckets = None
     minio_get_client = None
+    minio_presigned_get = None
+    minio_presigned_put = None
 try:
     from vector_store import ensure_extension, pgvector_available, similarity_search
 except ImportError:
@@ -75,10 +87,16 @@ except ImportError:
     pgvector_available = None
     similarity_search = None
 try:
-    from arq_worker import Worker as ArqWorker, arq_available, redis_settings as arq_redis_settings
+    from arq_worker import (
+        Worker as ArqWorker,
+        arq_available,
+        enqueue_job as arq_enqueue_job,
+        redis_settings as arq_redis_settings,
+    )
 except ImportError:
     ArqWorker = None
     arq_available = None
+    arq_enqueue_job = None
     arq_redis_settings = None
 
 
@@ -189,6 +207,25 @@ class AllowlistEntryRequest(BaseModel):
     role: Literal["ta", "faculty", "admin"]
 
 
+def _enforce_rate_limit(request: Request, response: Response, name: str, key: str) -> None:
+    """Apply a named rate limiter to the current request (best-effort)."""
+    limiter = request.app.state.rate_limiters.get(name)
+    if limiter is None:
+        return
+    if request.app.state.redis is not None:
+        import asyncio
+
+        try:
+            allowed, remaining = asyncio.run(limiter.is_allowed(key))
+        except RuntimeError:
+            allowed, remaining = limiter.is_allowed_sync(key)
+    else:
+        allowed, remaining = limiter.is_allowed_sync(key)
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    if not allowed:
+        raise HTTPException(status_code=429, detail="Too many requests. Try again later.")
+
+
 def create_app(
     settings: Settings | None = None,
     auth_store: InMemoryAuthStore | None = None,
@@ -201,7 +238,7 @@ def create_app(
     app = FastAPI(title="ADLD Tutor", version="0.1.0")
     resolved_settings = settings or load_settings()
     app.state.settings = resolved_settings
-    app.state.auth_store = auth_store or InMemoryAuthStore(resolved_settings.admin_emails)
+    app.state.auth_store = None
     app.state.token_verifier = token_verifier or verify_google_id_token
 
     # --- Optional Postgres persistence (DATABASE_URL) ---
@@ -229,6 +266,16 @@ def create_app(
             app.state.db_engine = None
             app.state.session_factory = None
 
+    if auth_store is not None:
+        app.state.auth_store = auth_store
+    elif database_url and app.state.session_factory is not None and PostgresAuthStore is not None:
+        app.state.auth_store = PostgresAuthStore(
+            resolved_settings.admin_emails,
+            session_factory=app.state.session_factory,
+        )
+    else:
+        app.state.auth_store = InMemoryAuthStore(resolved_settings.admin_emails)
+
     # --- Optional Redis (REDIS_URL) + rate limiters ---
     app.state.redis = None
     try:
@@ -241,6 +288,10 @@ def create_app(
         "auth_mutate": RateLimiter(limit=60, window_seconds=60),
         "tutor_ask": RateLimiter(limit=30, window_seconds=60),
         "doubt_create": RateLimiter(limit=30, window_seconds=60),
+        "practice_hint": RateLimiter(limit=30, window_seconds=60),
+        "practice_exam": RateLimiter(limit=10, window_seconds=60),
+        "faculty_question": RateLimiter(limit=30, window_seconds=60),
+        "prelab_submit": RateLimiter(limit=20, window_seconds=60),
     }
 
     if practice_store is not None:
@@ -406,29 +457,59 @@ def create_app(
     def auth_consent(
         body: ConsentRequest,
         request: Request,
+        response: Response,
         principal: Principal = Depends(require_csrf),
     ):
-        user = get_store(request).users_by_id[principal.user_id]
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        store = get_store(request)
+        user = store.users_by_id[principal.user_id]
+        before = user.consent_version
         user.consent_version = body.policy_version
+        ip = request.client.host if request.client else None
+        store.record_audit(
+            actor_id=principal.user_id,
+            action="consent.accept",
+            target_type="consent",
+            target_id=body.policy_version,
+            before_json={"consent_version": before},
+            after_json={"consent_version": body.policy_version},
+            ip=ip,
+        )
         return {"ok": True, "policy_version": body.policy_version}
 
     @app.post("/api/auth/onboarding")
     def auth_onboarding(
         body: OnboardingRequest,
         request: Request,
+        response: Response,
         principal: Principal = Depends(require_csrf),
     ):
-        user = get_store(request).users_by_id[principal.user_id]
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        store = get_store(request)
+        user = store.users_by_id[principal.user_id]
+        before = user.section
         user.section = body.section.strip()
+        ip = request.client.host if request.client else None
+        store.record_audit(
+            actor_id=principal.user_id,
+            action="onboarding.complete",
+            target_type="user",
+            target_id=principal.user_id,
+            before_json={"section": before},
+            after_json={"section": user.section},
+            ip=ip,
+        )
         return {"ok": True, "section": user.section}
 
     @app.post("/api/auth/admin/totp")
     def admin_verify_totp(
         body: TotpVerifyRequest,
         request: Request,
+        response: Response,
         principal: Principal = Depends(require_csrf),
         session_cookie: str | None = Cookie(default=None, alias=SESSION_COOKIE_NAME),
     ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
         if principal.role != "admin":
             raise HTTPException(status_code=403, detail="Admin role required")
         store = get_store(request)
@@ -518,8 +599,10 @@ def create_app(
         question_id: str,
         level: int,
         request: Request,
+        response: Response,
         principal: Principal = Depends(require_csrf),
     ):
+        _enforce_rate_limit(request, response, "practice_hint", principal.user_id)
         try:
             return request.app.state.practice_store.unlock_hint(
                 principal.user_id, question_id, level
@@ -549,8 +632,10 @@ def create_app(
     def practice_exam_start(
         body: ExamStartRequest,
         request: Request,
+        response: Response,
         principal: Principal = Depends(require_csrf),
     ):
+        _enforce_rate_limit(request, response, "practice_exam", principal.user_id)
         try:
             return request.app.state.practice_store.start_exam(
                 principal.user_id,
@@ -592,9 +677,11 @@ def create_app(
     def faculty_upsert_question(
         question: Question,
         request: Request,
-        _: Principal = Depends(require_roles("faculty", "admin")),
+        response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
         __: Principal = Depends(require_csrf),
     ):
+        _enforce_rate_limit(request, response, "faculty_question", principal.user_id)
         saved = request.app.state.practice_store.upsert_question(question)
         return saved.model_dump()
 
@@ -603,9 +690,11 @@ def create_app(
         question_id: str,
         body: PublishQuestionRequest,
         request: Request,
+        response: Response,
         principal: Principal = Depends(require_roles("faculty", "admin")),
         _: Principal = Depends(require_csrf),
     ):
+        _enforce_rate_limit(request, response, "faculty_question", principal.user_id)
         ip = request.client.host if request.client else None
         published = request.app.state.practice_store.publish_question(
             question_id,
@@ -622,9 +711,11 @@ def create_app(
     def faculty_import_csv(
         body: CsvImportRequest,
         request: Request,
-        _: Principal = Depends(require_roles("faculty", "admin")),
+        response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
         __: Principal = Depends(require_csrf),
     ):
+        _enforce_rate_limit(request, response, "faculty_question", principal.user_id)
         try:
             imported = request.app.state.practice_store.import_csv(body.csv_text)
         except (ValueError, KeyError) as err:
@@ -645,8 +736,10 @@ def create_app(
     def doubts_create_thread(
         body: CreateThreadRequest,
         request: Request,
+        response: Response,
         principal: Principal = Depends(require_csrf),
     ):
+        _enforce_rate_limit(request, response, "doubt_create", principal.user_id)
         try:
             thread = request.app.state.doubt_store.create_thread(
                 author_id=principal.user_id,
@@ -679,8 +772,10 @@ def create_app(
         thread_id: str,
         body: CreatePostRequest,
         request: Request,
+        response: Response,
         principal: Principal = Depends(require_csrf),
     ):
+        _enforce_rate_limit(request, response, "doubt_create", principal.user_id)
         try:
             post = request.app.state.doubt_store.create_post(
                 thread_id=thread_id,
@@ -692,6 +787,20 @@ def create_app(
             raise HTTPException(status_code=404, detail="Thread not found")
         except PermissionError as err:
             raise HTTPException(status_code=429, detail=str(err))
+        if request.app.state.arq_settings and arq_enqueue_job is not None:
+            import asyncio
+
+            try:
+                asyncio.run(
+                    arq_enqueue_job(
+                        "send_notification_email",
+                        principal.user_id,
+                        "thread_reply",
+                        {"thread_id": thread_id, "post_id": post.id},
+                    )
+                )
+            except Exception:
+                pass
         return request.app.state.doubt_store.serialize_post(post, get_store(request))
 
     @app.post("/api/doubts/posts/{post_id}/react")
@@ -804,8 +913,10 @@ def create_app(
     def tutor_ask(
         body: TutorAskRequest,
         request: Request,
+        response: Response,
         principal: Principal = Depends(require_csrf),
     ):
+        _enforce_rate_limit(request, response, "tutor_ask", principal.user_id)
         return request.app.state.tutor_store.ask(
             user_id=principal.user_id,
             topic=body.topic,
@@ -860,8 +971,10 @@ def create_app(
         experiment_id: int,
         body: PrelabSubmitRequest,
         request: Request,
+        response: Response,
         principal: Principal = Depends(require_csrf),
     ):
+        _enforce_rate_limit(request, response, "prelab_submit", principal.user_id)
         try:
             rec = request.app.state.lab_store.submit_prelab(
                 user_id=principal.user_id,
@@ -891,6 +1004,45 @@ def create_app(
             "sketch_ref": rec.sketch_ref,
             "ready": rec.ready,
         }
+
+    @app.post("/api/lab/prelab/{experiment_id}/sketch-upload-url")
+    def prelab_sketch_upload_url(
+        experiment_id: int,
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        if not 1 <= experiment_id <= 12:
+            raise HTTPException(status_code=400, detail="Experiment ID must be 1-12")
+        if request.app.state.minio_client is None or minio_presigned_put is None:
+            raise HTTPException(status_code=503, detail="Object storage is not configured")
+        import uuid as _uuid
+
+        object_name = f"prelab/{principal.user_id}/exp{experiment_id}/{_uuid.uuid4()}.png"
+        url = minio_presigned_put(BUCKET_SKETCHES, object_name)
+        if not url:
+            raise HTTPException(status_code=503, detail="Could not create upload URL")
+        return {
+            "upload_url": url,
+            "object_name": object_name,
+            "bucket": BUCKET_SKETCHES,
+            "expires_in": 900,
+        }
+
+    @app.get("/api/lab/prelab/{experiment_id}/sketch-url")
+    def prelab_sketch_download_url(
+        experiment_id: int,
+        object_name: str,
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        if request.app.state.minio_client is None or minio_presigned_get is None:
+            raise HTTPException(status_code=503, detail="Object storage is not configured")
+        url = minio_presigned_get(BUCKET_SKETCHES, object_name)
+        if not url:
+            raise HTTPException(status_code=404, detail="Sketch not found")
+        return {"download_url": url, "expires_in": 900}
 
     @app.get("/api/faculty/lab/prelab/{experiment_id}")
     def faculty_prelab_readiness(

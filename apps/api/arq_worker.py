@@ -88,3 +88,40 @@ WORKER_FUNCTIONS = [
     Worker.send_notification_email,
     Worker.scan_upload,
 ]
+
+
+async def enqueue_job(function_name: str, *args: Any, **kwargs: Any):
+    """Best-effort enqueue of a background job.
+
+    Returns the Arq job or ``None`` when ``arq`` is unavailable, ``REDIS_URL``
+    is not configured, or enqueueing fails. Callers can safely ignore the
+    return value; work simply stays synchronous when no queue is configured.
+    """
+    settings = redis_settings()
+    if not settings or not arq_available():
+        return None
+    try:
+        from arq import create_pool
+        from arq.connections import RedisSettings
+
+        pool = await create_pool(RedisSettings(**settings))
+        try:
+            return await pool.enqueue_job(function_name, *args, **kwargs)
+        finally:
+            await pool.close()
+    except Exception:
+        return None
+
+
+# ``WorkerSettings`` is the entrypoint used by the Arq CLI
+# (``arq arq_worker.WorkerSettings``). Only defined when arq + Redis are
+# configured so importing this module never requires the arq package.
+if arq_available() and redis_settings():
+    from arq.connections import RedisSettings as _RedisSettings
+
+    class WorkerSettings:  # pragma: no cover - exercised by the arq CLI in prod
+        functions = WORKER_FUNCTIONS
+        redis_settings = _RedisSettings(**redis_settings())
+        max_jobs = 10
+        job_timeout = 300
+        keep_result = 3600

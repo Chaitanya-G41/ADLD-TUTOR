@@ -33,5 +33,6 @@ class PostgresTutorStore(TutorStore):
             student_daily_limit=student_daily_limit,
             global_daily_budget=global_daily_budget,
             llm_provider=llm_provider,
+            session_factory=session_factory,
         )
         self.session_factory = session_factory
