@@ -251,3 +251,21 @@ class PrelabSubmission(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class TutorMessage(Base):
+    __tablename__ = "tutor_messages"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"))
+    topic: Mapped[str] = mapped_column(Text, nullable=False)
+    question_id: Mapped[str | None] = mapped_column(Text, ForeignKey("questions.id"))
+    prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    reply: Mapped[str] = mapped_column(Text, nullable=False)
+    mode: Mapped[str] = mapped_column(Text, nullable=False)  # "llm" or "retrieval_only"
+    confidence: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    sources_json: Mapped[list[dict]] = mapped_column(JSONB, default=list, nullable=False)
+    ai_generated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    escalate_to_doubt_hub: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    feedback: Mapped[str | None] = mapped_column(Text)
+    feedback_reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+

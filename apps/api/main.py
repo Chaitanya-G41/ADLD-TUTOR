@@ -339,6 +339,24 @@ def create_app(
     app.state.arq_settings = arq_redis_settings() if arq_redis_settings is not None else {}
     app.state.arq_worker = ArqWorker if ArqWorker is not None else None
 
+    # Initialize pgvector extension on startup when a DB session is configured.
+    if app.state.session_factory is not None and pgvector_available is not None and pgvector_available():
+        from vector_store import ensure_extension
+
+        def _init_pgvector():
+            async def _go():
+                async with app.state.session_factory() as session:
+                    return await ensure_extension(session)
+
+            return asyncio.run(_go())
+
+        try:
+            app.state.pgvector_extension_ready = _init_pgvector()
+        except Exception:
+            app.state.pgvector_extension_ready = False
+    else:
+        app.state.pgvector_extension_ready = False
+
     @app.get("/health")
     def health():
         return {"status": "ok"}
