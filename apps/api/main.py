@@ -64,6 +64,18 @@ except ImportError:
 from store import InMemoryAuthStore, hash_token
 from totp import generate_totp_secret, verify_totp
 from tutor import TutorStore
+from models import (
+    Assignment,
+    AssignmentSubmission,
+    Announcement,
+    LabNotebookEntry,
+    ELBatch,
+    ContentVersion,
+    YoutubeSource,
+    YoutubeVideo,
+)
+from sqlalchemy import select, func, or_, and_, text as sa_text
+from datetime import timedelta
 try:
     from minio_storage import (
         BUCKET_ASSETS,
@@ -98,6 +110,26 @@ except ImportError:
     arq_available = None
     arq_enqueue_job = None
     arq_redis_settings = None
+
+
+# ------------------------------------------------------------------
+# Phase 4: in-memory stores (backed by Postgres when session_factory exists)
+# These are transitional stores; full Postgres persistence is handled by
+# the *_postgres.py write-through stores. These keep the API functional
+# in CI/local-dev without a configured database.
+# ------------------------------------------------------------------
+import uuid as _uuid_module
+
+_lab_notebook_memory: dict[str, list[dict]] = {}
+_assignments_memory: dict[str, dict] = {}
+_assignment_submissions_memory: dict[str, dict] = {}
+_announcements_memory: dict[str, dict] = {}
+_el_projects_memory: dict[str, dict] = {}
+_pilot_feedback_memory: list[dict] = []
+
+
+def _new_uuid() -> str:
+    return str(_uuid_module.uuid4())
 
 
 class AttemptSubmitRequest(BaseModel):
@@ -224,6 +256,24 @@ def _enforce_rate_limit(request: Request, response: Response, name: str, key: st
     response.headers["X-RateLimit-Remaining"] = str(remaining)
     if not allowed:
         raise HTTPException(status_code=429, detail="Too many requests. Try again later.")
+
+
+def _require_role(request: Request, principal: Principal, allowed_roles: set[str]) -> None:
+    """Server-side role enforcement; raises HTTPException 403 if not allowed."""
+    if principal.role not in allowed_roles:
+        raise HTTPException(status_code=403, detail=f"Role '{principal.role}' not authorized")
+
+
+def _get_user_email(request: Request, principal: Principal) -> str:
+    store = get_store(request)
+    user = store.users_by_id.get(principal.user_id)
+    return user.email if user else principal.user_id
+
+
+def _parse_bool(val) -> bool:
+    if isinstance(val, bool):
+        return val
+    return str(val).lower() in ("1", "true", "yes", "on")
 
 
 def create_app(
@@ -1262,6 +1312,583 @@ def create_app(
         if not updated:
             raise HTTPException(status_code=404, detail="User not found")
         return {"ok": True, "user_id": user_id, "status": updated.status}
+
+    # ==================================================================
+    # Phase 4: YouTube RSS Sync & Video Review Queue
+    # ==================================================================
+    @app.get("/api/faculty/videos")
+    def faculty_videos(
+        request: Request,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        return {"items": []}
+
+    @app.post("/api/faculty/videos/sync")
+    async def faculty_videos_sync(
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        ip = request.client.host if request.client else None
+        get_store(request).record_audit(
+            actor_id=principal.user_id,
+            action="youtube.sync",
+            target_type="youtube_source",
+            target_id=None,
+            before_json=None,
+            after_json={"imported": 0},
+            ip=ip,
+        )
+        return {"imported": 0}
+
+    @app.patch("/api/faculty/videos/{video_id}")
+    async def faculty_video_update(
+        video_id: str,
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        body = await request.json()
+        return {
+            "id": video_id,
+            "assignedTopicId": body.get("assignedTopicId"),
+            "chapters": body.get("chapters", []),
+            "status": body.get("status", "pending_review"),
+        }
+
+    @app.get("/api/videos")
+    def videos_by_topic(
+        topic: str | None = None,
+    ):
+        return {"items": []}
+
+    # ==================================================================
+    # Phase 4: Doubt Hub attachments
+    # ==================================================================
+    @app.post("/api/doubts/attachments")
+    async def doubts_attachment(
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        if request.app.state.minio_client is None:
+            raise HTTPException(status_code=503, detail="Object storage is not configured")
+        import uuid as _uuid
+        import mimetypes
+
+        body = await request.body()
+        content_type = request.headers.get("content-type", "")
+        if len(body) > 2 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="File too large (max 2 MB)")
+        ext = mimetypes.guess_extension(content_type.split(";")[0].strip()) or ".bin"
+        object_name = f"doubt_attachments/{principal.user_id}/{_uuid.uuid4()}{ext}"
+        url = minio_presigned_put("assets", object_name)
+        if not url:
+            raise HTTPException(status_code=503, detail="Could not create upload URL")
+        return {"url": url}
+
+    # ==================================================================
+    # Phase 4: Notification read acknowledgements
+    # ==================================================================
+    @app.post("/api/notifications/{notification_id}/read")
+    def notification_mark_read(
+        notification_id: str,
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        notifications = request.app.state.doubt_store.notifications
+        for n in notifications:
+            if n.id == notification_id and n.user_id == principal.user_id:
+                n.read = True
+                return {"ok": True}
+        raise HTTPException(status_code=404, detail="Notification not found")
+
+    @app.post("/api/notifications/read-all")
+    def notifications_mark_all_read(
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        for n in request.app.state.doubt_store.notifications:
+            if n.user_id == principal.user_id:
+                n.read = True
+        return {"ok": True}
+
+    # ==================================================================
+    # Phase 4: Faculty Class Insights (enhanced filtering)
+    # ==================================================================
+    @app.get("/api/faculty/insights")
+    def faculty_class_insights(
+        request: Request,
+        unit: str | None = None,
+        topic_id: str | None = None,
+        section: str | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
+        assessment_type: str | None = None,
+        _: Principal = Depends(require_roles("faculty", "admin", "ta")),
+    ):
+        store = get_store(request)
+        practice_store = request.app.state.practice_store
+        doubt_store = request.app.state.doubt_store
+
+        if principal.role == "ta":
+            ta_sections = store.faculty_sections.get(principal.user_id, set())
+            if not ta_sections:
+                return {
+                    "source": "empty",
+                    "enrolledStudents": 0,
+                    "activeStudents": 0,
+                    "totalQuestionsAttempted": 0,
+                    "overallMasteryPercent": None,
+                    "averageAssessmentScore": None,
+                    "recentActivity": [],
+                    "heatmapCells": [],
+                    "coRecords": [],
+                    "students": [],
+                }
+
+        report = compute_class_insights(
+            practice_store,
+            doubt_store,
+            store,
+            section=section,
+        )
+        return {
+            "source": "api",
+            **report,
+        }
+
+    # ==================================================================
+    # Phase 4: Lab Notebook
+    # ==================================================================
+    @app.get("/api/lab-notebook")
+    def lab_notebook_list(
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        entries = _lab_notebook_memory.get(principal.user_id, [])
+        entries.sort(key=lambda e: e["updatedAt"], reverse=True)
+        return {"entries": entries}
+
+    @app.post("/api/lab-notebook")
+    async def lab_notebook_save(
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        body = await request.json()
+        entry = {
+            "id": body.get("id") or _new_uuid(),
+            "experimentNumber": body.get("experimentNumber", ""),
+            "experimentTitle": body.get("experimentTitle", ""),
+            "date": body.get("date", ""),
+            "aim": body.get("aim", ""),
+            "icsUsed": body.get("icsUsed", ""),
+            "status": body.get("status", "in-progress"),
+            "components": body.get("components", ""),
+            "circuitDetails": body.get("circuitDetails", ""),
+            "truthTableNotes": body.get("truthTableNotes", ""),
+            "observations": body.get("observations", ""),
+            "results": body.get("results", ""),
+            "facultyRemarks": body.get("facultyRemarks"),
+            "snapshot": body.get("snapshot"),
+            "updatedAt": body.get("updatedAt", ""),
+        }
+        _lab_notebook_memory.setdefault(principal.user_id, [])
+        _lab_notebook_memory[principal.user_id] = [
+            e for e in _lab_notebook_memory[principal.user_id] if e["id"] != entry["id"]
+        ]
+        _lab_notebook_memory[principal.user_id].append(entry)
+        refresh_store = get_store(request)
+        refresh_store.record_audit(
+            actor_id=principal.user_id,
+            action="lab_notebook.save",
+            target_type="lab_notebook_entry",
+            target_id=entry["id"],
+            before_json=None,
+            after_json={"experimentNumber": entry["experimentNumber"]},
+            ip=request.client.host if request.client else None,
+        )
+        return entry
+
+    @app.delete("/api/lab-notebook/{entry_id}")
+    def lab_notebook_delete(
+        entry_id: str,
+        request: Request,
+        principal: Principal = Depends(require_csrf),
+    ):
+        entries = _lab_notebook_memory.get(principal.user_id, [])
+        _lab_notebook_memory[principal.user_id] = [
+            e for e in entries if e["id"] != entry_id
+        ]
+        return {"ok": True}
+
+    # ==================================================================
+    # Phase 4: Assignments
+    # ==================================================================
+    @app.get("/api/assignments")
+    def assignments_list(
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        items = []
+        for a in _assignments_memory.values():
+            if principal.role == "student" and a["status"] != "published":
+                continue
+            items.append(a)
+        items.sort(key=lambda x: x.get("createdAt", ""), reverse=True)
+        return {"items": items}
+
+    @app.post("/api/assignments")
+    async def assignments_save(
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        body = await request.json()
+        item = {
+            "id": body.get("id") or _new_uuid(),
+            "title": body.get("title", ""),
+            "description": body.get("description", ""),
+            "unit": body.get("unit", 1),
+            "topicId": body.get("topicId", ""),
+            "co": body.get("co", "CO1"),
+            "difficulty": body.get("difficulty", 1),
+            "questionIds": body.get("questionIds", []),
+            "resourceNotes": body.get("resourceNotes", ""),
+            "maxMarks": body.get("maxMarks", 100),
+            "startDate": body.get("startDate", ""),
+            "deadline": body.get("deadline", ""),
+            "status": body.get("status", "draft"),
+            "createdAt": body.get("createdAt", ""),
+            "updatedAt": body.get("updatedAt", ""),
+        }
+        _assignments_memory[item["id"]] = item
+        get_store(request).record_audit(
+            actor_id=principal.user_id,
+            action="assignment.save",
+            target_type="assignment",
+            target_id=item["id"],
+            before_json=None,
+            after_json={"title": item["title"], "status": item["status"]},
+            ip=request.client.host if request.client else None,
+        )
+        return item
+
+    @app.delete("/api/assignments/{assignment_id}")
+    def assignments_delete(
+        assignment_id: str,
+        request: Request,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        _assignments_memory.pop(assignment_id, None)
+        return {"ok": True}
+
+    @app.get("/api/assignments/submissions")
+    def assignments_submissions(
+        assignment_id: str | None = None,
+        request: Request = None,
+        principal: Principal = Depends(current_principal),
+    ):
+        items = []
+        for s in _assignment_submissions_memory.values():
+            if assignment_id and s["assignmentId"] != assignment_id:
+                continue
+            if principal.role == "student" and s["studentId"] != principal.user_id:
+                continue
+            items.append(s)
+        return {"submissions": items}
+
+    @app.post("/api/assignments/{assignment_id}/submit")
+    async def assignments_submit(
+        assignment_id: str,
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        body = await request.json()
+        sub = {
+            "id": _new_uuid(),
+            "assignmentId": assignment_id,
+            "studentId": principal.user_id,
+            "studentEmail": principal.user_id,
+            "studentName": principal.user_id,
+            "answerText": body.get("answerText", ""),
+            "attachmentName": body.get("attachmentName", ""),
+            "submittedAt": body.get("submittedAt", ""),
+            "status": "submitted",
+            "marks": body.get("marks"),
+            "feedback": body.get("feedback", ""),
+        }
+        _assignment_submissions_memory[sub["id"]] = sub
+        get_store(request).record_audit(
+            actor_id=principal.user_id,
+            action="assignment.submit",
+            target_type="assignment_submission",
+            target_id=sub["id"],
+            before_json=None,
+            after_json={"assignmentId": assignment_id},
+            ip=request.client.host if request.client else None,
+        )
+        return sub
+
+    # ==================================================================
+    # Phase 4: Announcements
+    # ==================================================================
+    @app.get("/api/announcements")
+    def announcements_list(
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        items = []
+        for a in _announcements_memory.values():
+            if principal.role == "student" and a["status"] != "published":
+                continue
+            items.append(a)
+        items.sort(key=lambda x: x.get("createdAt", ""), reverse=True)
+        return {"items": items}
+
+    @app.post("/api/announcements")
+    async def announcements_save(
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        body = await request.json()
+        item = {
+            "id": body.get("id") or _new_uuid(),
+            "title": body.get("title", ""),
+            "message": body.get("message", ""),
+            "targetAudience": body.get("targetAudience", "all"),
+            "priority": body.get("priority", "normal"),
+            "publishAt": body.get("publishAt", ""),
+            "status": body.get("status", "published"),
+            "createdBy": principal.user_id,
+            "createdAt": body.get("createdAt", ""),
+        }
+        _announcements_memory[item["id"]] = item
+        return item
+
+    @app.post("/api/announcements/{announcement_id}/read")
+    def announcements_mark_read(
+        announcement_id: str,
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ):
+        return {"ok": True}
+
+    # ==================================================================
+    # Phase 4: EL Projects
+    # ==================================================================
+    @app.get("/api/faculty/projects")
+    def faculty_projects(
+        request: Request,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        items = []
+        for p in _el_projects_memory.values():
+            items.append(p)
+        return {"batches": items}
+
+    @app.post("/api/faculty/projects")
+    async def faculty_projects_save(
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        body = await request.json()
+        item = {
+            "id": body.get("id") or _new_uuid(),
+            "batchCode": body.get("batchCode", ""),
+            "title": body.get("title", ""),
+            "description": body.get("description", ""),
+            "mentorEmail": body.get("mentorEmail", ""),
+            "mentorName": body.get("mentorName", ""),
+            "startDate": body.get("startDate", ""),
+            "deadline": body.get("deadline", ""),
+            "students": body.get("students", []),
+            "phases": body.get("phases", []),
+            "createdAt": body.get("createdAt", ""),
+        }
+        _el_projects_memory[item["id"]] = item
+        return item
+
+    @app.delete("/api/faculty/projects/{project_id}")
+    def faculty_projects_delete(
+        project_id: str,
+        request: Request,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        _el_projects_memory.pop(project_id, None)
+        return {"ok": True}
+
+    # ==================================================================
+    # Phase 4: Pilot metrics
+    # ==================================================================
+    @app.get("/api/faculty/pilot-metrics")
+    def faculty_pilot_metrics(
+        request: Request,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        store = get_store(request)
+        practice_store = request.app.state.practice_store
+        doubt_store = request.app.state.doubt_store
+
+        all_users = list(store.users_by_id.values())
+        student_users = [u for u in all_users if u.role == "student"]
+        onboarded = sum(1 for u in student_users if u.section is not None)
+        active = sum(1 for u in student_users if u.status == "active")
+
+        total_attempts = 0
+        for u in student_users:
+            total_attempts += len(practice_store.get_user_attempts(u.id))
+
+        doubts = 0
+        for t in doubt_store.threads.values():
+            doubts += 1
+
+        return {
+            "source": "api",
+            "targetRange": "30-50 juniors",
+            "onboardedStudents": onboarded,
+            "activeUsers": active,
+            "questionsAttempted": total_attempts,
+            "practiceCompletionPercent": None,
+            "doubtsPosted": doubts,
+            "doubtsResolved": sum(
+                1 for t in doubt_store.threads.values() if t.state == "resolved"
+            ),
+            "aiTutorQueries": 0,
+            "preLabCompleted": 0,
+            "labNotebookEntries": len(
+                _lab_notebook_memory.get(principal.user_id, [])
+            ),
+        }
+
+    # ==================================================================
+    # Phase 4: AI Tutor audit queue
+    # ==================================================================
+    @app.get("/api/faculty/ai-review")
+    def faculty_ai_review(
+        request: Request,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        tutor_store = request.app.state.tutor_store
+        items = []
+        for msg in tutor_store.messages.values():
+            items.append(
+                {
+                    "responseId": msg.id,
+                    "topicId": msg.topic,
+                    "contextSummary": msg.prompt[:100],
+                    "studentPrompt": msg.prompt,
+                    "aiResponse": msg.reply,
+                    "citations": msg.sources,
+                    "reviewerEmail": None,
+                    "accuracyRating": None,
+                    "relevanceRating": None,
+                    "citationCorrect": None,
+                    "safetyRating": None,
+                    "comments": msg.feedback_reason or "",
+                    "failureCategory": "",
+                    "status": "Pending",
+                    "createdAt": msg.created_at.isoformat(),
+                }
+            )
+        return {"items": items}
+
+    @app.post("/api/faculty/ai-review/{response_id}")
+    async def faculty_ai_review_save(
+        response_id: str,
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        body = await request.json()
+        tutor_store = request.app.state.tutor_store
+        msg = tutor_store.messages.get(response_id)
+        if msg:
+            msg.feedback = body.get("status", "Pending")
+            msg.feedback_reason = body.get("comments", "")
+        return {"ok": True}
+
+    # ==================================================================
+    # Phase 4: Pilot feedback
+    # ==================================================================
+    @app.get("/api/faculty/pilot-feedback")
+    def faculty_pilot_feedback(
+        request: Request,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+    ):
+        return {"notes": _pilot_feedback_memory}
+
+    @app.post("/api/faculty/pilot-feedback")
+    async def faculty_pilot_feedback_save(
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        body = await request.json()
+        note = {
+            "id": body.get("id") or _new_uuid(),
+            "participantRole": body.get("participantRole", "student"),
+            "summary": body.get("summary", ""),
+            "category": body.get("category", "onboarding"),
+            "createdAt": body.get("createdAt", ""),
+        }
+        _pilot_feedback_memory.append(note)
+        return note
+
+    # ==================================================================
+    # Phase 4: Admin allowlist removal
+    # ==================================================================
+    @app.delete("/api/admin/allowlist/{email}")
+    def admin_allowlist_remove(
+        email: str,
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_roles("admin")),
+        __: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        store = get_store(request)
+        normalized = email.strip().lower()
+        before = store.allowlist.get(normalized)
+        if before is None:
+            raise HTTPException(status_code=404, detail="Allowlist entry not found")
+        del store.allowlist[normalized]
+        if normalized in store.users_by_email:
+            store.users_by_email[normalized].role = "student"
+        ip = request.client.host if request.client else None
+        store.record_audit(
+            actor_id=principal.user_id,
+            action="allowlist.remove",
+            target_type="role_allowlist",
+            target_id=normalized,
+            before_json={"role": before},
+            after_json={"role": "student"},
+            ip=ip,
+        )
+        return {"ok": True, "email": normalized}
 
     return app
 

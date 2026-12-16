@@ -269,3 +269,84 @@ class TutorMessage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Assignment(Base):
+    __tablename__ = "assignments"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    unit: Mapped[str] = mapped_column(Text, nullable=False)
+    topic_id: Mapped[str | None] = mapped_column(Text, ForeignKey("topics.id"))
+    co: Mapped[str] = mapped_column(Text, nullable=False, server_default="CO1")
+    question_ids: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, nullable=False)
+    deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    max_marks: Mapped[float] = mapped_column(Float, default=100.0, nullable=False)
+    status: Mapped[str] = mapped_column(Text, default="draft", nullable=False)  # draft, published, closed
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AssignmentSubmission(Base):
+    __tablename__ = "assignment_submissions"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    assignment_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("assignments.id", ondelete="CASCADE"))
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"))
+    answer_text: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    attachment_name: Mapped[str | None] = mapped_column(Text)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    status: Mapped[str] = mapped_column(Text, default="submitted", nullable=False)  # submitted, graded
+    marks: Mapped[float | None] = mapped_column(Float)
+    feedback: Mapped[str | None] = mapped_column(Text)
+
+
+class Announcement(Base):
+    __tablename__ = "announcements"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    target_audience: Mapped[str] = mapped_column(Text, nullable=False, server_default="all")  # all, section
+    priority: Mapped[str] = mapped_column(Text, default="normal", nullable=False)  # low, normal, high
+    publish_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    status: Mapped[str] = mapped_column(Text, default="draft", nullable=False)  # draft, published, archived
+    created_by: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class LabNotebookEntry(Base):
+    __tablename__ = "lab_notebook_entries"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"))
+    experiment_number: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    experiment_title: Mapped[str] = mapped_column(Text, nullable=False)
+    date: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    aim: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    ic_used: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    observations: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    snapshot_id: Mapped[str | None] = mapped_column(Text)
+    conclusion: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.onupdate(func.now()))
+
+
+class ELBatch(Base):
+    __tablename__ = "el_batches"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
+    section: Mapped[str] = mapped_column(Text, nullable=False)
+    student_ids: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, nullable=False)
+    phase: Mapped[str] = mapped_column(Text, default="not_started", nullable=False)  # not_started, in_progress, submitted, under_review, revision_required, approved
+    synopsis_url: Mapped[str | None] = mapped_column(Text)
+    report_url: Mapped[str | None] = mapped_column(Text)
+    faculty_feedback: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.onupdate(func.now()))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ContentVersion(Base):
+    __tablename__ = "content_versions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    target_type: Mapped[str] = mapped_column(Text, nullable=False)  # question, video, announcement, assignment
+    target_id: Mapped[str] = mapped_column(Text, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    snapshot_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_by: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
