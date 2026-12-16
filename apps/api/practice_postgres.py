@@ -1,4 +1,4 @@
-"""Postgres-backed PracticeStore (write-through).
+"""Postgres-backed PracticeStore (write-through + read-through).
 
 Subclasses ``PracticeStore``. Writes (attempts, progress, review schedule,
 exam sessions) go to both the in-memory store and Postgres (via
@@ -14,7 +14,7 @@ from typing import Any
 
 from sqlalchemy import delete, insert, select, update, text
 
-from content import Question
+from content import Question, public_question
 from practice import PracticeStore as MemPracticeStore
 
 
@@ -28,7 +28,7 @@ def _run_async(coro):
 
 
 class PracticeStore(MemPracticeStore):
-    """Practice store with Postgres write-through persistence."""
+    """Practice store with Postgres write-through + read-through persistence."""
 
     def __init__(self, questions: list[Question], session_factory: Any = None):
         super().__init__(questions)
@@ -61,6 +61,43 @@ class PracticeStore(MemPracticeStore):
                     hints_used=attempt.hints_used,
                     time_taken_seconds=attempt.time_taken_seconds,
                     simulator_snapshot=attempt.simulator_snapshot,
+                )
+            )
+            await session.commit()
+
+    async def _upsert_question(self, q: Question) -> None:
+        if self.session_factory is None:
+            return
+        from models import Question as QModel
+
+        async with self.session_factory() as session:
+            await session.execute(
+                insert(QModel)
+                .values(
+                    id=q.id,
+                    topic=q.topic,
+                    stem=q.stem,
+                    kind=q.kind,
+                    answer_spec={"expected": q.expected},
+                    difficulty=q.difficulty,
+                    co=q.co,
+                    status=q.status,
+                    ai_generated=q.ai_generated,
+                    version=q.version,
+                )
+                .on_conflict_do_update(
+                    index_elements=[QModel.id],
+                    set_={
+                        "topic": q.topic,
+                        "stem": q.stem,
+                        "kind": q.kind,
+                        "answer_spec": {"expected": q.expected},
+                        "difficulty": q.difficulty,
+                        "co": q.co,
+                        "status": q.status,
+                        "ai_generated": q.ai_generated,
+                        "version": q.version,
+                    },
                 )
             )
             await session.commit()
@@ -124,8 +161,131 @@ class PracticeStore(MemPracticeStore):
             await session.commit()
 
     # ------------------------------------------------------------------
-    # Overrides with write-through
+    # Async read helpers
     # ------------------------------------------------------------------
+    async def _load_questions_from_db(self, topic: str | None = None) -> list[Question]:
+        """Load published questions from Postgres into the in-memory dict."""
+        if self.session_factory is None:
+            return []
+        from models import Question as QModel
+
+        def _load():
+            async def _go():
+                async with self.session_factory() as session:
+                    stmt = select(QModel).where(QModel.status == "published")
+                    if topic:
+                        stmt = stmt.where(QModel.topic == topic)
+                    result = await session.execute(stmt)
+                    return result.scalars().all()
+
+            return asyncio.run(_go())
+
+        rows = _load()
+        questions: list[Question] = []
+        for row in rows:
+            try:
+                questions.append(
+                    Question(
+                        id=row.id,
+                        topic=row.topic,
+                        stem=row.stem,
+                        kind=row.kind,
+                        expected=row.answer_spec.get("expected", "") if row.answer_spec else "",
+                        difficulty=row.difficulty,
+                        co=row.co,
+                        status=row.status,
+                        ai_generated=row.ai_generated,
+                        version=row.version,
+                        hints=[],
+                    )
+                )
+            except Exception:
+                continue
+        return questions
+
+    async def _load_attempts_from_db(self, user_id: str, question_id: str | None = None) -> list:
+        """Load attempts from Postgres."""
+        if self.session_factory is None:
+            return []
+        from models import Attempt
+
+        def _load():
+            async def _go():
+                async with self.session_factory() as session:
+                    stmt = select(Attempt).where(Attempt.user_id == user_id)
+                    if question_id:
+                        stmt = stmt.where(Attempt.question_id == question_id)
+                    stmt = stmt.order_by(Attempt.created_at.desc())
+                    result = await session.execute(stmt)
+                    return result.scalars().all()
+
+            return asyncio.run(_go())
+
+        rows = _load()
+        attempts: list[dict] = []
+        for row in rows:
+            attempts.append(
+                {
+                    "id": row.id,
+                    "question_id": row.question_id,
+                    "topic": "",  # topic not stored on Attempt; join would be needed
+                    "correct": row.correct,
+                    "partial_credit": row.partial_credit,
+                    "first_wrong_position": row.first_wrong_position,
+                    "error_category": row.error_category,
+                    "hints_used": row.hints_used,
+                    "created_at": row.created_at.isoformat() if row.created_at else None,
+                }
+            )
+        return attempts
+
+    async def _load_exams_from_db(self, user_id: str) -> list:
+        """Load exam sessions from Postgres."""
+        if self.session_factory is None:
+            return []
+        from models import ExamSession
+
+        def _load():
+            async def _go():
+                async with self.session_factory() as session:
+                    stmt = select(ExamSession).where(ExamSession.user_id == user_id)
+                    result = await session.execute(stmt)
+                    return result.scalars().all()
+
+            return asyncio.run(_go())
+
+        rows = _load()
+        exams: list[dict] = []
+        for row in rows:
+            exams.append(
+                {
+                    "exam_id": row.id,
+                    "started_at": row.started_at.isoformat() if row.started_at else None,
+                    "expires_at": row.expires_at.isoformat() if row.expires_at else None,
+                    "submitted_at": row.submitted_at.isoformat() if row.submitted_at else None,
+                    "score": row.score,
+                    "total_questions": len(row.question_ids or []),
+                }
+            )
+        return exams
+
+    # ------------------------------------------------------------------
+    # Overrides with write-through + read-through
+    # ------------------------------------------------------------------
+    def list_published(self, topic: str | None = None) -> list[dict]:
+        if self.session_factory is not None:
+            db_questions = _run_async(self._load_questions_from_db(topic=topic))
+            if db_questions:
+                # Merge DB questions into in-memory for consistency, then return published
+                for q in db_questions:
+                    self.questions[q.id] = q
+        return super().list_published(topic=topic)
+
+    def upsert_question(self, q: Question) -> Question:
+        result = super().upsert_question(q)
+        _run_async(self._upsert_question(result))
+        return result
+
     def submit_attempt(self, *args, **kwargs) -> dict:
         result = super().submit_attempt(*args, **kwargs)
         user_id = kwargs.get("user_id")
@@ -152,7 +312,7 @@ class PracticeStore(MemPracticeStore):
                         self._upsert_review_schedule(
                             user_id,
                             attempt.topic,
-                            2,  # default interval; could store actual
+                            2,
                             datetime.fromisoformat(next_review),
                         )
                     )
@@ -215,9 +375,15 @@ class PracticeStore(MemPracticeStore):
             ]
         return super().get_due_reviews(user_id, now=now)
 
+    def get_user_attempts(self, user_id: str, question_id: str | None = None) -> list[dict]:
+        if self.session_factory is not None:
+            db_attempts = _run_async(self._load_attempts_from_db(user_id, question_id=question_id))
+            if db_attempts:
+                return db_attempts
+        return super().get_user_attempts(user_id, question_id=question_id)
+
     def next_question(self, user_id: str) -> dict | None:
-        # In-memory selection is fine (questions are seeded in-memory).
-        # Mastery comes from Postgres if configured.
+        # In-memory question list is seeded; mastery comes from Postgres if configured.
         return super().next_question(user_id)
 
     def start_exam(self, *args, **kwargs) -> dict:

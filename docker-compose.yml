@@ -42,6 +42,18 @@ services:
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://adld:change-me@db:5432/adld
+      REDIS_URL: redis://redis:6379/0
+      PUBLIC_ORIGIN: http://localhost:5173
+    command: ["python", "-m", "apps.api.arq_worker"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
   web:
     image: node:24-alpine
     working_dir: /app

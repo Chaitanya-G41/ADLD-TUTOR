@@ -1,4 +1,4 @@
-"""Postgres-backed DoubtHubStore (write-through).
+"""Postgres-backed DoubtHubStore (write-through + read-through).
 
 Subclasses ``DoubtHubStore``. Writes go to both the in-memory store and
 Postgres (via ``session_factory``). Reads prefer Postgres when configured and
@@ -32,7 +32,7 @@ def _run_async(coro):
 
 
 class PostgresDoubtHubStore(DoubtHubStore):
-    """Doubt Hub store with Postgres write-through persistence."""
+    """Doubt Hub store with Postgres write-through + read-through persistence."""
 
     def __init__(self, session_factory: Any = None):
         super().__init__()
@@ -124,7 +124,129 @@ class PostgresDoubtHubStore(DoubtHubStore):
             await session.commit()
 
     # ------------------------------------------------------------------
-    # Overrides with write-through
+    # Async read helpers
+    # ------------------------------------------------------------------
+    async def _load_threads_from_db(self, topic: str | None = None, states: list[str] | None = None) -> list[ThreadRecord]:
+        """Load threads from Postgres into ThreadRecord objects."""
+        if self.session_factory is None:
+            return []
+        from models import Thread
+
+        def _load():
+            async def _go():
+                async with self.session_factory() as session:
+                    stmt = select(Thread)
+                    if topic:
+                        stmt = stmt.where(Thread.topic == topic)
+                    if states:
+                        stmt = stmt.where(Thread.state.in_(states))
+                    stmt = stmt.order_by(Thread.created_at.desc())
+                    result = await session.execute(stmt)
+                    return result.scalars().all()
+
+            return asyncio.run(_go())
+
+        rows = _load()
+        threads: list[ThreadRecord] = []
+        for row in rows:
+            threads.append(
+                ThreadRecord(
+                    id=row.id,
+                    topic=row.topic,
+                    title=row.title,
+                    what_i_tried=row.what_i_tried,
+                    where_stuck=row.where_stuck,
+                    author_id=row.author_id,
+                    is_anonymous=row.is_anonymous,
+                    question_id=row.question_id,
+                    wrong_attempt=row.wrong_attempt,
+                    simulator_snapshot=row.simulator_snapshot,
+                    state=row.state,
+                    solved_post_id=row.solved_post_id,
+                    pinned_faq=row.pinned_faq,
+                    created_at=row.created_at or datetime.now(timezone.utc),
+                )
+            )
+        return threads
+
+    async def _load_posts_from_db(self, thread_id: str | None = None) -> list[PostRecord]:
+        """Load posts from Postgres into PostRecord objects."""
+        if self.session_factory is None:
+            return []
+        from models import Post
+
+        def _load():
+            async def _go():
+                async with self.session_factory() as session:
+                    stmt = select(Post)
+                    if thread_id:
+                        stmt = stmt.where(Post.thread_id == thread_id)
+                    stmt = stmt.order_by(Post.created_at.asc())
+                    result = await session.execute(stmt)
+                    return result.scalars().all()
+
+            return asyncio.run(_go())
+
+        rows = _load()
+        posts: list[PostRecord] = []
+        for row in rows:
+            posts.append(
+                PostRecord(
+                    id=row.id,
+                    thread_id=row.thread_id,
+                    author_id=row.author_id,
+                    is_anonymous=row.is_anonymous,
+                    body=row.body,
+                    verified=row.verified,
+                    collapsed=row.collapsed,
+                    hidden=row.hidden,
+                    reactions={
+                        "helpful": set(),
+                        "clear": set(),
+                        "needs_detail": set(),
+                        "off_track": set(),
+                    },
+                    created_at=row.created_at or datetime.now(timezone.utc),
+                )
+            )
+        return posts
+
+    async def _load_notifications_from_db(self, user_id: str) -> list[NotificationRecord]:
+        """Load notifications for a user from Postgres."""
+        if self.session_factory is None:
+            return []
+        from models import Notification
+
+        def _load():
+            async def _go():
+                async with self.session_factory() as session:
+                    stmt = (
+                        select(Notification)
+                        .where(Notification.user_id == user_id)
+                        .order_by(Notification.created_at.desc())
+                    )
+                    result = await session.execute(stmt)
+                    return result.scalars().all()
+
+            return asyncio.run(_go())
+
+        rows = _load()
+        notifications: list[NotificationRecord] = []
+        for row in rows:
+            notifications.append(
+                NotificationRecord(
+                    id=row.id,
+                    user_id=row.user_id,
+                    kind=row.kind,
+                    payload=row.payload_json or {},
+                    read=row.read,
+                    created_at=row.created_at or datetime.now(timezone.utc),
+                )
+            )
+        return notifications
+
+    # ------------------------------------------------------------------
+    # Overrides with write-through + read-through
     # ------------------------------------------------------------------
     def create_thread(self, *args, **kwargs) -> ThreadRecord:
         thread = super().create_thread(*args, **kwargs)
@@ -188,6 +310,143 @@ class PostgresDoubtHubStore(DoubtHubStore):
             )
         )
         return result
+
+    def find_similar(self, query: str, topic: str | None = None) -> list[dict]:
+        if self.session_factory is not None:
+            db_threads = _run_async(self._load_threads_from_db(topic=topic, states=["answered", "verified", "resolved"]))
+            if db_threads:
+                import re
+
+                tokens = {t for t in re.findall(r"[a-z0-9]+", query.lower()) if len(t) > 2}
+                if tokens:
+                    matches = []
+                    for thread in db_threads:
+                        haystack = set(
+                            re.findall(
+                                r"[a-z0-9]+",
+                                f"{thread.title} {thread.where_stuck}".lower(),
+                            )
+                        )
+                        overlap = len(tokens & haystack)
+                        if overlap > 0:
+                            matches.append((overlap, thread))
+                    matches.sort(key=lambda item: item[0], reverse=True)
+                    return [
+                        {"id": t.id, "title": t.title, "topic": t.topic, "state": t.state}
+                        for _, t in matches[:5]
+                    ]
+        return super().find_similar(query, topic=topic)
+
+    def verified_faq_passages(self, topic: str | None = None) -> list[dict]:
+        if self.session_factory is not None:
+            db_threads = _run_async(
+                self._load_threads_from_db(topic=topic, states=["verified"])
+            )
+            if db_threads:
+                passages = []
+                for thread in db_threads:
+                    if not thread.pinned_faq:
+                        continue
+                    db_posts = _run_async(self._load_posts_from_db(thread_id=thread.id))
+                    verified_posts = [
+                        p for p in db_posts if p.verified and not p.hidden
+                    ]
+                    if verified_posts:
+                        passages.append(
+                            {
+                                "source": f"faq:{thread.id}",
+                                "topic": thread.topic,
+                                "text": f"{thread.title} — {verified_posts[0].body}",
+                            }
+                        )
+                if passages:
+                    return passages
+        return super().verified_faq_passages(topic=topic)
+
+    def moderation_queue(self) -> list[dict]:
+        if self.session_factory is not None:
+            db_posts = _run_async(self._load_posts_from_db())
+            if db_posts is not None:
+                items = []
+                for p in db_posts:
+                    off_track_count = len(p.reactions.get("off_track", set()))
+                    if off_track_count >= 3 or p.hidden:
+                        items.append(
+                            {
+                                "post_id": p.id,
+                                "thread_id": p.thread_id,
+                                "body": p.body,
+                                "off_track_count": off_track_count,
+                                "collapsed": p.collapsed,
+                                "hidden": p.hidden,
+                            }
+                        )
+                if items:
+                    return items
+        return super().moderation_queue()
+
+    def serialize_thread(self, thread: ThreadRecord, auth_store: Any) -> dict:
+        """Never leak anonymous author identity in public/faculty/TA responses."""
+        # Load posts from Postgres when configured
+        if self.session_factory is not None:
+            db_posts = _run_async(self._load_posts_from_db(thread_id=thread.id))
+            if db_posts is not None:
+                post_list = [
+                    self._serialize_post_from_db(p, auth_store)
+                    for p in db_posts
+                ]
+            else:
+                post_list = []
+        else:
+            post_list = [
+                self.serialize_post(p, auth_store)
+                for p in self.posts.values()
+                if p.thread_id == thread.id
+            ]
+
+        author_display = (
+            "Anonymous junior"
+            if thread.is_anonymous
+            else auth_store.users_by_id.get(thread.author_id).name
+            if thread.author_id in auth_store.users_by_id
+            else "Student"
+        )
+        return {
+            "id": thread.id,
+            "topic": thread.topic,
+            "title": thread.title,
+            "what_i_tried": thread.what_i_tried,
+            "where_stuck": thread.where_stuck,
+            "question_id": thread.question_id,
+            "wrong_attempt": thread.wrong_attempt,
+            "simulator_snapshot": thread.simulator_snapshot,
+            "author": author_display,
+            "is_anonymous": thread.is_anonymous,
+            "state": thread.state,
+            "solved_post_id": thread.solved_post_id,
+            "pinned_faq": thread.pinned_faq,
+            "posts": post_list,
+        }
+
+    def _serialize_post_from_db(self, post: PostRecord, auth_store: Any) -> dict:
+        author_display = (
+            "Anonymous junior"
+            if post.is_anonymous
+            else auth_store.users_by_id.get(post.author_id).name
+            if post.author_id in auth_store.users_by_id
+            else "Student"
+        )
+        return {
+            "id": post.id,
+            "thread_id": post.thread_id,
+            "author": author_display,
+            "is_anonymous": post.is_anonymous,
+            "body": "[Hidden by moderator]" if post.hidden else post.body,
+            "verified": post.verified,
+            "collapsed": post.collapsed,
+            "hidden": post.hidden,
+            "reactions": {k: len(v) for k, v in post.reactions.items()},
+        }
 
     async def _persist_audit(
         self,
