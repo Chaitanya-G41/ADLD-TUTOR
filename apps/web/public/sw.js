@@ -3,7 +3,7 @@
 // and bypasses Vite dev modules + live API/auth endpoints.
 
 const CACHE_NAME = 'adld-tutor-v3';
-const PRECACHE_URLS = ['/manifest.json'];
+const PRECACHE_URLS = ['/manifest.json', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

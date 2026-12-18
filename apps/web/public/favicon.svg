@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ADLD Tutor">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0e474b" stroke="#5cd0c8" stroke-width="2.5" />
+  <text
+    x="32"
+    y="29"
+    text-anchor="middle"
+    font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+    font-size="22"
+    font-weight="800"
+    letter-spacing="1"
+    fill="#ffffff"
+  >AD</text>
+  <text
+    x="32"
+    y="51"
+    text-anchor="middle"
+    font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+    font-size="22"
+    font-weight="800"
+    letter-spacing="1"
+    fill="#5cd0c8"
+  >LD</text>
+</svg>
