@@ -37,7 +37,7 @@ def normalize(kind, value):
         if not number.is_finite():
             raise ValueError('Expected finite number')
         return number
-    return text
+    return text.casefold() if kind == "choice" and text.casefold() in {"true", "false"} else text
 
 
 def verdict(correct, partial_credit, first_wrong_position, category):

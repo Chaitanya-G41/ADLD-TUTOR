@@ -7,6 +7,12 @@ from vectorcheck import run_vectors
 
 
 class CacheVectorTests(unittest.TestCase):
+    def test_width_boundary(self):
+        for bits in (4, 8, 32):
+            validate_trace(cache_trace([(1 << bits) - 1], 4, 1, address_bits=bits))
+            with self.assertRaises(ValueError):
+                cache_trace([1 << bits], 4, 1, address_bits=bits)
+
     def test_shared_vectors(self):
         def make_trace(inp):
             return cache_trace(

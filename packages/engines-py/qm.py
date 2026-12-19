@@ -17,6 +17,7 @@ error_category values from check_qm:
   invalid_format           cannot parse input
 """
 
+from mincover import minimum_cover
 from grading import verdict as _verdict
 
 # ---------------------------------------------------------------------------
@@ -275,26 +276,11 @@ def _find_essential_and_cover(prime_implicants, minterms):
                 essential_pis.append((term, cov, m))
                 essential_steps.append({'term': term, 'minterms_covered': cov, 'essential_minterm': m})
 
-    # Greedy cover for remaining minterms
-    remaining = minterm_set - covered_minterms
-    # Sort PIs by coverage (most minterms first) for determinism
-    remaining_pis = [(term, cov) for term, cov in prime_implicants
-                     if not any(t == term for t, _ in cover)]
-    while remaining:
-        best = None
-        best_count = -1
-        for term, cov in sorted(remaining_pis, key=lambda x: x[0]):
-            count = sum(1 for m in cov if m in remaining)
-            if count > best_count:
-                best_count = count
-                best = (term, cov)
-        if best is None or best_count == 0:
-            break
-        cover.append(best)
-        covered_minterms.update(best[1])
-        remaining -= set(best[1])
-        remaining_pis = [(t, c) for t, c in remaining_pis if t != best[0]]
-
+    selected = minimum_cover(
+        [cells for _, cells in prime_implicants], minterm_set - covered_minterms,
+        [len(term) - term.count('-') for term, _ in prime_implicants],
+    )
+    cover.extend(prime_implicants[i] for i in selected)
     return essential_pis, cover, essential_steps
 
 
@@ -455,11 +441,15 @@ def check_qm(spec, answer):
     minterm_set = set(minterms)
     try:
         covered = set()
+        literal_count = 0
         for item in raw_cover:
             if isinstance(item, (list, tuple)) and len(item) == 2:
                 term = str(item[0])
             else:
                 term = str(item)
+            if term not in expected_pi_terms:
+                return _verdict(False, 0, None, 'wrong_prime_implicants')
+            literal_count += len(term) - term.count('-')
             covered.update(_term_minterms(term))
         covered &= minterm_set
     except (TypeError, ValueError):
@@ -471,7 +461,8 @@ def check_qm(spec, answer):
     # Check minimality: compare cover size to engine's cover
     cover_step = next(s for s in expected_steps if s['explanation_key'] == 'qm.cover')
     expected_cover_size = len(cover_step['state']['cover'])
-    if len(raw_cover) > expected_cover_size:
+    optimum = sum(len(t) - t.count('-') for t, _ in cover_step['state']['cover'])
+    if len(raw_cover) > expected_cover_size or literal_count > optimum:
         return _verdict(False, 0, None, 'not_minimal')
 
     return _verdict(True, 1.0, None, None)
