@@ -51,7 +51,7 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-export function SyllabusMap() {
+export function SyllabusMap({ status }: { status?: Record<string, string> }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const unitBtnRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const topicBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -457,7 +457,7 @@ export function SyllabusMap() {
                           left: offset.dx,
                           top: offset.dy,
                         }}
-                        aria-label={`${topic.title}, ${topic.co}${
+                        aria-label={`${topic.title}, ${topic.co} ${status?.[topic.id] ?? ''}${
                           sim ? ', simulator available' : ''
                         }`}
                         onFocus={() =>
@@ -471,7 +471,7 @@ export function SyllabusMap() {
                         <span className="map-topic-dot" aria-hidden="true">
                           {idx + 1}
                         </span>
-                        <span className="map-topic-label">{topic.title}</span>
+                        <span className="map-topic-label">{topic.title}{status && <small style={{display: 'block'}}>{status[topic.id]}</small>}</span>
                       </button>
                     );
                   })}

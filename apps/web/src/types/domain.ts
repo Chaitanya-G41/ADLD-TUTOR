@@ -68,6 +68,8 @@ export interface VideoQueueItem {
   title: string;
   publishedAt: string;
   suggestedTopicId: string;
+  assignedTopicIds: string[];
+  confidence: number;
   assignedTopicId: string;
   status: 'pending_review' | 'published' | 'rejected';
   chapters: VideoChapter[];

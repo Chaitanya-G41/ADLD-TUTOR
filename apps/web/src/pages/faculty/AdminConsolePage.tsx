@@ -23,9 +23,10 @@ export function AdminConsolePage({ session }: { session: AuthSession | null }) {
 
   const [allowlist, setAllowlist] = useState<Record<string, string>>({});
   const [allowEmail, setAllowEmail] = useState('');
+  const [sections, setSections] = useState('');
   const [allowRole, setAllowRole] = useState<'ta' | 'faculty' | 'admin'>('ta');
 
-  const [rosterCsv, setRosterCsv] = useState('email,name,section\n');
+  const [rosterCsv, setRosterCsv] = useState('usn,name,email,section,branch,semester\n');
   const [revealType, setRevealType] = useState<'thread' | 'post'>('thread');
   const [revealId, setRevealId] = useState('');
   const [revealReason, setRevealReason] = useState('');
@@ -155,7 +156,8 @@ export function AdminConsolePage({ session }: { session: AuthSession | null }) {
     const response = await apiFetch('/api/admin/allowlist', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: allowEmail.trim(), role: allowRole }),
+      body: JSON.stringify({ email: allowEmail.trim(), role: allowRole,
+        sections: allowRole === 'faculty' ? sections.split(',').map(s => s.trim()).filter(Boolean) : undefined }),
     });
     if (!response.ok) {
       setError(await readApiError(response, 'Could not update role allowlist.'));
@@ -269,7 +271,7 @@ export function AdminConsolePage({ session }: { session: AuthSession | null }) {
         <h2>Import Roster CSV</h2>
         <form onSubmit={handleImportRoster} className="table-list">
           <label className="field">
-            CSV contents (`email,name,section`)
+            CSV contents (`usn,name,email,section,branch,semester`)
             <textarea
               rows={4}
               className="mono"
@@ -361,6 +363,9 @@ export function AdminConsolePage({ session }: { session: AuthSession | null }) {
               <option value="admin">Admin</option>
             </select>
           </label>
+          {allowRole === 'faculty' && <label className="field">Sections (comma separated)
+            <input required value={sections} onChange={e => setSections(e.target.value)} />
+          </label>}
           <button type="submit">Add allowlist entry</button>
         </form>
 
