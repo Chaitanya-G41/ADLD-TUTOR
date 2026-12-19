@@ -1561,6 +1561,14 @@ textarea {
   justify-content: center;
 }
 
+@media (max-width: 600px) {
+  .map-topic-node {
+    font-size: 15px;
+    padding: 8px 5px;
+    gap: 4px;
+  }
+}
+
 .map-topic-label {
   overflow-wrap: break-word;
 }

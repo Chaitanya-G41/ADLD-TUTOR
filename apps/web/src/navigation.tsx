@@ -32,7 +32,7 @@ export const ROUTE_PARENT_DEFINITIONS: ReadonlyArray<{
   {
     pattern: '/topic/:topicId',
     parent: { to: '/syllabus', label: 'Syllabus' },
-    match: (p) => /^\/topic\/[^/]+$/.test(p),
+    match: (p) => /^\/topics?\/[^/]+$/.test(p),
   },
   { pattern: '/lab', parent: null, match: (p) => p === '/lab' },
   {

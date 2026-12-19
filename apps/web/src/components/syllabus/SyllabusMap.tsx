@@ -6,10 +6,10 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { syllabus, units } from '../../content';
 import { useRegisterBackOverride } from '../../navigation';
-import type { SyllabusTopic, SyllabusUnit } from '../../types/domain';
+import type { SyllabusUnit } from '../../types/domain';
 import {
   getTopicClusterOffsets,
   getVerifiedSimulatorForTopic,
@@ -19,7 +19,7 @@ import {
   UNIT_POSITIONS,
 } from './syllabusMapLayout';
 
-type MapLevel = 1 | 2 | 3;
+type MapLevel = 1 | 2;
 
 interface PanOffset {
   x: number;
@@ -53,12 +53,12 @@ function usePrefersReducedMotion(): boolean {
 
 export function SyllabusMap() {
   const viewportRef = useRef<HTMLDivElement>(null);
-  const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const unitBtnRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const topicBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  const [selectedUnitNum, setSelectedUnitNum] = useState<number | null>(null);
-  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const selectedUnitNum = units.find(u => 'U' + u.unit === params.get('unit'))?.unit ?? null;
   const [panOffset, setPanOffset] = useState<PanOffset>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [viewportSize, setViewportSize] = useState({ width: 960, height: 520 });
@@ -77,7 +77,7 @@ export function SyllabusMap() {
   const suppressClickRef = useRef(false);
 
   const level: MapLevel =
-    selectedUnitNum === null ? 1 : selectedTopicId === null ? 2 : 3;
+    selectedUnitNum === null ? 1 : 2;
 
   const activeUnit: SyllabusUnit | null = useMemo(
     () =>
@@ -87,13 +87,6 @@ export function SyllabusMap() {
     [selectedUnitNum],
   );
 
-  const activeTopic: SyllabusTopic | null = useMemo(
-    () =>
-      activeUnit && selectedTopicId
-        ? activeUnit.topics.find((t) => t.id === selectedTopicId) ?? null
-        : null,
-    [activeUnit, selectedTopicId],
-  );
 
   // Track viewport size cleanly so camera framing stays responsive from 360px to desktop.
   useEffect(() => {
@@ -129,48 +122,29 @@ export function SyllabusMap() {
   );
 
   const stepBack = useCallback(() => {
-    if (selectedTopicId !== null) {
-      const prevTopicId = selectedTopicId;
-      setSelectedTopicId(null);
-      setPanOffset({ x: 0, y: 0 });
-      focusNodeSoon(() => topicBtnRefs.current[prevTopicId] ?? null);
-      return;
-    }
     if (selectedUnitNum !== null) {
       const prevUnitNum = selectedUnitNum;
-      setSelectedUnitNum(null);
+      setParams({});
       setPanOffset({ x: 0, y: 0 });
       focusNodeSoon(() => unitBtnRefs.current[prevUnitNum] ?? null);
     }
-  }, [selectedTopicId, selectedUnitNum, focusNodeSoon]);
+  }, [setParams, selectedUnitNum, focusNodeSoon]);
 
   const enterUnit = useCallback(
     (unit: SyllabusUnit) => {
-      setSelectedUnitNum(unit.unit);
-      setSelectedTopicId(null);
+      setParams({ unit: 'U' + unit.unit });
       setPanOffset({ x: 0, y: 0 });
       const firstTopicId = unit.topics[0]?.id;
       if (firstTopicId) {
         focusNodeSoon(() => topicBtnRefs.current[firstTopicId] ?? null);
       }
     },
-    [focusNodeSoon],
+    [focusNodeSoon, setParams],
   );
 
-  const enterTopic = useCallback(
-    (topicId: string) => {
-      setSelectedTopicId(topicId);
-      setPanOffset({ x: 0, y: 0 });
-      focusNodeSoon(() => drawerCloseRef.current);
-    },
-    [focusNodeSoon],
-  );
+  const enterTopic = (id: string) => navigate('/topics/' + encodeURIComponent(id));
 
-  // Register top-bar back override while zoomed into Level 2 or Level 3.
   const backOverride = useMemo(() => {
-    if (level === 3) {
-      return { label: 'Back to unit topics', onBack: stepBack };
-    }
     if (level === 2) {
       return { label: 'Back to map', onBack: stepBack };
     }
@@ -224,17 +198,10 @@ export function SyllabusMap() {
     const baseScale = isDesktop
       ? Math.max(1.05, Math.min(fitCluster, 1.42))
       : Math.max(0.72, Math.min(fitCluster, 1.12));
-    const scale = level === 3 && !isDesktop ? Math.min(baseScale, 0.64) : baseScale;
+    const scale = baseScale;
 
     let targetX = vw / 2;
     let targetY = vh / 2;
-    if (level === 3) {
-      if (isDesktop) {
-        targetX = Math.max(210, (vw - 360) / 2);
-      } else {
-        targetY = Math.max(118, vh * 0.23);
-      }
-    }
 
     return {
       scale,
@@ -341,7 +308,6 @@ export function SyllabusMap() {
     setIsDragging(false);
   }
 
-  const activeSim = activeTopic ? getVerifiedSimulatorForTopic(activeTopic) : undefined;
 
   return (
     <div
@@ -362,9 +328,6 @@ export function SyllabusMap() {
           {level === 2 &&
             activeUnit &&
             `Zoomed into Unit ${activeUnit.unit}: ${activeUnit.title}. ${activeUnit.topics.length} topics available.`}
-          {level === 3 &&
-            activeTopic &&
-            `Viewing topic ${activeTopic.title}.`}
         </p>
 
         <div className="map-hud">
@@ -462,7 +425,6 @@ export function SyllabusMap() {
                     {unit.topics.map((topic, idx) => {
                       const offset = topicOffsets[idx];
                       if (!offset) return null;
-                      const isTopicSelected = selectedTopicId === topic.id;
                       return (
                         <line
                           key={topic.id}
@@ -470,7 +432,7 @@ export function SyllabusMap() {
                           y1={0}
                           x2={offset.dx}
                           y2={offset.dy}
-                          className={`map-branch-line ${isTopicSelected ? 'is-selected' : ''}`}
+                          className="map-branch-line"
                         />
                       );
                     })}
@@ -482,7 +444,6 @@ export function SyllabusMap() {
                     const offset = topicOffsets[idx];
                     if (!offset) return null;
                     const sim = getVerifiedSimulatorForTopic(topic);
-                    const isTopicSelected = selectedTopicId === topic.id;
 
                     return (
                       <button
@@ -491,9 +452,7 @@ export function SyllabusMap() {
                           topicBtnRefs.current[topic.id] = el;
                         }}
                         type="button"
-                        className={`map-node-interactive map-topic-node ${
-                          isTopicSelected ? 'is-selected' : ''
-                        } ${sim ? 'has-sim' : ''}`}
+                        className={`map-node-interactive map-topic-node ${sim ? 'has-sim' : ''}`}
                         style={{
                           left: offset.dx,
                           top: offset.dy,
@@ -501,7 +460,6 @@ export function SyllabusMap() {
                         aria-label={`${topic.title}, ${topic.co}${
                           sim ? ', simulator available' : ''
                         }`}
-                        aria-pressed={isTopicSelected}
                         onFocus={() =>
                           ensureWorldPointVisible(pos.x + offset.dx, pos.y + offset.dy)
                         }
@@ -554,105 +512,6 @@ export function SyllabusMap() {
           })}
         </div>
 
-        {/* Level 3: Slide-over topic content drawer */}
-        {level === 3 && activeUnit && activeTopic && (
-          <aside
-            className="map-drawer"
-            role="dialog"
-            aria-modal="false"
-            aria-label={activeTopic.title}
-          >
-            <div className="map-drawer-header">
-              <div className="topic-meta" style={{ margin: 0 }}>
-                <span className="badge">
-                  UNIT {activeUnit.unit} · {activeTopic.co}
-                </span>
-                <span className="badge neutral">{activeTopic.id}</span>
-              </div>
-              <button
-                ref={drawerCloseRef}
-                type="button"
-                className="icon-btn map-drawer-close"
-                aria-label="Close topic details"
-                onClick={stepBack}
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M18 6 6 18" />
-                  <path d="m6 6 12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <h2 className="map-drawer-title">{activeTopic.title}</h2>
-            <p className="map-drawer-unit-name">
-              Unit {activeUnit.unit}: {activeUnit.title}
-            </p>
-
-            <dl className="map-drawer-meta">
-              <div>
-                <dt>Hours</dt>
-                <dd>
-                  {activeTopic.hours !== null
-                    ? `${activeTopic.hours} hours`
-                    : 'Pending official syllabus sheet'}
-                </dd>
-              </div>
-              {activeTopic.primaryBook && (
-                <div>
-                  <dt>Primary textbook</dt>
-                  <dd>{activeTopic.primaryBook}</dd>
-                </div>
-              )}
-            </dl>
-
-            <div className="map-drawer-readings">
-              <h3>Reading pointers</h3>
-              {activeTopic.readings.length > 0 ? (
-                <ul>
-                  {activeTopic.readings.map((reading) => (
-                    <li key={`${reading.book}-${reading.section}`}>
-                      <strong>
-                        {reading.book} §{reading.section}
-                      </strong>{' '}
-                      — {reading.label}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="map-drawer-muted">
-                  Reading section pointers are pending verification.
-                </p>
-              )}
-            </div>
-
-            <div className="map-drawer-footer">
-              {activeSim ? (
-                <div className="map-drawer-sim">
-                  <p className="map-drawer-sim-name">
-                    Simulator: <strong>{activeSim.title}</strong>
-                  </p>
-                  <Link className="button" to={`/lab/${activeSim.id}`}>
-                    Open simulator
-                  </Link>
-                </div>
-              ) : (
-                <div className="notice" role="status">
-                  <p>Lesson content is coming</p>
-                </div>
-              )}
-            </div>
-          </aside>
-        )}
       </div>
     </div>
   );

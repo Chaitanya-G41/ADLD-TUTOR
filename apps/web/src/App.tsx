@@ -408,6 +408,7 @@ function AppShell() {
             }
           />
           <Route path="/syllabus" element={<SyllabusPage />} />
+          <Route path="/topics/:topicId" element={<TopicPage session={session} />} />
           <Route path="/topic/:topicId" element={<TopicPage session={session} />} />
           <Route path="/lab/*" element={<LabHostWithSnapshot />} />
           <Route path="/practice" element={<PracticePage />} />

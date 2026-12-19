@@ -32,7 +32,11 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
   const activeStep: TopicStep = isTopicStep(rawStep) ? rawStep : 'learn';
 
   const [publishedVideos, setPublishedVideos] = useState<VideoQueueItem[]>([]);
-  const [activeVideoIndex] = useState(0);
+  const [activeVideoIndex, setActiveVideoIndex] = useState(0);
+  const [openedLearn, setOpenedLearn] = useState<string>();
+  useEffect(() => {
+    if (activeStep === 'learn') setOpenedLearn(topicId);
+  }, [activeStep, topicId]);
   const [activeChapterSeconds, setActiveChapterSeconds] = useState(0);
   const [predictionNote, setPredictionNote] = useState('');
   const [snapshotNotice, setSnapshotNotice] = useState<string | null>(null);
@@ -40,6 +44,9 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
 
   useEffect(() => {
     if (!found) return;
+    setPublishedVideos([]);
+    setActiveVideoIndex(0);
+    setActiveChapterSeconds(0);
     let cancelled = false;
     fetchPublishedVideosForTopic(found.topic.id).then((res) => {
       if (!cancelled) setPublishedVideos(res.videos);
@@ -47,7 +54,6 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
     return () => {
       cancelled = true;
     };
-    setActiveChapterSeconds(0);
   }, [found?.topic.id]);
 
   if (!found) {
@@ -101,6 +107,21 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
         ))}
       </nav>
 
+      {activeStep === 'try' && openedLearn !== topic.id && (
+        <p className="notice">New to this topic? <Link to="?step=learn">Start with Learn</Link> before trying the bench.</p>
+      )}
+      {activeStep === 'learn' && publishedVideos.length > 1 && (
+        <label>Lecture
+          <select value={activeVideoIndex} onChange={event => {
+            setActiveVideoIndex(Number(event.target.value));
+            setActiveChapterSeconds(0);
+          }}>
+            {publishedVideos.map((video, index) => (
+              <option key={video.youtubeVideoId ?? index} value={index}>{video.title}</option>
+            ))}
+          </select>
+        </label>
+      )}
       {activeStep === 'learn' && (
         <div className="split-grid">
           <section className="card" style={{ margin: 0 }}>
