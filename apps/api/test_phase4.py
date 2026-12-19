@@ -111,6 +111,8 @@ class Phase4Tests(unittest.TestCase):
         fac = TestClient(self.app)
         fac.post("/api/auth/google", json={"id_token": "fac"})
 
+        for path in ("insights", "co-attainment", "co-attainment.csv"):
+            self.assertEqual(fac.get(f"/api/faculty/{path}?section=3B").status_code, 403)
         # Class insights + misconception heatmap
         ins = fac.get("/api/faculty/insights?section=3A").json()
         self.assertEqual(ins["weakest_topics"][0]["accuracy"], 0.0)
@@ -128,6 +130,10 @@ class Phase4Tests(unittest.TestCase):
 
         # CO attainment CSV export
         csv_res = fac.get("/api/faculty/co-attainment.csv")
+        self.assertEqual(csv_res.status_code, 200)
+        self.assertIn("CO2,1,0.0", csv_res.text)
+        self.assertNotIn("CO2,2,50.0", csv_res.text)
+        csv_res = self.admin.get("/api/faculty/co-attainment.csv")
         self.assertEqual(csv_res.status_code, 200)
         self.assertIn("CO2,2,50.0", csv_res.text)
 

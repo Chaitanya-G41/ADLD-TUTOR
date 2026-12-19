@@ -108,6 +108,12 @@ class PracticePhase2Tests(unittest.TestCase):
             self.assertEqual(att.status_code, 200)
             self.assertFalse(att.json()["correct"])
 
+        for level, status in [(3, 403), (2, 403), (1, 200), (2, 200)]:
+            hint = self.student_a.post(
+                f"/api/practice/questions/U2-RING-1/hints/{level}",
+                headers={"X-CSRF-Token": self.a_csrf},
+            )
+            self.assertEqual(hint.status_code, status)
         res_l3 = self.student_a.post(
             "/api/practice/questions/U2-RING-1/hints/3",
             headers={"X-CSRF-Token": self.a_csrf},

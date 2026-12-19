@@ -27,7 +27,9 @@ from auth import (
     validate_rvce_claims,
     verify_google_id_token,
 )
-from redis_cache import redis_client
+from redis import Redis, RedisError
+from datetime import datetime, timezone
+import os
 from config import Settings, load_settings
 from ratelimit import RateLimiter
 from content import Question, load_questions, public_question
@@ -235,6 +237,7 @@ class TotpVerifyRequest(BaseModel):
 
 
 class AllowlistEntryRequest(BaseModel):
+    sections: list[str] | None = None
     email: str = Field(min_length=5, max_length=254)
     role: Literal["ta", "faculty", "admin"]
 
@@ -244,15 +247,10 @@ def _enforce_rate_limit(request: Request, response: Response, name: str, key: st
     limiter = request.app.state.rate_limiters.get(name)
     if limiter is None:
         return
-    if request.app.state.redis is not None:
-        import asyncio
-
-        try:
-            allowed, remaining = asyncio.run(limiter.is_allowed(key))
-        except RuntimeError:
-            allowed, remaining = limiter.is_allowed_sync(key)
-    else:
-        allowed, remaining = limiter.is_allowed_sync(key)
+    try:
+        allowed, remaining = limiter.is_allowed_sync(f"{name}:{key}", request.app.state.redis)
+    except RedisError as exc:
+        raise HTTPException(status_code=503, detail="Rate limiter unavailable") from exc
     response.headers["X-RateLimit-Remaining"] = str(remaining)
     if not allowed:
         raise HTTPException(status_code=429, detail="Too many requests. Try again later.")
@@ -327,21 +325,19 @@ def create_app(
         app.state.auth_store = InMemoryAuthStore(resolved_settings.admin_emails)
 
     # --- Optional Redis (REDIS_URL) + rate limiters ---
-    app.state.redis = None
-    try:
-        if redis_client() is not None:
-            app.state.redis = redis_client()
-    except Exception:
-        app.state.redis = None
+    app.state.redis = (
+        Redis.from_url(resolved_settings.redis_url, socket_timeout=2, socket_connect_timeout=2)
+        if resolved_settings.redis_url else None
+    )
     app.state.rate_limiters = {
-        "auth_login": RateLimiter(limit=20, window_seconds=60),
-        "auth_mutate": RateLimiter(limit=60, window_seconds=60),
-        "tutor_ask": RateLimiter(limit=30, window_seconds=60),
-        "doubt_create": RateLimiter(limit=30, window_seconds=60),
-        "practice_hint": RateLimiter(limit=30, window_seconds=60),
-        "practice_exam": RateLimiter(limit=10, window_seconds=60),
-        "faculty_question": RateLimiter(limit=30, window_seconds=60),
-        "prelab_submit": RateLimiter(limit=20, window_seconds=60),
+        "auth_login": RateLimiter(limit=int(os.getenv("RATE_LIMIT_AUTH_LOGIN", "20")), window_seconds=60),
+        "auth_mutate": RateLimiter(limit=int(os.getenv("RATE_LIMIT_AUTH_MUTATE", "60")), window_seconds=60),
+        "tutor_ask": RateLimiter(limit=int(os.getenv("RATE_LIMIT_TUTOR_ASK", "30")), window_seconds=60),
+        "doubt_create": RateLimiter(limit=int(os.getenv("RATE_LIMIT_DOUBT_CREATE", "30")), window_seconds=60),
+        "practice_hint": RateLimiter(limit=int(os.getenv("RATE_LIMIT_PRACTICE_HINT", "30")), window_seconds=60),
+        "practice_exam": RateLimiter(limit=int(os.getenv("RATE_LIMIT_PRACTICE_EXAM", "10")), window_seconds=60),
+        "faculty_question": RateLimiter(limit=int(os.getenv("RATE_LIMIT_FACULTY_QUESTION", "30")), window_seconds=60),
+        "prelab_submit": RateLimiter(limit=int(os.getenv("RATE_LIMIT_PRELAB_SUBMIT", "20")), window_seconds=60),
     }
 
     if practice_store is not None:
@@ -353,7 +349,7 @@ def create_app(
             seeded_questions = []
         use_db = bool(getattr(app.state.settings, 'database_url', None)) and PostgresPracticeStore is not None
         if use_db:
-            app.state.practice_store = PostgresPracticeStore(seeded_questions)
+            app.state.practice_store = PostgresPracticeStore(seeded_questions, session_factory=app.state.session_factory)
         else:
             store_cls = MemPracticeStore
             if store_cls is None:
@@ -436,23 +432,8 @@ def create_app(
         store = get_store(request)
 
         # Rate limit login attempts by IP to mitigate brute force.
-        limiter = request.app.state.rate_limiters.get("auth_login")
-        if limiter is not None:
-            client_ip = request.client.host if request.client else "unknown"
-            if request.app.state.redis is not None:
-                import asyncio
-
-                allowed, remaining = asyncio.run(
-                    limiter.is_allowed(f"login:{client_ip}")
-                )
-            else:
-                allowed, remaining = limiter.is_allowed_sync(f"login:{client_ip}")
-            response.headers["X-RateLimit-Remaining"] = str(remaining)
-            if not allowed:
-                raise HTTPException(
-                    status_code=429, detail="Too many login attempts. Try again later."
-                )
-
+        client_ip = request.client.host if request.client else "unknown"
+        _enforce_rate_limit(request, response, "auth_login", client_ip)
         claims = request.app.state.token_verifier(body.id_token, cfg.google_client_id)
         email, name = validate_rvce_claims(claims)
 
@@ -650,6 +631,9 @@ def create_app(
         except KeyError:
             raise HTTPException(status_code=404, detail="Question not found")
 
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
     @app.get("/api/practice/attempts")
     def practice_list_attempts(
         request: Request,
@@ -799,6 +783,12 @@ def create_app(
         _: Principal = Depends(current_principal),
     ):
         return {"matches": request.app.state.doubt_store.find_similar(q, topic=topic)}
+
+    @app.get("/api/doubts/threads")
+    def doubts_list_threads(request: Request, _: Principal = Depends(current_principal)):
+        hub = request.app.state.doubt_store
+        threads = sorted(hub.threads.values(), key=lambda t: t.created_at, reverse=True)
+        return {"threads": [hub.serialize_thread(t, get_store(request)) for t in threads]}
 
     @app.post("/api/doubts/threads")
     def doubts_create_thread(
@@ -985,6 +975,17 @@ def create_app(
         principal: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "tutor_ask", principal.user_id)
+        if not get_store(request).feature_flags.get("ai_tutor", False):
+            raise HTTPException(status_code=403, detail="Tutor disabled")
+        practice = request.app.state.practice_store
+        if any(e.user_id == principal.user_id and e.submitted_at is None
+               and datetime.now(timezone.utc) < e.expires_at for e in practice.exams.values()):
+            raise HTTPException(status_code=403, detail="Tutor disabled during an exam")
+        viewed = practice.hint_views.get((principal.user_id, body.question_id), set())
+        if body.question_id:
+            question = practice.questions.get(body.question_id)
+            if question is None or question.status != "published":
+                raise HTTPException(status_code=404, detail="Question not found")
         return request.app.state.tutor_store.ask(
             user_id=principal.user_id,
             topic=body.topic,
@@ -992,7 +993,7 @@ def create_app(
             doubt_store=request.app.state.doubt_store,
             practice_store=request.app.state.practice_store,
             question_id=body.question_id,
-            hint_level=body.hint_level,
+            hint_level=max(viewed, default=1),
         )
 
     @app.post("/api/tutor/messages/{message_id}/feedback")
@@ -1121,11 +1122,23 @@ def create_app(
         return {"students": request.app.state.lab_store.list_experiment_readiness(experiment_id)}
 
     # --- Phase 4: Faculty Class Insights, CO Attainment, Roster, Flags, DPDP ---
+    def scoped_section(
+        request: Request, section: str | None = None,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+    ) -> str | None:
+        if principal.role == "admin":
+            return section
+        assigned = get_store(request).faculty_sections.get(principal.email, set())
+        if section is None and len(assigned) == 1:
+            return next(iter(assigned))
+        if not section or section not in assigned:
+            raise HTTPException(status_code=403, detail="Choose an assigned section")
+        return section
+
     @app.get("/api/faculty/insights")
     def faculty_class_insights(
         request: Request,
-        section: str | None = None,
-        _: Principal = Depends(require_roles("faculty", "admin")),
+        section: str | None = Depends(scoped_section),
     ):
         return compute_class_insights(
             request.app.state.practice_store,
@@ -1161,8 +1174,7 @@ def create_app(
     @app.get("/api/faculty/co-attainment")
     def faculty_co_attainment(
         request: Request,
-        section: str | None = None,
-        _: Principal = Depends(require_roles("faculty", "admin")),
+        section: str | None = Depends(scoped_section),
     ):
         return {
             "report": compute_co_attainment(
@@ -1173,8 +1185,7 @@ def create_app(
     @app.get("/api/faculty/co-attainment.csv")
     def faculty_co_attainment_export(
         request: Request,
-        section: str | None = None,
-        _: Principal = Depends(require_roles("faculty", "admin")),
+        section: str | None = Depends(scoped_section),
     ):
         report = compute_co_attainment(
             request.app.state.practice_store, get_store(request), section=section
@@ -1274,7 +1285,15 @@ def create_app(
         if not email.endswith("@rvce.edu.in"):
             raise HTTPException(status_code=400, detail="Only @rvce.edu.in emails allowed")
         ip = request.client.host if request.client else None
-        get_store(request).set_allowlist_role(email, body.role, principal.user_id, ip)
+        store = get_store(request)
+        sections = {s.strip() for s in body.sections or []}
+        if "" in sections or (sections and body.role != "faculty"):
+            raise HTTPException(status_code=400, detail="Invalid faculty sections")
+        store.set_allowlist_role(email, body.role, principal.user_id, ip)
+        if body.role != "faculty":
+            store.faculty_sections.pop(email, None)
+        elif body.sections is not None:
+            store.faculty_sections[email] = sections
         return {"ok": True, "email": email, "role": body.role}
 
     @app.get("/api/admin/audit-log")
@@ -1417,51 +1436,6 @@ def create_app(
             if n.user_id == principal.user_id:
                 n.read = True
         return {"ok": True}
-
-    # ==================================================================
-    # Phase 4: Faculty Class Insights (enhanced filtering)
-    # ==================================================================
-    @app.get("/api/faculty/insights")
-    def faculty_class_insights(
-        request: Request,
-        unit: str | None = None,
-        topic_id: str | None = None,
-        section: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
-        assessment_type: str | None = None,
-        _: Principal = Depends(require_roles("faculty", "admin", "ta")),
-    ):
-        store = get_store(request)
-        practice_store = request.app.state.practice_store
-        doubt_store = request.app.state.doubt_store
-
-        if principal.role == "ta":
-            ta_sections = store.faculty_sections.get(principal.user_id, set())
-            if not ta_sections:
-                return {
-                    "source": "empty",
-                    "enrolledStudents": 0,
-                    "activeStudents": 0,
-                    "totalQuestionsAttempted": 0,
-                    "overallMasteryPercent": None,
-                    "averageAssessmentScore": None,
-                    "recentActivity": [],
-                    "heatmapCells": [],
-                    "coRecords": [],
-                    "students": [],
-                }
-
-        report = compute_class_insights(
-            practice_store,
-            doubt_store,
-            store,
-            section=section,
-        )
-        return {
-            "source": "api",
-            **report,
-        }
 
     # ==================================================================
     # Phase 4: Lab Notebook

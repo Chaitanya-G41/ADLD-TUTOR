@@ -1,6 +1,6 @@
 """Phase 3: Doubt Hub Q&A, sanitization, duplicate search, moderation, anonymity, and notifications."""
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import html
 import re
 import uuid
@@ -14,9 +14,9 @@ OFF_TRACK_COLLAPSE_THRESHOLD = 3
 
 def sanitize_markdown(text: str) -> str:
     """Neutralize HTML/XSS payloads while preserving plain Markdown and KaTeX delimiters."""
-    escaped = html.escape(text, quote=True)
+    escaped = html.escape(text, quote=False)
     # Neutralize javascript: or data: URLs in markdown links
-    escaped = re.sub(r"(?i)(javascript|data)\s*:", "blocked:", escaped)
+    escaped = re.sub(r"(?i)(javascript|data(?=\s*:\s*[^\s,]+/)|(?<=\()data)\s*:", "blocked:", escaped)
     return escaped
 
 
@@ -79,8 +79,9 @@ class DoubtHubStore:
         self.notifications: list[NotificationRecord] = []
 
     def _check_daily_limit(self, records: list[datetime], limit: int, label: str) -> None:
-        today = datetime.now(timezone.utc).date()
-        count_today = sum(1 for ts in records if ts.date() == today)
+        campus = timezone(timedelta(hours=5, minutes=30))
+        today = datetime.now(campus).date()
+        count_today = sum(1 for ts in records if ts.astimezone(campus).date() == today)
         if count_today >= limit:
             raise PermissionError(f"Daily limit reached ({limit} {label} per day)")
 
@@ -140,7 +141,7 @@ class DoubtHubStore:
             body=sanitize_markdown(body.strip()),
         )
         self.posts[post.id] = post
-        if thread.state == "open":
+        if thread.state == "open" and author_id != thread.author_id:
             thread.state = "answered"
 
         # Notify followers except the poster
@@ -164,7 +165,7 @@ class DoubtHubStore:
         if kind not in post.reactions:
             raise ValueError("Unsupported reaction")
         post.reactions[kind].add(user_id)
-        if kind == "off_track" and len(post.reactions["off_track"]) >= OFF_TRACK_COLLAPSE_THRESHOLD:
+        if kind == "off_track" and not post.verified and len(post.reactions["off_track"]) >= OFF_TRACK_COLLAPSE_THRESHOLD:
             post.collapsed = True
         return post
 

@@ -57,6 +57,9 @@ class Phase3Tests(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 200)
         thread = res.json()
+        feed = self.ta.get("/api/doubts/threads").json()["threads"]
+        self.assertEqual(feed[0]["author"], "Anonymous junior")
+        self.assertNotIn("author_id", feed[0])
         self.assertEqual(thread["author"], "Anonymous junior")
         self.assertNotIn("<script>", thread["title"])
         self.assertNotIn("javascript:", thread["what_i_tried"])
@@ -150,6 +153,15 @@ class Phase3Tests(unittest.TestCase):
         self.assertEqual(body["mode"], "llm")
         self.assertTrue(body["ai_generated"])
         self.assertNotIn("0100", body["reply"])
+
+        forged = self.c1.post(
+            "/api/tutor/ask",
+            json={"topic": q.topic, "prompt": "How does Q0 feed back into Q3 in a ring counter?",
+                  "question_id": q.id, "hint_level": 4},
+            headers={"X-CSRF-Token": self.csrf1},
+        )
+        self.assertEqual(forged.status_code, 200)
+        self.assertNotIn("0100", forged.json()["reply"])
 
         # Admin kill switch forces retrieval-only mode
         ks = self.admin.post(

@@ -97,21 +97,33 @@ class InMemoryAuthStore:
         actor_id: str,
         ip: str | None = None,
     ) -> int:
-        reader = csv.DictReader(io.StringIO(csv_text))
-        count = 0
-        for row in reader:
-            email = row["email"].strip().lower()
-            section = row["section"].strip()
-            self.roster[email] = {
-                "usn": row["usn"].strip(),
-                "name": row["name"].strip(),
-                "section": section,
-                "branch": row["branch"].strip(),
-                "semester": int(row["semester"]),
-            }
-            if email in self.users_by_email and self.users_by_email[email].section is None:
-                self.users_by_email[email].section = section
-            count += 1
+        reader = csv.DictReader(io.StringIO(csv_text), strict=True)
+        fields = {"usn", "name", "email", "section", "branch", "semester"}
+        staged = {}
+        try:
+            if not fields.issubset(reader.fieldnames or []) or len(reader.fieldnames) != len(set(reader.fieldnames)):
+                raise ValueError("Missing or duplicate roster columns")
+            for row in reader:
+                if None in row or any(not (row.get(k) or "").strip() for k in fields):
+                    raise ValueError(f"Incomplete row {reader.line_num}")
+                email = row["email"].strip().lower()
+                if (email in staged or email.count("@") != 1 or email.startswith("@")
+                        or not email.endswith("@rvce.edu.in") or any(c.isspace() for c in email)):
+                    raise ValueError(f"Invalid or duplicate email at row {reader.line_num}")
+                if not row["semester"].strip().isdecimal() or int(row["semester"]) < 1:
+                    raise ValueError(f"Invalid semester at row {reader.line_num}")
+                staged[email] = {
+                    "usn": row["usn"].strip(), "name": row["name"].strip(),
+                    "section": row["section"].strip(), "branch": row["branch"].strip(),
+                    "semester": int(row["semester"]),
+                }
+        except csv.Error as exc:
+            raise ValueError(f"Malformed CSV at row {reader.line_num}") from exc
+        count = len(staged)
+        self.roster.update(staged)
+        for email, item in staged.items():
+            if email in self.users_by_email:
+                self.users_by_email[email].section = item["section"]
         self.record_audit(
             actor_id=actor_id,
             action="roster.import",
