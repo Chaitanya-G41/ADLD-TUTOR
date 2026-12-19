@@ -77,6 +77,24 @@ def check_sessions():
         saved.raise_for_status()
         assert second.get("/api/" + route).json()[collection][0]["id"] == "fixture"
     print("Cross-worker course records passed")
+    fixture = dict(id="U2-PROBE", topic="U2-ADDERS", stem="Test fixture", difficulty=1,
+                   co="CO2", kind="binary", hints=["a", "b", "c", "d"], expected="1")
+    first.post("/api/faculty/questions", json=fixture, headers=headers).raise_for_status()
+    second.post("/api/faculty/questions/U2-PROBE/publish", json={}, headers=headers).raise_for_status()
+    assert [q["id"] for q in first.get("/api/questions").json()] == ["U2-PROBE"]
+    hint = "/api/practice/questions/U2-PROBE/hints/"
+    first.post(hint + "1", headers=headers).raise_for_status()
+    second.post(hint + "2", headers=headers).raise_for_status()
+    attempt = {"question_id": "U2-PROBE", "answer": "1"}
+    first.post("/api/practice/attempts", json=attempt, headers=headers).raise_for_status()
+    assert second.get("/api/practice/attempts").json()["attempts"][0]["hints_used"] == 2
+    exam = second.post("/api/practice/exam/start", json={"limit": 1}, headers=headers).json()
+    assert first.post("/api/practice/attempts", json=attempt, headers=headers).status_code == 403
+    first.post("/api/practice/exam/" + exam["exam_id"] + "/submit",
+               json={"answers": {"U2-PROBE": "1"}}, headers=headers).raise_for_status()
+    assert len(second.get("/api/practice/attempts").json()["attempts"]) == 2
+    assert second.get("/api/practice/mastery").json()["mastery"]["U2-ADDERS"] > 0
+    print("Cross-worker question publication, hints, attempts, exams and mastery passed")
     second.post("/api/auth/logout", headers=headers).raise_for_status()
     assert first.get("/api/auth/me").status_code == 401
     again = first.post("/api/auth/google", json={"id_token": "fixture"}).json()

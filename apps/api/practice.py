@@ -54,6 +54,9 @@ class PracticeStore:
         self.review_schedule: dict[tuple[str, str], tuple[int, datetime]] = {}
         self.exams: dict[str, ExamRecord] = {}
 
+    def learner(self, user_id):
+        return self
+
     def list_published(self, topic: str | None = None) -> list[dict]:
         items = [
             public_question(q)

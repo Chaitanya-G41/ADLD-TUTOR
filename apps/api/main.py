@@ -607,6 +607,7 @@ def create_app(
                 "moderation": len(hub.moderation_queue()),
                 "unanswered": sum(t.state == "open" for t in hub.threads.values()),
             }, "sections": sorted(get_store(request).faculty_sections.get(principal.email, set()))}
+        practice = practice.learner(uid)
         mastery = practice.get_mastery(uid)
         learned = {row["id"] for row in records.list("learned", uid)}
         threshold = os.getenv("MASTERY_THRESHOLD")
@@ -636,16 +637,7 @@ def create_app(
 
     @app.get("/api/questions")
     def questions():
-        try:
-            return [
-                public_question(q)
-                for q in load_questions(ROOT / "content/seed/questions.json")
-                if q.status == "published"
-            ]
-        except (ValueError, OSError):
-            raise HTTPException(
-                status_code=503, detail="Course content is temporarily unavailable"
-            )
+        return app.state.practice_store.list_published()
 
     @app.get("/api/faculty/health")
     def faculty_health(_: Principal = Depends(require_roles("faculty", "admin"))):
@@ -800,7 +792,7 @@ def create_app(
         __: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "faculty_question", principal.user_id)
-        saved = request.app.state.practice_store.upsert_question(question)
+        saved = request.app.state.practice_store.upsert_question(question.model_copy(update={"status": "draft"}))
         return saved.model_dump()
 
     @app.post("/api/faculty/questions/{question_id}/publish")
@@ -1043,7 +1035,7 @@ def create_app(
         _enforce_rate_limit(request, response, "tutor_ask", principal.user_id)
         if not get_store(request).feature_flags.get("ai_tutor", False):
             raise HTTPException(status_code=403, detail="Tutor disabled")
-        practice = request.app.state.practice_store
+        practice = request.app.state.practice_store.learner(principal.user_id)
         if any(e.user_id == principal.user_id and e.submitted_at is None
                and datetime.now(timezone.utc) < e.expires_at for e in practice.exams.values()):
             raise HTTPException(status_code=403, detail="Tutor disabled during an exam")
@@ -1057,7 +1049,7 @@ def create_app(
             topic=body.topic,
             prompt=body.prompt,
             doubt_store=request.app.state.doubt_store,
-            practice_store=request.app.state.practice_store,
+            practice_store=practice,
             question_id=body.question_id,
             hint_level=max(viewed, default=1),
         )
