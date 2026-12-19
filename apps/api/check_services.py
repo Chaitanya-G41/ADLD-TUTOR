@@ -39,7 +39,48 @@ def check_limits():
             raise AssertionError("Independent limit collided")
 
 
+def check_sessions():
+    import time
+    from fastapi.testclient import TestClient
+    from main import create_app
+    from config import Settings
+    from totp import _totp_at
+
+    admin = "probe@rvce.edu.in"
+    config = Settings("fixture", os.environ["TEST_DATABASE_URL"].replace(
+        "postgresql:", "postgresql+asyncpg:"), os.environ["TEST_REDIS_URL"],
+        "https://testserver", frozenset({admin}), True)
+
+    def verifier(token, client_id):
+        return {"email": admin, "name": "Probe", "email_verified": True, "hd": "rvce.edu.in"}
+
+    def worker():
+        return TestClient(create_app(settings=config, token_verifier=verifier),
+                          base_url="https://testserver")
+
+    first = worker()
+    response = first.post("/api/auth/google", json={"id_token": "fixture"})
+    response.raise_for_status()
+    assert "secure" in response.headers["set-cookie"].lower()
+    data = response.json()
+    assert response.headers["cache-control"] == "no-store"
+    headers = {"X-CSRF-Token": data["csrf_token"]}
+    second = worker()
+    second.cookies.update(first.cookies)
+    assert second.get("/api/admin/allowlist").status_code == 403
+    code = _totp_at(data["totp_setup_key"], int(time.time()) // 30)
+    second.post("/api/auth/admin/totp", json={"code": code}, headers=headers).raise_for_status()
+    first.get("/api/admin/allowlist").raise_for_status()
+    second.post("/api/auth/logout", headers=headers).raise_for_status()
+    assert first.get("/api/auth/me").status_code == 401
+    again = first.post("/api/auth/google", json={"id_token": "fixture"}).json()
+    assert "totp_setup_key" not in again
+    assert again["user"]["id"] == data["user"]["id"]
+    print("Cross-worker session, TOTP enrollment and revocation passed")
+
+
 if __name__ == "__main__":
     asyncio.run(check_database())
     check_limits()
+    check_sessions()
     print("SQL migration/reconnect and Redis cross-client limits passed")

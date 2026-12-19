@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.pool import NullPool
 
 # Import the declarative base + all models so they are registered on
 # Base.metadata before Alembic autogenerate or create_all runs.
@@ -37,8 +37,8 @@ def create_engine(database_url: str, echo: bool = False):
             database_url,
             echo=echo,
             pool_pre_ping=True,
-            pool_size=5,
-            max_overflow=10,
+            # Sync route adapters use independent event loops. Never share asyncpg connections across loops.
+            poolclass=NullPool,
         )
         _session_factory = async_sessionmaker(
             _engine, expire_on_commit=False, class_=AsyncSession

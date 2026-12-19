@@ -22,6 +22,7 @@ class UserRecord:
     status: str = "active"
     totp_secret: str | None = None
     consent_version: str | None = None
+    totp_enrolled: bool = False
 
 
 @dataclass
@@ -65,6 +66,48 @@ class InMemoryAuthStore:
         self.sessions_by_hash: dict[str, SessionRecord] = {}
         self.audit_log: list[AuditRecord] = []
         self._audit_seq = 0
+
+    def roles(self):
+        return self.allowlist
+
+    def audit_entries(self):
+        return self.audit_log
+
+    def save_consent(self, user, policy):
+        user.consent_version = policy
+
+    def save_section(self, user, section):
+        user.section = section
+
+    def prepare_totp(self, user):
+        from totp import generate_totp_secret
+        if user.totp_enrolled:
+            return None
+        if not user.totp_secret:
+            user.totp_secret = generate_totp_secret()
+        return user.totp_secret
+
+    def confirm_totp(self, token, user):
+        session = self.sessions_by_hash.get(hash_token(token))
+        if not session or session.user_id != user.id:
+            return False
+        session.totp_verified = True
+        user.totp_enrolled = True
+        return True
+
+    def change_role(self, email, role, sections, actor_id, ip):
+        if role is None:
+            before = self.allowlist.pop(email, None)
+            if email in self.users_by_email:
+                self.users_by_email[email].role = "student"
+            self.record_audit(actor_id, "allowlist.remove", "role_allowlist", email,
+                              {"role": before}, {"role": "student"}, ip)
+        else:
+            self.set_allowlist_role(email, role, actor_id, ip)
+        if role != "faculty":
+            self.faculty_sections.pop(email, None)
+        elif sections is not None:
+            self.faculty_sections[email] = set(sections)
 
     def resolve_role(self, email: str) -> str:
         return self.allowlist.get(email.lower(), "student")
@@ -161,6 +204,10 @@ class InMemoryAuthStore:
             return False
         user.status = "deactivated"
         user.name = "Deleted User"
+        self.users_by_email.pop(user.email, None)
+        self.roster.pop(user.email, None)
+        user.email = f"{user.id}@deleted.invalid"
+        user.totp_secret = user.section = user.consent_version = None
         self.delete_user_sessions(user_id)
         self.record_audit(
             actor_id=user_id,

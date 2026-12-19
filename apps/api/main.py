@@ -1,5 +1,6 @@
 """FastAPI application for ADLD Tutor and Virtual Lab."""
 import json
+import asyncio
 import sys
 from pathlib import Path
 from typing import Callable, Literal
@@ -294,25 +295,11 @@ def create_app(
     app.state.session_factory = None
     database_url = getattr(resolved_settings, "database_url", "") or ""
     if database_url:
-        try:
-            from db_bootstrap import create_engine, session_factory, init_db
-
-            app.state.db_engine = create_engine(database_url)
-            app.state.session_factory = session_factory()
-            # Create tables on first boot for local/dev provisioning. In
-            # production prefer `alembic upgrade head` instead of create_all.
-            import asyncio
-
-            try:
-                asyncio.run(init_db())
-            except RuntimeError:
-                # Already inside a running event loop (e.g. tests); skip
-                # auto-create here and let migrations/provisioning handle it.
-                pass
-        except Exception:
-            # Database optional in local dev / tests; keep in-memory store.
-            app.state.db_engine = None
-            app.state.session_factory = None
+        from db_bootstrap import create_engine, session_factory
+        if PostgresAuthStore is None:
+            raise RuntimeError("PostgreSQL authentication adapter unavailable")
+        app.state.db_engine = create_engine(database_url)
+        app.state.session_factory = session_factory()
 
     if auth_store is not None:
         app.state.auth_store = auth_store
@@ -437,14 +424,14 @@ def create_app(
         claims = request.app.state.token_verifier(body.id_token, cfg.google_client_id)
         email, name = validate_rvce_claims(claims)
 
-        existing = store.users_by_email.get(email)
-        if existing and existing.status != "active":
+        try:
+            user = store.upsert_user(email, name)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail="Account is deactivated") from exc
+        if user.status != "active":
             raise HTTPException(status_code=403, detail="Account is deactivated")
-
-        user = store.upsert_user(email, name)
-        if user.role == "admin" and not user.totp_secret:
-            user.totp_secret = generate_totp_secret()
-
+        setup_key = store.prepare_totp(user) if user.role == "admin" else None
+        response.headers["Cache-Control"] = "no-store"
         raw_token, session = store.create_session(user.id, cfg.session_ttl_seconds)
         response.set_cookie(
             key=SESSION_COOKIE_NAME,
@@ -466,6 +453,7 @@ def create_app(
                 "needs_totp": user.role == "admin" and not session.totp_verified,
             },
             "csrf_token": session.csrf_token,
+            **({"totp_setup_key": setup_key} if setup_key else {}),
         }
 
     @app.get("/api/auth/me")
@@ -513,7 +501,7 @@ def create_app(
         store = get_store(request)
         user = store.users_by_id[principal.user_id]
         before = user.consent_version
-        user.consent_version = body.policy_version
+        store.save_consent(user, body.policy_version)
         ip = request.client.host if request.client else None
         store.record_audit(
             actor_id=principal.user_id,
@@ -537,7 +525,9 @@ def create_app(
         store = get_store(request)
         user = store.users_by_id[principal.user_id]
         before = user.section
-        user.section = body.section.strip()
+        if user.section is not None and user.section != body.section.strip():
+            raise HTTPException(status_code=403, detail="Ask an administrator to change sections")
+        store.save_section(user, body.section.strip())
         ip = request.client.host if request.client else None
         store.record_audit(
             actor_id=principal.user_id,
@@ -565,10 +555,8 @@ def create_app(
         user = store.users_by_id[principal.user_id]
         if not user.totp_secret or not verify_totp(user.totp_secret, body.code):
             raise HTTPException(status_code=403, detail="Invalid TOTP code")
-        if session_cookie:
-            sess = store.sessions_by_hash.get(hash_token(session_cookie))
-            if sess:
-                sess.totp_verified = True
+        if not session_cookie or not store.confirm_totp(session_cookie, user):
+            raise HTTPException(status_code=401, detail="Session expired")
         return {"ok": True, "totp_verified": True}
 
     @app.get("/api/syllabus")
@@ -1272,7 +1260,7 @@ def create_app(
         request: Request,
         _: Principal = Depends(require_roles("admin")),
     ):
-        return {"entries": get_store(request).allowlist}
+        return {"entries": get_store(request).roles()}
 
     @app.post("/api/admin/allowlist")
     def add_allowlist(
@@ -1289,11 +1277,8 @@ def create_app(
         sections = {s.strip() for s in body.sections or []}
         if "" in sections or (sections and body.role != "faculty"):
             raise HTTPException(status_code=400, detail="Invalid faculty sections")
-        store.set_allowlist_role(email, body.role, principal.user_id, ip)
-        if body.role != "faculty":
-            store.faculty_sections.pop(email, None)
-        elif body.sections is not None:
-            store.faculty_sections[email] = sections
+        assigned = sorted(sections) if body.sections is not None else None
+        store.change_role(email, body.role, assigned if body.role == "faculty" else [], principal.user_id, ip)
         return {"ok": True, "email": email, "role": body.role}
 
     @app.get("/api/admin/audit-log")
@@ -1301,7 +1286,7 @@ def create_app(
         request: Request,
         _: Principal = Depends(require_roles("admin")),
     ):
-        entries = get_store(request).audit_log
+        entries = get_store(request).audit_entries()
         return {
             "entries": [
                 {
@@ -1846,22 +1831,12 @@ def create_app(
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
         store = get_store(request)
         normalized = email.strip().lower()
-        before = store.allowlist.get(normalized)
+        before = store.roles().get(normalized)
         if before is None:
             raise HTTPException(status_code=404, detail="Allowlist entry not found")
-        del store.allowlist[normalized]
-        if normalized in store.users_by_email:
-            store.users_by_email[normalized].role = "student"
-        ip = request.client.host if request.client else None
-        store.record_audit(
-            actor_id=principal.user_id,
-            action="allowlist.remove",
-            target_type="role_allowlist",
-            target_id=normalized,
-            before_json={"role": before},
-            after_json={"role": "student"},
-            ip=ip,
-        )
+        if normalized in get_settings(request).admin_emails:
+            raise HTTPException(status_code=409, detail="Manage bootstrap admins through configuration")
+        store.change_role(normalized, None, [], principal.user_id, request.client.host if request.client else None)
         return {"ok": True, "email": normalized}
 
     return app

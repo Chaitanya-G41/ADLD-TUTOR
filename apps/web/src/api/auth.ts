@@ -14,6 +14,7 @@ interface BackendMeResponse {
 }
 
 interface BackendGoogleResponse {
+  totp_setup_key?: string;
   user: {
     id: string;
     email: string;
@@ -86,7 +87,7 @@ export async function fetchSession(): Promise<AuthSession | null> {
 export async function signInWithGoogleToken(params: {
   idToken: string;
   dpdpAccepted: boolean;
-}): Promise<{ session?: AuthSession; error?: string }> {
+}): Promise<{ session?: AuthSession; setupKey?: string; error?: string }> {
   if (!params.dpdpAccepted) {
     return {
       error: 'Please acknowledge the DPDP Act 2023 consent notice before signing in.',
@@ -140,6 +141,7 @@ export async function signInWithGoogleToken(params: {
   }
 
   return {
+    setupKey: payload.totp_setup_key,
     session: {
       userId: payload.user.id,
       email: payload.user.email,
