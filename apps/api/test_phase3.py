@@ -190,6 +190,71 @@ class Phase3Tests(unittest.TestCase):
         )
         self.assertTrue(low.json()["escalate_to_doubt_hub"])
 
+    def test_materials(self):
+        import json
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from urllib.parse import quote
+        meta = {"unit": 2, "title": "fixture", "description": "test", "attested": False}
+        with TemporaryDirectory() as directory, patch.dict("os.environ", {"MATERIALS_DIR": directory}):
+            def send(data=b"%PDF-1.7"):
+                return self.ta.post("/api/materials", content=data, headers={
+                    "X-Material": quote(json.dumps(meta)), "X-CSRF-Token": self.ta_csrf,
+                    "Content-Type": "application/pdf"})
+            self.assertEqual(send().status_code, 422)
+            meta["attested"] = True
+            self.assertEqual(send(b"other").status_code, 415)
+            self.assertEqual(send(b"x" * (10 * 1024 * 1024 + 1)).status_code, 413)
+            key = send().json()["id"]
+            url = "/api/materials/" + key
+            self.assertEqual(self.c1.get(url).status_code, 404)
+            self.assertEqual(self.ta.post(url + "/approve", headers={"X-CSRF-Token": self.ta_csrf}).status_code, 403)
+            headers = {"X-CSRF-Token": self.admin_csrf}
+            self.admin.post(url + "/approve", headers=headers).raise_for_status()
+            self.assertEqual(self.c1.get(url).content, b"%PDF-1.7")
+            self.admin.delete(url, headers=headers).raise_for_status()
+            self.assertEqual(self.c1.get(url).status_code, 404)
+            self.assertEqual([a.action for a in self.store.audit_log if a.target_id == key],
+                             ["material.upload", "material.approve", "material.remove"])
+            meta["url"] = "http://example.org"
+            self.assertEqual(send().status_code, 422)
+            meta["url"] = "https://example.org"
+            self.assertEqual(send().json()["status"], "pending")
+
+    def test_role_overview(self):
+        self.assertIn("health", self.admin.get("/api/overview").json())
+        self.assertIn("queues", self.ta.get("/api/overview").json())
+        topic = "U2-ADDERS"
+        for step in ("learn", "learned", "try"):
+            self.c1.post(f"/api/learning/{topic}/{step}",
+                         headers={"X-CSRF-Token": self.csrf1}).raise_for_status()
+        summary = self.c1.get("/api/overview").json()
+        self.assertEqual(summary["status"][topic], "Learned")
+        self.assertEqual(summary["resume"], {"id": "last", "topic": topic, "step": "try"})
+        self.assertEqual(self.c2.get("/api/overview").json()["status"][topic], "Not started")
+
+    def test_mapped_video_visibility(self):
+        import videos
+        feed = f"""<feed><channelId>{videos.SOURCE['channel_id']}</channelId>
+            <entry><videoId>abcdefghijk</videoId><title>Test fixture</title></entry></feed>"""
+        records = self.app.state.course_records
+        self.assertEqual(videos.import_feed(records, feed.encode()), 1)
+        self.assertEqual(self.c1.get("/api/videos").json()["items"], [])
+        self.assertEqual(self.c1.get("/api/faculty/videos").status_code, 403)
+        topics = list(videos.TOPICS)[:2]
+        route = "/api/faculty/videos/abcdefghijk"
+        headers = {"X-CSRF-Token": self.ta_csrf}
+        self.assertEqual(self.ta.patch(route, json={"status": "published"}, headers=headers).status_code, 422)
+        data = {"assignedTopicIds": topics, "status": "published",
+                "chapters": [{"seconds": 75, "label": "fixture"}]}
+        self.assertEqual(self.ta.patch(route, json=data, headers=headers).status_code, 200)
+        self.assertEqual(videos.import_feed(records, feed.encode()), 0)
+        for topic in topics:
+            items = self.c1.get("/api/videos", params={"topic": topic}).json()["items"]
+            self.assertEqual(items[0]["chapters"][0]["time"], "01:15")
+        self.ta.patch(route, json={"status": "rejected"}, headers=headers).raise_for_status()
+        self.assertEqual(self.c1.get("/api/videos").json()["items"], [])
+
     def test_prelab_passport_and_faculty_readiness(self):
         sub = self.c1.post(
             "/api/lab/prelab/1",

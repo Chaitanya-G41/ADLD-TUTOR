@@ -71,6 +71,12 @@ def check_sessions():
     code = _totp_at(data["totp_setup_key"], int(time.time()) // 30)
     second.post("/api/auth/admin/totp", json={"code": code}, headers=headers).raise_for_status()
     first.get("/api/admin/allowlist").raise_for_status()
+    for route, collection in [("assignments", "items"), ("announcements", "items"),
+                              ("lab-notebook", "entries"), ("faculty/projects", "batches")]:
+        saved = first.post("/api/" + route, json={"id": "fixture", "title": "Probe"}, headers=headers)
+        saved.raise_for_status()
+        assert second.get("/api/" + route).json()[collection][0]["id"] == "fixture"
+    print("Cross-worker course records passed")
     second.post("/api/auth/logout", headers=headers).raise_for_status()
     assert first.get("/api/auth/me").status_code == 401
     again = first.post("/api/auth/google", json={"id_token": "fixture"}).json()

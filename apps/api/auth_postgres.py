@@ -2,6 +2,7 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 import json
+from ipaddress import ip_address
 
 from sqlalchemy import text
 
@@ -136,6 +137,10 @@ class PostgresAuthStore(InMemoryAuthStore):
         return super().import_roster_csv(csv_text, actor_id, ip)
 
     def record_audit(self, actor_id, action, target_type, target_id, before_json, after_json, ip=None):
+        try:
+            ip = str(ip_address(ip)) if ip else None
+        except ValueError:
+            ip = None
         self._query("""
             INSERT INTO audit_log(actor_id,action,target_type,target_id,before_json,after_json,ip)
             VALUES (:actor,:action,:kind,:target,CAST(:before AS jsonb),CAST(:after AS jsonb),CAST(:ip AS inet))
