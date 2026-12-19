@@ -30,7 +30,7 @@
       "10011.",
       "Verify: 16+2+1=19."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -47,7 +47,7 @@
       "F = 15.",
       "Result 47."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -64,7 +64,7 @@
       "Digits F and F.",
       "Result 0xFF."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -81,7 +81,7 @@
       "Result AF.",
       "A=10, F=15."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -98,7 +98,7 @@
       "Add 1: 11111011.",
       "Result 11111011."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -115,7 +115,7 @@
       "No add-1 step for 1's complement.",
       "Result 11111001."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -132,7 +132,7 @@
       "Combine: 1 0001100.",
       "Result 10001100."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -149,7 +149,7 @@
       "1001 0011.",
       "Result 10010011."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -166,7 +166,7 @@
       "Result 1111.",
       "g = b XOR (b>>1)."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -183,7 +183,7 @@
       "b1 = b2 ^ g1 = 0^0 = 0.",
       "b0 = b1 ^ g0 = 0^1 = 1 => 1001."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -200,7 +200,7 @@
       "Add 3 to each digit.",
       "Result 1000."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -217,7 +217,7 @@
       "-2^7 = -128.",
       "Result -128."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -234,7 +234,7 @@
       "69 = 0x45.",
       "Result 45."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -251,7 +251,7 @@
       "Result 101111.",
       "Group by 3 bits."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -268,7 +268,7 @@
       "Result 65.",
       "Octal digits 6 and 5."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -285,7 +285,7 @@
       "Overflow occurs.",
       "Answer Yes."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -319,7 +319,7 @@
       "Add correction since 8+5>9.",
       "Result 00010011."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -336,7 +336,7 @@
       "Digit 9 -> 1100.",
       "Result 1100."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -353,7 +353,7 @@
       "1's complement of zero is all ones.",
       "Result 11111111."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -370,7 +370,7 @@
       "2's complement of zero is zero.",
       "Result 00000000."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -387,7 +387,7 @@
       "1111 1101.",
       "Result 11111101."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -404,7 +404,7 @@
       "0000 1101.",
       "Result 00001101."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -421,7 +421,7 @@
       "245 = 0xF5.",
       "Result f5."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -438,7 +438,7 @@
       "Max 4-bit unsigned.",
       "Result 15."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -455,7 +455,7 @@
       "1000 represents -8.",
       "Result -8."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -472,7 +472,7 @@
       "Result 0.",
       "AND truth table."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -489,7 +489,7 @@
       "Result 0.",
       "OR truth table."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -506,7 +506,7 @@
       "Result 0.",
       "Odd parity detector."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -523,7 +523,7 @@
       "Statement is true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -540,7 +540,7 @@
       "Absorption/distributive law.",
       "Result A + B."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -557,7 +557,7 @@
       "Standard law.",
       "Answer A' + B'."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -574,7 +574,7 @@
       "Carry = 1.",
       "Sum bit 0."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -608,7 +608,7 @@
       "Result 1.",
       "Odd parity of three bits."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -625,7 +625,7 @@
       "Result 1.",
       "Majority function."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -642,7 +642,7 @@
       "Pin 15.",
       "Answer 15."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -659,7 +659,7 @@
       "Non-corner power pins.",
       "Answer 5."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -676,7 +676,7 @@
       "Result 7.",
       "Select input steers data."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -693,7 +693,7 @@
       "Input[2] = 2.",
       "Result 2."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -710,7 +710,7 @@
       "Result 1.",
       "One-hot decoding."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -727,7 +727,7 @@
       "Result 100.",
       "Priority ignored (single hot)."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -744,7 +744,7 @@
       "Result Yes.",
       "Comparator equality."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -761,7 +761,7 @@
       "Four is already even, so parity bit = 0.",
       "Result 0."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -778,7 +778,7 @@
       "Result 1010.",
       "g=b XOR (b>>1)."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -795,7 +795,7 @@
       "Want output = NOT A: when A=0 output 1 -> I0=1.",
       "Connect constant 1 to I0."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -812,7 +812,7 @@
       "Result Q=1.",
       "Set state."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -829,7 +829,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -846,7 +846,7 @@
       "Fundamental property.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -863,7 +863,7 @@
       "Standard behavior.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -897,7 +897,7 @@
       "Result 0100.",
       "Single 1 circulates."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -914,7 +914,7 @@
       "Result 1100.",
       "Johnson twist."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -931,7 +931,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -948,7 +948,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -965,7 +965,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -982,7 +982,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -999,7 +999,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1016,7 +1016,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1033,7 +1033,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1050,7 +1050,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1067,7 +1067,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1084,7 +1084,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1101,7 +1101,7 @@
       "Result 12.",
       "Unused state count."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1118,7 +1118,7 @@
       "Result 4.",
       "Stage count."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1135,7 +1135,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1152,7 +1152,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1186,7 +1186,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1203,7 +1203,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1220,7 +1220,7 @@
       "Generally true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1237,7 +1237,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1254,7 +1254,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1271,7 +1271,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1288,7 +1288,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1305,7 +1305,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1322,7 +1322,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1339,7 +1339,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1356,7 +1356,7 @@
       "PLD family.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1373,7 +1373,7 @@
       "PLD family.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1390,7 +1390,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1407,7 +1407,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1424,7 +1424,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1441,7 +1441,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1475,7 +1475,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1492,7 +1492,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1509,7 +1509,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1526,7 +1526,7 @@
       "Answer 5.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1543,7 +1543,7 @@
       "Answer 13.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1560,7 +1560,7 @@
       "Result 10.",
       "Address line count."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1577,7 +1577,7 @@
       "Result 8.",
       "2^8=256."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1594,7 +1594,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1611,7 +1611,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1628,7 +1628,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1645,7 +1645,7 @@
       "Standard representation.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1662,7 +1662,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1679,7 +1679,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1696,7 +1696,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1713,7 +1713,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1730,7 +1730,7 @@
       "Result 6.",
       "Invalid state count."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1764,7 +1764,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1781,7 +1781,7 @@
       "Result 0.",
       "NOR truth table."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1798,7 +1798,7 @@
       "Result 0.",
       "Equality gate."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1815,7 +1815,7 @@
       "Boolean theorem.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1832,7 +1832,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1849,7 +1849,7 @@
       "Carry lookahead term.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1866,7 +1866,7 @@
       "Carry lookahead term.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1883,7 +1883,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1900,7 +1900,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1917,7 +1917,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1934,7 +1934,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1951,7 +1951,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1968,7 +1968,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -1985,7 +1985,7 @@
       "Result 4.",
       "FF count formula."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2002,7 +2002,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2019,7 +2019,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2053,7 +2053,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2070,7 +2070,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2087,7 +2087,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2104,7 +2104,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2121,7 +2121,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2138,7 +2138,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2155,7 +2155,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2172,7 +2172,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2189,7 +2189,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2206,7 +2206,7 @@
       "Answer 12.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2223,7 +2223,7 @@
       "Answer 16.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2240,7 +2240,7 @@
       "Answer 8.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2257,7 +2257,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2274,7 +2274,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2291,7 +2291,7 @@
       "Statement false.",
       "Answer False."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2308,7 +2308,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2342,7 +2342,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2359,7 +2359,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2376,7 +2376,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2393,7 +2393,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2410,7 +2410,7 @@
       "Result 16.",
       "Power of two."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2427,7 +2427,7 @@
       "Result 11.",
       "Hex digit B."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2444,7 +2444,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2461,7 +2461,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2478,7 +2478,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2495,7 +2495,7 @@
       "Answer True.",
       "Review the relevant lesson slide and retry."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2512,7 +2512,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2529,7 +2529,7 @@
       "Result 5.",
       "Modulus definition."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2546,7 +2546,7 @@
       "Statement true.",
       "Answer True."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   },
   {
@@ -2563,7 +2563,7 @@
       "Result 1024.",
       "Address space size."
     ],
-    "status": "published",
+    "status": "draft",
     "ai_generated": false
   }
 ]
