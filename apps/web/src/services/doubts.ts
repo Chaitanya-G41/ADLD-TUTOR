@@ -42,25 +42,29 @@ export interface DoubtThreadsFetchResult {
 
 interface RawBackendPost {
   id: string;
-  author?: string | null;
+  author: string;
+  is_anonymous: boolean;
   body: string;
-  anonymous?: boolean;
-  off_track_count?: number;
-  up_count?: number;
-  verified_by_ta?: boolean;
-  verified_by_faculty?: boolean;
-  hidden?: boolean;
-  created_at?: string;
+  verified: boolean;
+  reactions: Record<string, number>;
+  created_at: string;
 }
 
 interface RawBackendThread {
   id: string;
   topic: string;
   title: string;
-  resolved_post_id?: string | null;
-  hidden?: boolean;
-  created_at?: string;
-  posts?: RawBackendPost[];
+  author: string;
+  state: string;
+  is_anonymous: boolean;
+  what_i_tried: string;
+  where_stuck: string;
+  simulator_snapshot?: SimulatorSnapshot;
+  solved_post_id?: string | null;
+  helpful?: number;
+  off_track?: number;
+  created_at: string;
+  posts: RawBackendPost[];
 }
 
 function unitForTopic(topicId: string): number {
@@ -68,81 +72,23 @@ function unitForTopic(topicId: string): number {
   return found?.unit ?? 1;
 }
 
-function parseSnapshotFromBody(body: string): {
-  cleanBody: string;
-  snapshot?: SimulatorSnapshot;
-} {
-  const marker = '\n\n[Simulator Snapshot JSON]\n';
-  const idx = body.indexOf(marker);
-  if (idx === -1) return { cleanBody: body };
-  const cleanBody = body.slice(0, idx);
-  const jsonPart = body.slice(idx + marker.length);
-  try {
-    const parsed = JSON.parse(jsonPart) as SimulatorSnapshot;
-    if (parsed && parsed.simulatorId) {
-      return { cleanBody, snapshot: parsed };
-    }
-  } catch {
-    // Ignore malformed embedded snapshot
-  }
-  return { cleanBody };
-}
-
 function mapRawThread(raw: RawBackendThread): DoubtThread {
-  const posts = raw.posts ?? [];
-  const rootPost = posts[0];
-  const replyPosts = posts.slice(1);
-  const { cleanBody, snapshot } = parseSnapshotFromBody(rootPost?.body ?? '');
-
-  const replies: DoubtReply[] = replyPosts.map((post) => {
-    const verifiedByRole: 'faculty' | 'ta' | undefined = post.verified_by_faculty
-      ? 'faculty'
-      : post.verified_by_ta
-        ? 'ta'
-        : undefined;
-    return {
-      id: post.id,
-      threadId: raw.id,
-      authorLabel: post.anonymous ? 'Anonymous student' : (post.author ?? 'RVCE Student'),
-      authorRole: post.anonymous
-        ? 'anonymous'
-        : post.verified_by_faculty
-          ? 'faculty'
-          : post.verified_by_ta
-            ? 'ta'
-            : 'student',
-      isAnonymous: Boolean(post.anonymous),
-      body: post.body,
-      createdAt: post.created_at ?? raw.created_at ?? new Date().toISOString(),
-      helpfulCount: post.up_count ?? 0,
-      reactedByMe: false,
-      isVerified: Boolean(verifiedByRole),
-      verifiedByRole,
-      isSolution: raw.resolved_post_id === post.id,
-    };
-  });
-
-  const nowIso = raw.created_at ?? new Date().toISOString();
+  const replies: DoubtReply[] = raw.posts.map(post => ({
+    id: post.id, threadId: raw.id, authorLabel: post.author,
+    authorRole: post.is_anonymous ? 'anonymous' : 'student',
+    isAnonymous: post.is_anonymous, body: post.body, createdAt: post.created_at,
+    helpfulCount: post.reactions.helpful, isVerified: post.verified,
+    isSolution: raw.solved_post_id === post.id,
+  }));
   return {
-    id: raw.id,
-    title: raw.title,
-    description: cleanBody,
-    unit: unitForTopic(raw.topic),
-    topicId: raw.topic,
-    authorLabel: rootPost?.anonymous
-      ? 'Anonymous student'
-      : (rootPost?.author ?? 'RVCE Student'),
-    authorRole: rootPost?.anonymous ? 'anonymous' : 'student',
-    isAnonymous: Boolean(rootPost?.anonymous),
-    createdAt: nowIso,
-    updatedAt: nowIso,
-    solved: Boolean(raw.resolved_post_id),
-    helpfulCount: rootPost?.up_count ?? 0,
-    reactedByMe: false,
-    offTrackFlags: rootPost?.off_track_count ?? 0,
-    collapsedAsOffTrack: Boolean(raw.hidden || rootPost?.hidden),
-    snapshot,
-    replies,
+    id: raw.id, title: raw.title,
+    description: raw.what_i_tried + '\n\nWhere I got stuck: ' + raw.where_stuck,
+    unit: unitForTopic(raw.topic), topicId: raw.topic, authorLabel: raw.author,
+    authorRole: raw.is_anonymous ? 'anonymous' : 'student', isAnonymous: raw.is_anonymous,
+    createdAt: raw.created_at, updatedAt: replies.at(-1)?.createdAt ?? raw.created_at,
+    solved: Boolean(raw.solved_post_id), helpfulCount: raw.helpful ?? 0,
+    offTrackFlags: raw.off_track ?? 0, collapsedAsOffTrack: false,
+    snapshot: raw.simulator_snapshot, replies,
   };
 }
 
@@ -262,7 +208,7 @@ export async function fetchDoubtThreads(
     const res = await apiFetch('/api/doubts/threads');
     if (res.status === 401 || res.status === 403) {
       return {
-        threads: sessionThreads,
+        threads: [],
         fromBackend: false,
         status: 'unauthenticated',
         error: 'Sign in with your RVCE Google account to load Doubt Hub threads.',
@@ -270,7 +216,7 @@ export async function fetchDoubtThreads(
     }
     if (res.status === 404 || res.status === 501) {
       return {
-        threads: sessionThreads,
+        threads: [],
         fromBackend: false,
         status: 'unavailable',
         error:
@@ -288,14 +234,14 @@ export async function fetchDoubtThreads(
       return { threads: mapped, fromBackend: true, status: 'api', error: null };
     }
     return {
-      threads: sessionThreads,
+      threads: [],
       fromBackend: false,
       status: 'error',
       error: await readApiError(res, `Failed to load doubt threads (${res.status}).`),
     };
   } catch (err) {
     return {
-      threads: sessionThreads,
+      threads: [],
       fromBackend: false,
       status: 'error',
       error: err instanceof Error ? err.message : 'Unable to reach /api/doubts/threads.',
@@ -306,6 +252,7 @@ export async function fetchDoubtThreads(
 export async function createDoubtThread(params: {
   title: string;
   description: string;
+  whereStuck: string;
   unit: number;
   topicId: string;
   isAnonymous: boolean;
@@ -341,21 +288,16 @@ export async function createDoubtThread(params: {
     uploadedImageUrl = uploaded.url;
   }
 
-  let bodyWithSnapshot = cleanDesc;
-  if (params.snapshot) {
-    bodyWithSnapshot += `\n\n[Simulator Snapshot JSON]\n${JSON.stringify(params.snapshot)}`;
-  }
-
   const res = await apiFetch('/api/doubts/threads', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       topic: params.topicId,
       title: cleanTitle,
-      body: bodyWithSnapshot,
-      anonymous: params.isAnonymous,
-      snapshot_id: params.snapshot?.id ?? null,
-      image_url: uploadedImageUrl ?? null,
+      what_i_tried: cleanDesc,
+      where_stuck: params.whereStuck.trim(),
+      is_anonymous: params.isAnonymous,
+      simulator_snapshot: params.snapshot ?? null,
     }),
   });
 
@@ -363,41 +305,10 @@ export async function createDoubtThread(params: {
     throw new Error(await readApiError(res, `Failed to create doubt thread (${res.status}).`));
   }
 
-  const created = (await res.json()) as { id?: string; thread_id?: string };
-  const threadId = created.id ?? created.thread_id;
-  if (threadId) {
-    const fetched = await fetchDoubtThreadById(threadId);
-    if (fetched) {
-      refreshNotifications();
-      return fetched;
-    }
-  }
-
-  const nowIso = new Date().toISOString();
-  const fallbackCreated: DoubtThread = {
-    id: threadId ?? `thread-${Date.now()}`,
-    title: cleanTitle,
-    description: cleanDesc,
-    unit: params.unit,
-    topicId: params.topicId,
-    authorLabel: params.isAnonymous ? 'Anonymous student' : (params.session?.name ?? 'RVCE Student'),
-    authorRole: params.isAnonymous ? 'anonymous' : (params.session?.role ?? 'student'),
-    isAnonymous: params.isAnonymous,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-    solved: false,
-    helpfulCount: 0,
-    reactedByMe: false,
-    offTrackFlags: 0,
-    collapsedAsOffTrack: false,
-    imageDataUrl: uploadedImageUrl,
-    imageName: uploadedImageUrl ? params.imageName : undefined,
-    snapshot: params.snapshot ?? undefined,
-    replies: [],
-  };
-  upsertSessionThread(fallbackCreated);
+  const created = mapRawThread(await res.json());
+  upsertSessionThread(created);
   refreshNotifications();
-  return fallbackCreated;
+  return created;
 }
 
 export async function addDoubtReply(params: {
@@ -413,7 +324,7 @@ export async function addDoubtReply(params: {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         body: params.body.trim(),
-        anonymous: params.isAnonymous,
+        is_anonymous: params.isAnonymous,
       }),
     },
   );
@@ -426,10 +337,10 @@ export async function addDoubtReply(params: {
 }
 
 export async function toggleThreadReaction(threadId: string): Promise<DoubtThread[]> {
-  const res = await apiFetch(`/api/doubts/posts/${encodeURIComponent(threadId)}/react`, {
+  const res = await apiFetch(`/api/doubts/threads/${encodeURIComponent(threadId)}/react`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind: 'up' }),
+    body: JSON.stringify({ kind: 'helpful' }),
   });
   if (!res.ok) {
     throw new Error(await readApiError(res, `Failed to record reaction (${res.status}).`));
@@ -445,7 +356,7 @@ export async function toggleReplyReaction(
   const res = await apiFetch(`/api/doubts/posts/${encodeURIComponent(replyId)}/react`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind: 'up' }),
+    body: JSON.stringify({ kind: 'helpful' }),
   });
   if (!res.ok) {
     throw new Error(await readApiError(res, `Failed to record reply reaction (${res.status}).`));
@@ -477,6 +388,8 @@ export async function toggleVerifyReply(
 ): Promise<DoubtThread[]> {
   const res = await apiFetch(`/api/doubts/posts/${encodeURIComponent(replyId)}/verify`, {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
   });
   if (!res.ok) {
     throw new Error(await readApiError(res, `Failed to verify reply (${res.status}).`));
@@ -487,7 +400,7 @@ export async function toggleVerifyReply(
 }
 
 export async function flagThreadOffTrack(threadId: string): Promise<DoubtThread[]> {
-  const res = await apiFetch(`/api/doubts/posts/${encodeURIComponent(threadId)}/react`, {
+  const res = await apiFetch(`/api/doubts/threads/${encodeURIComponent(threadId)}/react`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ kind: 'off_track' }),

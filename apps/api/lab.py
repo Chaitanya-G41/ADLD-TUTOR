@@ -43,6 +43,9 @@ class LabStore:
         self.prelabs[(user_id, experiment_id)] = rec
         return rec
 
+    def submitted_experiments(self, user_id):
+        return sorted(e for user, e in self.prelabs if user == user_id)
+
     def get_student_prelab(self, user_id: str, experiment_id: int) -> PrelabRecord | None:
         return self.prelabs.get((user_id, experiment_id))
 

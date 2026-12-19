@@ -1,164 +1,50 @@
-"""Postgres-backed TutorStore (write-through).
-
-Subclasses ``TutorStore``. Writes (messages, chunks) go to both in-memory
-and Postgres (via ``session_factory``). Reads prefer Postgres when configured
-and fall back to in-memory otherwise. pgvector similarity search over
-``knowledge_chunks`` is used when a DB session factory is available.
-"""
-from __future__ import annotations
-
-import asyncio
-from typing import Any, Optional
-
-from sqlalchemy import insert, select, text, update
-
-from tutor import TutorStore, KnowledgeChunk, TutorMessageRecord
+"""Retrieval-only tutor with durable messages, feedback and kill switch."""
+from dataclasses import asdict
+from datetime import datetime
+from course_records import CourseRecords
+from tutor import TutorMessageRecord, TutorStore
 
 
-def _run_async(coro):
-    try:
-        return asyncio.run(coro)
-    except RuntimeError:
-        return None
-    except Exception:
-        return None
+class PostgresTutorStore:
+    def __init__(self, session_factory):
+        self.records = CourseRecords(session_factory)
 
+    @property
+    def kill_switch_enabled(self):
+        row = self.records.get("settings", "tutor_switch")
+        return bool(row and row["enabled"])
 
-class PostgresTutorStore(TutorStore):
-    """AI Tutor store with Postgres write-through + pgvector retrieval."""
+    @kill_switch_enabled.setter
+    def kill_switch_enabled(self, enabled):
+        self.records.put("settings", {"id": "tutor_switch", "enabled": enabled})
 
-    def __init__(
-        self,
-        session_factory: Any = None,
-        student_daily_limit: int = 10,
-        global_daily_budget: int = 1000,
-        llm_provider=None,
-    ):
-        super().__init__(
-            student_daily_limit=student_daily_limit,
-            global_daily_budget=global_daily_budget,
-            llm_provider=llm_provider,
-            session_factory=session_factory,
-        )
-        self.session_factory = session_factory
+    @staticmethod
+    def _message(row):
+        return TutorMessageRecord(**{**row, "created_at": datetime.fromisoformat(row["created_at"])})
 
-    # ------------------------------------------------------------------
-    # Chunk persistence (+ pgvector upsert)
-    # ------------------------------------------------------------------
-    def add_chunk(self, topic: str, source: str, text: str) -> KnowledgeChunk:
-        chunk = super().add_chunk(topic, source, text)
-        _run_async(self._persist_chunk(chunk.id, topic, source, text))
-        return chunk
+    @property
+    def messages(self):
+        return {row["id"]: self._message(row) for row in self.records.list("tutor_history")}
 
-    async def _persist_chunk(self, chunk_id: str, topic: str, source: str, text: str) -> None:
-        if self.session_factory is None:
-            return
-        from rag import embed
-        from vector_store import upsert_chunk
+    def _save(self, message):
+        self.records.put("tutor_history", {**asdict(message), "created_at": message.created_at.isoformat()})
 
-        embedding = embed(text)
-        async with self.session_factory() as session:
-            ok = await upsert_chunk(
-                session, chunk_id, topic, source, text, embedding
-            )
-            if not ok:
-                await session.rollback()
-
-    # ------------------------------------------------------------------
-    # Message persistence
-    # ------------------------------------------------------------------
-    async def _persist_message(self, msg: TutorMessageRecord) -> None:
-        if self.session_factory is None:
-            return
-        from models import TutorMessage
-
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(TutorMessage).values(
-                    id=msg.id,
-                    user_id=msg.user_id,
-                    topic=msg.topic,
-                    question_id=msg.question_id,
-                    prompt=msg.prompt,
-                    reply=msg.reply,
-                    mode=msg.mode,
-                    confidence=msg.confidence,
-                    sources_json=msg.sources,
-                    ai_generated=msg.ai_generated,
-                    escalate_to_doubt_hub=msg.escalate_to_doubt_hub,
-                    feedback=msg.feedback,
-                    feedback_reason=msg.feedback_reason,
-                )
-            )
-            await session.commit()
-
-    async def _update_feedback(self, message_id: str, rating: str, reason: str | None) -> None:
-        if self.session_factory is None:
-            return
-        from models import TutorMessage
-
-        async with self.session_factory() as session:
-            await session.execute(
-                update(TutorMessage)
-                .where(TutorMessage.id == message_id)
-                .values(feedback=rating, feedback_reason=reason)
-            )
-            await session.commit()
-
-    def ask(self, *args, **kwargs) -> dict:
-        result = super().ask(*args, **kwargs)
-        # Persist the message record to Postgres
-        record = self.messages.get(result["message_id"])
-        if record:
-            _run_async(self._persist_message(record))
+    def ask(self, **kwargs):
+        # No outbound model requests. Only pinned verified answers and explicitly approved records.
+        rules = TutorStore()
+        for row in self.records.list("approved_passages"):
+            if row["topic"] == kwargs["topic"] and row.get("approved"):
+                rules.add_chunk(row["topic"], row["source"], row["text"])
+        result = rules.ask(**kwargs)
+        self._save(rules.messages[result["message_id"]])
         return result
 
-    def record_feedback(self, message_id: str, user_id: str, rating: str, reason: str | None = None):
-        msg = super().record_feedback(message_id, user_id, rating, reason)
-        _run_async(self._update_feedback(message_id, rating, reason))
-        return msg
-
-    # ------------------------------------------------------------------
-    # pgvector retrieval
-    # ------------------------------------------------------------------
-    def _retrieve_pgvector_sync(
-        self,
-        query: str,
-        topic: str | None,
-        doubt_store,
-        top_k: int,
-    ):
-        """pgvector similarity search over knowledge_chunks (DB), run sync."""
-        if self.session_factory is None:
-            return None
-        try:
-            from rag import search_knowledge_chunks
-        except ImportError:
-            return None
-
-        try:
-            rows = asyncio.run(search_knowledge_chunks(self.session_factory, query, top_k=top_k))
-        except RuntimeError:
-            return None
-        except Exception:
-            return None
-        if not rows:
-            return None
-        passages = [
-            {
-                "source": r["source"],
-                "topic": r["topic"],
-                "text": r["text"],
-                "similarity": r["similarity"],
-            }
-            for r in rows
-        ]
-        best_confidence = round(max(r["similarity"] for r in rows), 2)
-        return passages, best_confidence
-
-    def retrieve(self, query: str, topic: str, doubt_store, top_k: int = 3):
-        # pgvector-backed retrieval when a DB session factory is configured.
-        pg_result = self._retrieve_pgvector_sync(query, topic, doubt_store, top_k)
-        if pg_result is not None:
-            return pg_result
-        return super().retrieve(query, topic, doubt_store, top_k=top_k)
+    def record_feedback(self, message_id, user_id, rating, reason=None):
+        row = self.records.get("tutor_history", message_id)
+        if not row or row["user_id"] != user_id:
+            raise KeyError("Message not found")
+        rules = TutorStore()
+        rules.messages[message_id] = self._message(row)
+        message = rules.record_feedback(message_id, user_id, rating, reason)
+        self._save(message)
+        return message

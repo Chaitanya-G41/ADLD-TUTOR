@@ -624,7 +624,7 @@ def create_app(
             "assignments": assignments_list(request, principal)["items"],
             "notebook": sorted({str(r["experimentNumber"]) for r in records.list("notebook", uid)
                                 if r.get("experimentNumber")}),
-            "prelabs": [e for e in range(1, 13) if (uid, e) in app.state.lab_store.prelabs],
+            "prelabs": app.state.lab_store.submitted_experiments(uid),
         }
 
     @app.get("/api/syllabus")
@@ -842,11 +842,27 @@ def create_app(
     ):
         return {"matches": request.app.state.doubt_store.find_similar(q, topic=topic)}
 
+    def serialize_feed_item(thread, hub, auth):
+        item = hub.serialize_thread(thread, auth)
+        votes = records.list("thread_votes", thread.id)
+        item["helpful"] = sum(v["kind"] == "helpful" for v in votes)
+        item["off_track"] = sum(v["kind"] == "off_track" for v in votes)
+        return item
+
+    @app.post("/api/doubts/threads/{thread_id}/react")
+    def react_to_thread(thread_id: str, body: ReactionRequest, request: Request, response: Response,
+                        principal: Principal = Depends(require_csrf)):
+        _enforce_rate_limit(request, response, "doubt_create", principal.user_id)
+        if thread_id not in app.state.doubt_store.threads:
+            raise HTTPException(404, "Unknown thread")
+        records.put("thread_votes", {"id": principal.user_id + ":" + body.kind, "kind": body.kind}, thread_id)
+        return {"ok": True}
+
     @app.get("/api/doubts/threads")
     def doubts_list_threads(request: Request, _: Principal = Depends(current_principal)):
-        hub = request.app.state.doubt_store
+        hub = request.app.state.doubt_store.snapshot(get_store(request))
         threads = sorted(hub.threads.values(), key=lambda t: t.created_at, reverse=True)
-        return {"threads": [hub.serialize_thread(t, get_store(request)) for t in threads]}
+        return {"threads": [serialize_feed_item(t, hub, get_store(request)) for t in threads]}
 
     @app.post("/api/doubts/threads")
     def doubts_create_thread(
@@ -878,10 +894,10 @@ def create_app(
         request: Request,
         _: Principal = Depends(current_principal),
     ):
-        thread = request.app.state.doubt_store.threads.get(thread_id)
+        thread = request.app.state.doubt_store.threads.get(thread_id) if thread_id else None
         if not thread:
             raise HTTPException(status_code=404, detail="Thread not found")
-        return request.app.state.doubt_store.serialize_thread(thread, get_store(request))
+        return serialize_feed_item(thread, request.app.state.doubt_store, get_store(request))
 
     @app.post("/api/doubts/threads/{thread_id}/posts")
     def doubts_create_post(
@@ -1016,10 +1032,11 @@ def create_app(
                 "id": n.id,
                 "kind": n.kind,
                 "payload": n.payload,
+                "target_id": n.payload.get("thread_id", ""),
                 "read": n.read,
                 "created_at": n.created_at.isoformat(),
             }
-            for n in request.app.state.doubt_store.notifications
+            for n in request.app.state.doubt_store.notifications_for(principal.user_id)
             if n.user_id == principal.user_id
         ]
         return {"notifications": items}
@@ -1468,21 +1485,16 @@ def create_app(
         request: Request,
         principal: Principal = Depends(require_csrf),
     ):
-        notifications = request.app.state.doubt_store.notifications
-        for n in notifications:
-            if n.id == notification_id and n.user_id == principal.user_id:
-                n.read = True
-                return {"ok": True}
-        raise HTTPException(status_code=404, detail="Notification not found")
+        if not request.app.state.doubt_store.mark_read(principal.user_id, notification_id):
+            raise HTTPException(status_code=404, detail="Notification not found")
+        return {"ok": True}
 
     @app.post("/api/notifications/read-all")
     def notifications_mark_all_read(
         request: Request,
         principal: Principal = Depends(require_csrf),
     ):
-        for n in request.app.state.doubt_store.notifications:
-            if n.user_id == principal.user_id:
-                n.read = True
+        request.app.state.doubt_store.mark_read(principal.user_id)
         return {"ok": True}
 
     # ==================================================================
@@ -1812,6 +1824,7 @@ def create_app(
     ):
         tutor_store = request.app.state.tutor_store
         items = []
+        reviews = {r["id"]: r for r in records.list("tutor_reviews")}
         for msg in tutor_store.messages.values():
             items.append(
                 {
@@ -1829,6 +1842,7 @@ def create_app(
                     "comments": msg.feedback_reason or "",
                     "failureCategory": "",
                     "status": "Pending",
+                    **reviews.get(msg.id, {}),
                     "createdAt": msg.created_at.isoformat(),
                 }
             )
@@ -1846,9 +1860,12 @@ def create_app(
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
         tutor_store = request.app.state.tutor_store
         msg = tutor_store.messages.get(response_id)
-        if msg:
-            msg.feedback = body.get("status", "Pending")
-            msg.feedback_reason = body.get("comments", "")
+        if not msg:
+            raise HTTPException(404, "Unknown response")
+        fields = ("accuracyRating", "relevanceRating", "citationCorrect", "safetyRating",
+                  "comments", "failureCategory", "status")
+        records.put("tutor_reviews", {"id": response_id, "reviewerEmail": principal.email,
+                                     **{k: body[k] for k in fields if k in body}})
         return {"ok": True}
 
     # ==================================================================

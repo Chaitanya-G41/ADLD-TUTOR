@@ -184,7 +184,7 @@ export function DoubtThread({
                 </strong>
                 {reply.isVerified && (
                   <span className="badge success">
-                    ✔ Verified ({reply.verifiedByRole?.toUpperCase() ?? 'FACULTY'})
+                    ✔ Verified
                   </span>
                 )}
                 {reply.isSolution && (
@@ -211,7 +211,7 @@ export function DoubtThread({
                 className={reply.isSolution ? 'secondary' : 'ghost'}
                 onClick={() => onMarkSolution(thread.id, reply.id)}
               >
-                {reply.isSolution ? 'Unmark solution' : 'This solved it'}
+                {reply.isSolution ? 'Solved' : 'This solved it'}
               </button>
               {canVerify && (
                 <button
@@ -219,7 +219,7 @@ export function DoubtThread({
                   className="ghost"
                   onClick={() => onToggleVerifyReply(thread.id, reply.id, verifyRole)}
                 >
-                  {reply.isVerified ? 'Remove Verified' : 'Mark ✔ Verified'}
+                  {reply.isVerified ? 'Verified' : 'Mark ✔ Verified'}
                 </button>
               )}
             </div>

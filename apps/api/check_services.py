@@ -52,7 +52,7 @@ def check_sessions():
         "https://testserver", frozenset({admin}), True)
 
     def verifier(token, client_id):
-        return {"email": admin, "name": "Probe", "email_verified": True, "hd": "rvce.edu.in"}
+        return {"email": admin if token == "fixture" else "student@rvce.edu.in", "name": "Probe", "email_verified": True, "hd": "rvce.edu.in"}
 
     def worker():
         return TestClient(create_app(settings=config, token_verifier=verifier),
@@ -95,6 +95,39 @@ def check_sessions():
     assert len(second.get("/api/practice/attempts").json()["attempts"]) == 2
     assert second.get("/api/practice/mastery").json()["mastery"]["U2-ADDERS"] > 0
     print("Cross-worker question publication, hints, attempts, exams and mastery passed")
+    student = worker()
+    login = student.post("/api/auth/google", json={"id_token": "student"}).json()
+    sh = {"X-CSRF-Token": login["csrf_token"]}
+    thread = student.post("/api/doubts/threads", headers=sh, json={
+        "topic": "U2-ADDERS", "title": "Test fixture", "what_i_tried": "probe",
+        "where_stuck": "probe", "is_anonymous": True, "simulator_snapshot": {"step": 1}
+    })
+    thread.raise_for_status()
+    tid = thread.json()["id"]
+    assert first.get("/api/doubts/threads").json()["threads"][0]["author"] == "Anonymous junior"
+    reply = first.post(f"/api/doubts/threads/{tid}/posts", headers=headers, json={"body": "fixture"})
+    reply.raise_for_status()
+    pid = reply.json()["id"]
+    second.post(f"/api/doubts/posts/{pid}/verify", json={"pin_faq": True}, headers=headers).raise_for_status()
+    record = student.get(f"/api/doubts/threads/{tid}").json()
+    assert record["posts"][0]["verified"] and record["simulator_snapshot"] == {"step": 1}
+    tutor = student.post("/api/tutor/ask", headers=sh, json={"topic": "U2-ADDERS", "prompt": "fixture"})
+    tutor.raise_for_status()
+    assert tutor.json()["mode"] == "retrieval_only" and tutor.json()["sources"][0]["source"] == "faq:" + tid
+    feedback = "/api/tutor/messages/" + tutor.json()["message_id"] + "/feedback"
+    assert first.post(feedback, json={"rating": "down"}, headers=headers).status_code == 404
+    student.post(feedback, json={"rating": "up"}, headers=sh).raise_for_status()
+    assert second.app.state.tutor_store.messages[tutor.json()["message_id"]].feedback == "up"
+    notice = student.get("/api/notifications").json()["notifications"][0]
+    student.post("/api/notifications/" + notice["id"] + "/read", headers=sh).raise_for_status()
+    fresh = worker()
+    fresh.cookies.update(student.cookies)
+    assert fresh.get("/api/notifications").json()["notifications"][0]["read"]
+    student.post("/api/lab/prelab/1", headers=sh, json={
+        "pin_answers": {"fixture": "0"}, "truth_table": [{"test": "0"}]
+    }).raise_for_status()
+    assert fresh.get("/api/lab/prelab/1").json()["pin_answers"] == {"fixture": "0"}
+    print("Anonymous thread, snapshot, verification, notification and prelab reconnect passed")
     second.post("/api/auth/logout", headers=headers).raise_for_status()
     assert first.get("/api/auth/me").status_code == 401
     again = first.post("/api/auth/google", json={"id_token": "fixture"}).json()

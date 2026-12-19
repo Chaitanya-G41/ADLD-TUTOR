@@ -78,6 +78,20 @@ class DoubtHubStore:
         self.thread_follows: dict[str, set[str]] = {}
         self.notifications: list[NotificationRecord] = []
 
+    def snapshot(self, auth=None, thread_id=None):
+        return self
+
+    def notifications_for(self, uid):
+        return [n for n in self.notifications if n.user_id == uid]
+
+    def mark_read(self, uid, key=None):
+        found = 0
+        for notice in self.notifications_for(uid):
+            if key is None or key == notice.id:
+                notice.read = True
+                found += 1
+        return found
+
     def _check_daily_limit(self, records: list[datetime], limit: int, label: str) -> None:
         campus = timezone(timedelta(hours=5, minutes=30))
         today = datetime.now(campus).date()
@@ -176,6 +190,7 @@ class DoubtHubStore:
                 "thread_id": p.thread_id,
                 "body": p.body,
                 "off_track_count": len(p.reactions["off_track"]),
+                "created_at": p.created_at.isoformat(),
                 "collapsed": p.collapsed,
                 "hidden": p.hidden,
             }
@@ -277,7 +292,7 @@ class DoubtHubStore:
                     {
                         "source": f"faq:{thread.id}",
                         "topic": thread.topic,
-                        "text": f"{thread.title} — {verified_posts[0].body}",
+                        "text": verified_posts[0].body,
                     }
                 )
         return passages
@@ -338,6 +353,7 @@ class DoubtHubStore:
             "id": thread.id,
             "topic": thread.topic,
             "title": thread.title,
+            "created_at": thread.created_at.isoformat(),
             "what_i_tried": thread.what_i_tried,
             "where_stuck": thread.where_stuck,
             "question_id": thread.question_id,
@@ -365,6 +381,7 @@ class DoubtHubStore:
             "author": author_display,
             "is_anonymous": post.is_anonymous,
             "body": "[Hidden by moderator]" if post.hidden else post.body,
+            "created_at": post.created_at.isoformat(),
             "verified": post.verified,
             "collapsed": post.collapsed,
             "hidden": post.hidden,
