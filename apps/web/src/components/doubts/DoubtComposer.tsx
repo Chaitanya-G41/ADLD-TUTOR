@@ -28,6 +28,7 @@ interface DoubtComposerProps {
   onSubmitThread: (params: {
     title: string;
     description: string;
+    whereStuck: string;
     unit: number;
     topicId: string;
     isAnonymous: boolean;
@@ -55,6 +56,7 @@ export function DoubtComposer({
     units.find((u) => u.topics.some((t) => t.id === initialTopic?.id))?.unit ?? 1;
 
   const [title, setTitle] = useState(initialTitle);
+  const [whereStuck, setWhereStuck] = useState('');
   const [description, setDescription] = useState(initialDescription);
   const [unit, setUnit] = useState(initialUnit);
   const [topicId, setTopicId] = useState(initialTopic?.id ?? 'U1-SIGNED');
@@ -150,6 +152,7 @@ export function DoubtComposer({
       const created = await onSubmitThread({
         title,
         description,
+        whereStuck,
         unit,
         topicId,
         isAnonymous,
@@ -160,6 +163,7 @@ export function DoubtComposer({
       });
       setTitle('');
       setDescription('');
+      setWhereStuck('');
       setImageDataUrl(undefined);
       setImageName(undefined);
       onCreated(created);
@@ -226,7 +230,7 @@ export function DoubtComposer({
         />
 
         <label className="field">
-          Detailed description
+          What I tried
           <textarea
             rows={4}
             required
@@ -234,6 +238,10 @@ export function DoubtComposer({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
+        </label>
+
+        <label className="field">Where I got stuck
+          <textarea required maxLength={4000} value={whereStuck} onChange={e => setWhereStuck(e.target.value)} />
         </label>
 
         {offTopicNudge && (
@@ -305,7 +313,7 @@ export function DoubtComposer({
               onChange={(e) => setIsAnonymous(e.target.checked)}
             />
             <span>
-              Post anonymously (hides your name from peers and faculty analytics)
+              Post anonymously. Only admins can reveal your identity with a recorded reason. Keep identifying details out of your text and snapshot.
             </span>
           </label>
         </div>

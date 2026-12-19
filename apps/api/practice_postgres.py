@@ -1,424 +1,184 @@
-"""Postgres-backed PracticeStore (write-through + read-through).
-
-Subclasses ``PracticeStore``. Writes (attempts, progress, review schedule,
-exam sessions) go to both the in-memory store and Postgres (via
-``session_factory``). Reads prefer Postgres when configured and fall back to
-in-memory otherwise. When no DB is configured, behavior matches the in-memory
-store exactly so CI/local dev is unaffected.
-"""
-from __future__ import annotations
-
+"""Run practice rules on a transaction-local view. Serialize writes by learner."""
 import asyncio
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from dataclasses import asdict
+import json
 
-from sqlalchemy import delete, insert, select, update, text
+from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import insert
 
-from content import Question, public_question
-from practice import PracticeStore as MemPracticeStore
-
-
-def _run_async(coro):
-    try:
-        return asyncio.run(coro)
-    except RuntimeError:
-        return None
-    except Exception:
-        return None
+from content import Question
+from models import Attempt
+from practice import AttemptRecord, ExamRecord, PracticeStore as Rules
 
 
-class PracticeStore(MemPracticeStore):
-    """Practice store with Postgres write-through + read-through persistence."""
+class PracticeStore:
+    def __init__(self, questions, session_factory):
+        self.seeds = questions
+        self.factory = session_factory
 
-    def __init__(self, questions: list[Question], session_factory: Any = None):
-        super().__init__(questions)
-        self.session_factory = session_factory
+    def _transaction(self, operation):
+        async def run():
+            async with self.factory.begin() as session:
+                return await session.run_sync(operation)
+        return asyncio.run(run())
 
-    # ------------------------------------------------------------------
-    # Async persistence helpers
-    # ------------------------------------------------------------------
-    async def _persist_attempt(self, attempt) -> None:
-        if self.session_factory is None:
-            return
-        from models import Attempt
-
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(Attempt).values(
-                    id=attempt.id,
-                    user_id=attempt.user_id,
-                    question_id=attempt.question_id,
-                    answer_json={
-                        "answer": attempt.answer,
-                        "hints_used": attempt.hints_used,
-                        "time_taken_seconds": attempt.time_taken_seconds,
-                        "simulator_snapshot": attempt.simulator_snapshot,
-                    },
-                    correct=attempt.correct,
-                    partial_credit=attempt.partial_credit,
-                    first_wrong_position=attempt.first_wrong_position,
-                    error_category=attempt.error_category,
-                    hints_used=attempt.hints_used,
-                    time_taken_seconds=attempt.time_taken_seconds,
-                    simulator_snapshot=attempt.simulator_snapshot,
-                )
-            )
-            await session.commit()
-
-    async def _upsert_question(self, q: Question) -> None:
-        if self.session_factory is None:
-            return
-        from models import Question as QModel
-
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(QModel)
-                .values(
-                    id=q.id,
-                    topic=q.topic,
-                    stem=q.stem,
-                    kind=q.kind,
-                    answer_spec={"expected": q.expected},
-                    difficulty=q.difficulty,
-                    co=q.co,
-                    status=q.status,
-                    ai_generated=q.ai_generated,
-                    version=q.version,
-                )
-                .on_conflict_do_update(
-                    index_elements=[QModel.id],
-                    set_={
-                        "topic": q.topic,
-                        "stem": q.stem,
-                        "kind": q.kind,
-                        "answer_spec": {"expected": q.expected},
-                        "difficulty": q.difficulty,
-                        "co": q.co,
-                        "status": q.status,
-                        "ai_generated": q.ai_generated,
-                        "version": q.version,
-                    },
-                )
-            )
-            await session.commit()
-
-    async def _upsert_progress(self, user_id: str, topic: str, mastery: float) -> None:
-        if self.session_factory is None:
-            return
-        from models import Progress
-
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(Progress)
-                .values(user_id=user_id, topic=topic, mastery=mastery)
-                .on_conflict_do_update(
-                    index_elements=[Progress.user_id, Progress.topic],
-                    set_={"mastery": mastery, "last_seen_at": datetime.now(timezone.utc)},
-                )
-            )
-            await session.commit()
-
-    async def _upsert_review_schedule(self, user_id: str, topic: str, interval: int, due_at: datetime) -> None:
-        if self.session_factory is None:
-            return
-        from models import ReviewSchedule
-
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(ReviewSchedule)
-                .values(user_id=user_id, topic=topic, interval_days=interval, due_at=due_at)
-                .on_conflict_do_update(
-                    index_elements=[ReviewSchedule.user_id, ReviewSchedule.topic],
-                    set_={"interval_days": interval, "due_at": due_at},
-                )
-            )
-            await session.commit()
-
-    async def _persist_exam(self, exam) -> None:
-        if self.session_factory is None:
-            return
-        from models import ExamSession
-
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(ExamSession)
-                .values(
-                    id=exam.id,
-                    user_id=exam.user_id,
-                    question_ids=exam.question_ids,
-                    expires_at=exam.expires_at,
-                    submitted_at=exam.submitted_at,
-                    score=exam.score,
-                )
-                .on_conflict_do_update(
-                    index_elements=[ExamSession.id],
-                    set_={
-                        "submitted_at": exam.submitted_at,
-                        "score": exam.score,
-                    },
-                )
-            )
-            await session.commit()
-
-    # ------------------------------------------------------------------
-    # Async read helpers
-    # ------------------------------------------------------------------
-    async def _load_questions_from_db(self, topic: str | None = None) -> list[Question]:
-        """Load published questions from Postgres into the in-memory dict."""
-        if self.session_factory is None:
-            return []
-        from models import Question as QModel
-
-        def _load():
-            async def _go():
-                async with self.session_factory() as session:
-                    stmt = select(QModel).where(QModel.status == "published")
-                    if topic:
-                        stmt = stmt.where(QModel.topic == topic)
-                    result = await session.execute(stmt)
-                    return result.scalars().all()
-
-            return asyncio.run(_go())
-
-        rows = _load()
-        questions: list[Question] = []
+    def _bank(self, db):
+        rules = Rules(self.seeds)
+        rows = db.execute(text("""
+            SELECT q.id, q.topic, q.stem, q.kind, q.answer_spec, q.difficulty, q.co,
+                   q.status, q.ai_generated, q.version, array_agg(h.body ORDER BY h.level) hints
+            FROM questions q JOIN hints h ON h.question_id=q.id
+            WHERE q.status IN ('draft','published') GROUP BY q.id ORDER BY q.id
+        """)).mappings()
         for row in rows:
-            try:
-                questions.append(
-                    Question(
-                        id=row.id,
-                        topic=row.topic,
-                        stem=row.stem,
-                        kind=row.kind,
-                        expected=row.answer_spec.get("expected", "") if row.answer_spec else "",
-                        difficulty=row.difficulty,
-                        co=row.co,
-                        status=row.status,
-                        ai_generated=row.ai_generated,
-                        version=row.version,
-                        hints=[],
-                    )
-                )
-            except Exception:
-                continue
-        return questions
+            data = dict(row)
+            data["expected"] = data.pop("answer_spec")["expected"]
+            rules.questions[row.id] = Question(**data)
+        return rules
 
-    async def _load_attempts_from_db(self, user_id: str, question_id: str | None = None) -> list:
-        """Load attempts from Postgres."""
-        if self.session_factory is None:
-            return []
-        from models import Attempt
+    @property
+    def questions(self):
+        return self._transaction(self._bank).questions
 
-        def _load():
-            async def _go():
-                async with self.session_factory() as session:
-                    stmt = select(Attempt).where(Attempt.user_id == user_id)
-                    if question_id:
-                        stmt = stmt.where(Attempt.question_id == question_id)
-                    stmt = stmt.order_by(Attempt.created_at.desc())
-                    result = await session.execute(stmt)
-                    return result.scalars().all()
+    def list_published(self, topic=None):
+        return self._transaction(self._bank).list_published(topic)
 
-            return asyncio.run(_go())
-
-        rows = _load()
-        attempts: list[dict] = []
-        for row in rows:
-            attempts.append(
-                {
-                    "id": row.id,
-                    "question_id": row.question_id,
-                    "topic": "",  # topic not stored on Attempt; join would be needed
-                    "correct": row.correct,
-                    "partial_credit": row.partial_credit,
-                    "first_wrong_position": row.first_wrong_position,
-                    "error_category": row.error_category,
-                    "hints_used": row.hints_used,
-                    "created_at": row.created_at.isoformat() if row.created_at else None,
-                }
-            )
-        return attempts
-
-    async def _load_exams_from_db(self, user_id: str) -> list:
-        """Load exam sessions from Postgres."""
-        if self.session_factory is None:
-            return []
-        from models import ExamSession
-
-        def _load():
-            async def _go():
-                async with self.session_factory() as session:
-                    stmt = select(ExamSession).where(ExamSession.user_id == user_id)
-                    result = await session.execute(stmt)
-                    return result.scalars().all()
-
-            return asyncio.run(_go())
-
-        rows = _load()
-        exams: list[dict] = []
-        for row in rows:
-            exams.append(
-                {
-                    "exam_id": row.id,
-                    "started_at": row.started_at.isoformat() if row.started_at else None,
-                    "expires_at": row.expires_at.isoformat() if row.expires_at else None,
-                    "submitted_at": row.submitted_at.isoformat() if row.submitted_at else None,
-                    "score": row.score,
-                    "total_questions": len(row.question_ids or []),
-                }
-            )
-        return exams
-
-    # ------------------------------------------------------------------
-    # Overrides with write-through + read-through
-    # ------------------------------------------------------------------
-    def list_published(self, topic: str | None = None) -> list[dict]:
-        if self.session_factory is not None:
-            db_questions = _run_async(self._load_questions_from_db(topic=topic))
-            if db_questions:
-                # Merge DB questions into in-memory for consistency, then return published
-                for q in db_questions:
-                    self.questions[q.id] = q
-        return super().list_published(topic=topic)
-
-    def upsert_question(self, q: Question) -> Question:
-        result = super().upsert_question(q)
-        _run_async(self._upsert_question(result))
-        return result
-
-    def submit_attempt(self, *args, **kwargs) -> dict:
-        result = super().submit_attempt(*args, **kwargs)
-        user_id = kwargs.get("user_id")
-        question_id = kwargs.get("question_id")
-        # Persist attempt to Postgres
-        attempt_id = result.get("attempt_id")
-        if attempt_id and user_id and question_id:
-            attempt = next(
-                (a for a in self.attempts if a.id == attempt_id), None
-            )
-            if attempt:
-                _run_async(self._persist_attempt(attempt))
-                _run_async(
-                    self._upsert_progress(
-                        user_id,
-                        attempt.topic,
-                        result.get("mastery", 0.0),
-                    )
-                )
-                # Persist review schedule
-                next_review = result.get("next_review_at")
-                if next_review:
-                    _run_async(
-                        self._upsert_review_schedule(
-                            user_id,
-                            attempt.topic,
-                            2,
-                            datetime.fromisoformat(next_review),
-                        )
-                    )
-        return result
-
-    def unlock_hint(self, *args, **kwargs) -> dict:
-        result = super().unlock_hint(*args, **kwargs)
-        # Hint views are in-memory only; no Postgres table for hint views yet.
-        return result
-
-    def get_mastery(self, user_id: str, now: datetime | None = None) -> dict[str, float]:
-        if self.session_factory is not None:
-            from models import Progress
-
-            def _load():
-                async def _go():
-                    async with self.session_factory() as session:
-                        result = await session.execute(
-                            select(Progress).where(Progress.user_id == user_id)
-                        )
-                        return result.scalars().all()
-
-                return asyncio.run(_go())
-
-            rows = _load()
-            current = now or datetime.now(timezone.utc)
-            result: dict[str, float] = {}
-            for row in rows:
-                days = max(0.0, (current - row.last_seen_at).total_seconds() / 86400.0)
-                result[row.topic] = round(row.mastery * (0.98**days), 2)
+    def _edit(self, change):
+        def edit(db):
+            db.execute(text("LOCK TABLE questions IN SHARE ROW EXCLUSIVE MODE"))
+            rules = self._bank(db)
+            result = change(rules)
+            for q in result if isinstance(result, list) else [result]:
+                if q is None:
+                    continue
+                db.execute(text("""
+                    INSERT INTO questions(id,topic,stem,kind,answer_spec,difficulty,co,status,ai_generated,version)
+                    VALUES (:id,:topic,:stem,:kind,CAST(:spec AS jsonb),:difficulty,:co,:status,:ai_generated,:version)
+                    ON CONFLICT (id) DO UPDATE SET topic=excluded.topic,stem=excluded.stem,
+                    kind=excluded.kind,answer_spec=excluded.answer_spec,difficulty=excluded.difficulty,
+                    co=excluded.co,status=excluded.status,ai_generated=excluded.ai_generated,version=excluded.version
+                """), {**q.model_dump(), "spec": json.dumps({"expected": q.expected})})
+                db.execute(text("""
+                    INSERT INTO hints(question_id,level,body,ai_generated) VALUES (:id,:level,:body,:ai)
+                    ON CONFLICT (question_id,level) DO UPDATE SET body=excluded.body,ai_generated=excluded.ai_generated
+                """), [{"id": q.id, "level": i, "body": hint, "ai": q.ai_generated}
+                       for i, hint in enumerate(q.hints, 1)])
             return result
-        return super().get_mastery(user_id, now=now)
+        return self._transaction(edit)
 
-    def get_due_reviews(self, user_id: str, now: datetime | None = None) -> list[dict]:
-        if self.session_factory is not None:
-            from models import ReviewSchedule
+    def import_csv(self, csv_text):
+        return self._edit(lambda rules: rules.import_csv(csv_text))
 
-            def _load():
-                async def _go():
-                    async with self.session_factory() as session:
-                        current = now or datetime.now(timezone.utc)
-                        result = await session.execute(
-                            select(ReviewSchedule).where(
-                                ReviewSchedule.user_id == user_id,
-                                ReviewSchedule.due_at <= current,
-                            )
-                        )
-                        return result.scalars().all()
+    def upsert_question(self, question):
+        return self._edit(lambda rules: rules.upsert_question(question))
 
-                return asyncio.run(_go())
-
-            rows = _load()
-            return [
-                {
-                    "topic": row.topic,
-                    "interval_days": row.interval_days,
-                    "due_at": row.due_at.isoformat(),
-                }
-                for row in rows
-            ]
-        return super().get_due_reviews(user_id, now=now)
-
-    def get_user_attempts(self, user_id: str, question_id: str | None = None) -> list[dict]:
-        if self.session_factory is not None:
-            db_attempts = _run_async(self._load_attempts_from_db(user_id, question_id=question_id))
-            if db_attempts:
-                return db_attempts
-        return super().get_user_attempts(user_id, question_id=question_id)
-
-    def next_question(self, user_id: str) -> dict | None:
-        # In-memory question list is seeded; mastery comes from Postgres if configured.
-        return super().next_question(user_id)
-
-    def start_exam(self, *args, **kwargs) -> dict:
-        result = super().start_exam(*args, **kwargs)
-        exam_id = result.get("exam_id")
-        user_id = kwargs.get("user_id")
-        # Find the exam record we just created
-        exam = self.exams.get(exam_id) if exam_id else None
-        if exam:
-            _run_async(self._persist_exam(exam))
+    def publish_question(self, question_id, actor_id, auth_store, clear_ai_flag=False, ip=None):
+        class Audit:
+            def record_audit(self, **kwargs):
+                self.entry = kwargs
+        audit = Audit()
+        result = self._edit(lambda rules: rules.publish_question(
+            question_id, actor_id, audit, clear_ai_flag, ip))
+        if result:
+            auth_store.record_audit(**audit.entry)
         return result
 
-    def submit_exam(self, *args, **kwargs) -> dict:
-        result = super().submit_exam(*args, **kwargs)
-        exam_id = kwargs.get("exam_id")
-        user_id = kwargs.get("user_id")
-        # Update exam submission in Postgres
-        if exam_id and user_id and self.session_factory is not None:
-            from models import ExamSession
+    @staticmethod
+    def _attempts(db, uid=None):
+        sql = """
+            SELECT CAST(a.id AS text) id, CAST(a.user_id AS text) user_id,
+            a.question_id,q.topic,a.answer_json AS answer,a.correct,a.partial_credit,
+            a.first_wrong_position,a.error_category,a.hints_used,a.time_taken_seconds,
+            a.simulator_snapshot,a.created_at FROM attempts a JOIN questions q ON q.id=a.question_id
+        """
+        if uid:
+            sql += " WHERE a.user_id=:uid"
+        sql += " ORDER BY a.created_at, a.id"
+        return [AttemptRecord(**row) for row in db.execute(text(sql), {"uid": uid}).mappings()]
 
-            def _update():
-                async def _go():
-                    async with self.session_factory() as session:
-                        await session.execute(
-                            update(ExamSession)
-                            .where(ExamSession.id == exam_id)
-                            .where(ExamSession.user_id == user_id)
-                            .values(
-                                submitted_at=datetime.now(timezone.utc),
-                                score=result.get("score"),
-                            )
-                        )
-                        await session.commit()
+    @property
+    def attempts(self):
+        return self._transaction(self._attempts)
 
-                return asyncio.run(_go())
+    def _run(self, uid, action=None, *args, **kwargs):
+        def execute(db):
+            if action:
+                db.execute(text("SELECT id FROM users WHERE id=:uid FOR UPDATE"), {"uid": uid})
+            rules = self._bank(db)
+            rules.attempts = self._attempts(db, uid)
+            count = len(rules.attempts)
+            for row in db.execute(text("SELECT * FROM progress WHERE user_id=:uid"), {"uid": uid}):
+                rules.progress[uid, row.topic] = row.mastery, row.last_seen_at
+            for row in db.execute(text("SELECT * FROM review_schedule WHERE user_id=:uid"), {"uid": uid}):
+                rules.review_schedule[uid, row.topic] = row.interval_days, row.due_at
+            for row in db.execute(text("SELECT * FROM exam_sessions WHERE user_id=:uid AND submitted_at IS NULL"),
+                                  {"uid": uid}):
+                rules.exams[str(row.id)] = ExamRecord(str(row.id), uid, row.question_ids,
+                    row.started_at, row.expires_at, row.submitted_at, row.score)
+            for row in db.execute(text("""
+                SELECT record_id,payload FROM course_records WHERE collection='hint_views' AND owner_key=:uid
+            """), {"uid": uid}):
+                rules.hint_views[uid, row.record_id] = set(row.payload)
+            if not action:
+                return rules
+            result = getattr(rules, action)(uid, *args, **kwargs)
+            for attempt in rules.attempts[count:]:
+                data = asdict(attempt)
+                data.pop("topic")
+                data["answer_json"] = data.pop("answer")
+                db.execute(insert(Attempt).values(**data))
+            for topic in {a.topic for a in rules.attempts[count:]}:
+                score, seen = rules.progress[uid, topic]
+                interval, due = rules.review_schedule[uid, topic]
+                db.execute(text("""
+                    INSERT INTO progress(user_id,topic,mastery,last_seen_at) VALUES (:uid,:topic,:score,:seen)
+                    ON CONFLICT (user_id,topic) DO UPDATE SET mastery=excluded.mastery,last_seen_at=excluded.last_seen_at
+                """), dict(uid=uid, topic=topic, score=score, seen=seen))
+                db.execute(text("""
+                    INSERT INTO review_schedule(user_id,topic,interval_days,due_at) VALUES (:uid,:topic,:days,:due)
+                    ON CONFLICT (user_id,topic) DO UPDATE SET interval_days=excluded.interval_days,due_at=excluded.due_at
+                """), dict(uid=uid, topic=topic, days=interval, due=due))
+            if action in ("start_exam", "submit_exam"):
+                exam = rules.exams[result["exam_id"]]
+                db.execute(text("""
+                    INSERT INTO exam_sessions(id,user_id,question_ids,started_at,expires_at,submitted_at,score)
+                    VALUES (:id,:user_id,:question_ids,:started_at,:expires_at,:submitted_at,:score)
+                    ON CONFLICT (id) DO UPDATE SET submitted_at=excluded.submitted_at,score=excluded.score
+                """), asdict(exam))
+            if action in ("unlock_hint", "submit_attempt"):
+                question = kwargs.get("question_id") or args[0]
+                levels = sorted(rules.hint_views.get((uid, question), set()))
+                db.execute(text("""
+                    INSERT INTO course_records(collection,owner_key,record_id,payload)
+                    VALUES ('hint_views',:uid,:qid,CAST(:levels AS jsonb))
+                    ON CONFLICT (collection,owner_key,record_id) DO UPDATE SET payload=excluded.payload
+                """), dict(uid=uid, qid=question, levels=json.dumps(levels)))
+            return result
+        return self._transaction(execute)
 
-            _update()
-        return result
+    def learner(self, user_id):
+        return self._run(user_id)
+
+    def submit_attempt(self, user_id, *args, **kwargs):
+        return self._run(user_id, "submit_attempt", *args, **kwargs)
+
+    def unlock_hint(self, user_id, *args, **kwargs):
+        return self._run(user_id, "unlock_hint", *args, **kwargs)
+
+    def start_exam(self, user_id, *args, **kwargs):
+        return self._run(user_id, "start_exam", *args, **kwargs)
+
+    def submit_exam(self, user_id, *args, **kwargs):
+        return self._run(user_id, "submit_exam", *args, **kwargs)
+
+    def get_mastery(self, user_id, now=None):
+        return self.learner(user_id).get_mastery(user_id, now)
+
+    def get_due_reviews(self, user_id, now=None):
+        return self.learner(user_id).get_due_reviews(user_id, now)
+
+    def get_user_attempts(self, user_id, question_id=None):
+        return self.learner(user_id).get_user_attempts(user_id, question_id)
+
+    def next_question(self, user_id):
+        return self.learner(user_id).next_question(user_id)

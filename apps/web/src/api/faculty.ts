@@ -84,7 +84,7 @@ export async function triggerYouTubeRssSync(): Promise<{
 
 export async function updateFacultyVideoItem(
   videoId: string,
-  patch: Partial<Pick<VideoQueueItem, 'assignedTopicId' | 'chapters' | 'status'>>,
+  patch: Partial<Pick<VideoQueueItem, 'assignedTopicId' | 'assignedTopicIds' | 'chapters' | 'status'>>,
 ): Promise<VideoMutationResult> {
   try {
     const res = await apiFetch(`/api/faculty/videos/${encodeURIComponent(videoId)}`, {

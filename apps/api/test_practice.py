@@ -108,6 +108,12 @@ class PracticePhase2Tests(unittest.TestCase):
             self.assertEqual(att.status_code, 200)
             self.assertFalse(att.json()["correct"])
 
+        for level, status in [(3, 403), (2, 403), (1, 200), (2, 200)]:
+            hint = self.student_a.post(
+                f"/api/practice/questions/U2-RING-1/hints/{level}",
+                headers={"X-CSRF-Token": self.a_csrf},
+            )
+            self.assertEqual(hint.status_code, status)
         res_l3 = self.student_a.post(
             "/api/practice/questions/U2-RING-1/hints/3",
             headers={"X-CSRF-Token": self.a_csrf},
@@ -160,6 +166,18 @@ class PracticePhase2Tests(unittest.TestCase):
         self.assertEqual(submit.status_code, 200)
         self.assertEqual(submit.json()["score"], 0.0)
         self.assertEqual(len(submit.json()["mistakes"]), 1)
+
+    def test_manual_cpu_check(self):
+        url = "/api/practice/check/cpu"
+        data = {"spec": {"source": "MOV #D, R4\nSUB R4,R1,R3"},
+                "answer": {f"R{i}": "D" if i in (3, 4) else "0" for i in range(8)}}
+        headers = {"X-CSRF-Token": self.a_csrf}
+        self.assertEqual(self.student_a.post(url, json=data).status_code, 403)
+        self.assertTrue(self.student_a.post(url, json=data, headers=headers).json()["correct"])
+        data["answer"]["R3"] = "0"
+        self.assertFalse(self.student_a.post(url, json=data, headers=headers).json()["correct"])
+        data["answer"] = {}
+        self.assertEqual(self.student_a.post(url, json=data, headers=headers).status_code, 422)
 
     def test_csv_bulk_import(self):
         csv_body = (

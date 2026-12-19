@@ -1,86 +1,114 @@
 import { Link } from 'react-router-dom';
-import { AINotice } from '../components/AINotice';
-import { units } from '../content';
-import type { AuthSession } from '../types/domain';
+import { useOverview } from '../api/overview';
+import { allTopics, findTopic, units } from '../content';
+import type { AuthSession, SyllabusTopic } from '../types/domain';
 
-interface OverviewPageProps {
-  session: AuthSession | null;
-}
+const queues: Record<string, [string, string]> = {
+  questions: ['Draft questions', '/faculty/questions'],
+  videos: ['Videos to review', '/faculty/videos'],
+  moderation: ['Flagged replies', '/doubts'],
+  unanswered: ['Unanswered doubts', '/doubts'],
+};
 
-export function OverviewPage({ session }: OverviewPageProps) {
-  return (
+export function OverviewPage({ session }: { session: AuthSession | null }) {
+  const result = useOverview(session);
+  if (!session) return (
+    <section className="card">
+      <p className="eyebrow">RVCE / CS234AI</p>
+      <h1>Applied Digital Logic Design and Computer Organization</h1>
+      <p>Follow the five units, step through circuit and processor states, and practise before lab.</p>
+      <div className="controls">
+        <Link className="button" to="/login">Sign in with RVCE Google</Link>
+        <Link to="/syllabus">Explore the syllabus</Link>
+      </div>
+    </section>
+  );
+  if (result?.error) return <p role="alert">{result.error}</p>;
+  const data = result?.data;
+  if (!data) return <p role="status">Loading your course data...</p>;
+  if (data.health) return (
+    <section className="card">
+      <h1>System health</h1>
+      <p>Google sign-in {data.health.googleConfigured ? 'configured' : 'awaiting configuration'}</p>
+      <p>PostgreSQL {data.health.postgres ? 'connected' : 'unavailable'}</p>
+      <p>Redis {data.health.redis ? 'connected' : 'unavailable'}</p>
+      <Link to="/faculty/admin">Manage access</Link>
+    </section>
+  );
+  if (data.queues) return (
     <>
-      <p className="eyebrow">YOUR ENGINEERING NOTEBOOK</p>
-      <h1>
-        Make every bit
-        <br />
-        make sense.
-      </h1>
-      <p>Connect CS234AI theory to what happens on the next clock edge.</p>
-
-      {!session && (
-        <div className="notice">
-          <p>
-            <strong>RVCE Access:</strong> Sign in with your <code>@rvce.edu.in</code> account
-            to select your section and unlock personalized progress.{' '}
-            <Link to="/login">Sign in</Link>
-          </p>
-        </div>
-      )}
-
-      <section className="card feature">
-        <div>
-          <span className="eyebrow">EXPLORE THE VIRTUAL LAB</span>
-          <h2>
-            A small register.
-            <br />
-            A clearer understanding.
-          </h2>
-          <p>Step forward, rewind, and compare ring and Johnson counters.</p>
-          <div className="controls">
-            <Link className="button" to="/lab/register">
-              Open the register bench
-            </Link>
-            <Link className="button secondary" to="/topic/U2-REGISTERS">
-              Start Shift Registers topic
-            </Link>
-          </div>
-        </div>
-        <div className="diagram" aria-hidden="true">
-          0001
-          <br />
-          0010
-          <br />
-          0100
-          <br />
-          1000
-        </div>
-      </section>
-
-      <h2>Course workspace</h2>
+      <p className="eyebrow">CS234AI / {session.role}</p>
+      <h1>Course reviews</h1>
       <div className="cards">
-        {units.map((unit) => (
-          <Link to={`/syllabus#unit-${unit.unit}`} key={unit.unit}>
-            <span className="eyebrow">
-              UNIT {unit.unit} · {unit.co}
-            </span>
-            <h3>{unit.title}</h3>
-            <p>{unit.topics.length} core topics</p>
-          </Link>
+        {Object.entries(data.queues).map(([key, count]) => (
+          <Link className="card" key={key} to={queues[key][1]}>{queues[key][0]} ({count})</Link>
         ))}
       </div>
+      <h2>Class activity</h2>
+      {session.role === 'faculty' && (data.sections?.length ?
+        <p>Assigned sections {data.sections.join(', ')}. <Link to="/faculty/insights">Open class insights</Link></p> :
+        <p>No sections assigned yet.</p>)}
+      <Link to="/faculty">Open faculty workspace</Link>
+    </>
+  );
 
-      <AINotice />
-
+  const byMastery = (a: SyllabusTopic, b: SyllabusTopic) =>
+    (data.mastery[a.id] ?? 0) - (data.mastery[b.id] ?? 0);
+  const next = (topics: SyllabusTopic[]) =>
+    topics.filter(t => data.status[t.id] !== 'Mastered').sort(byMastery)[0];
+  const recommended = next(allTopics);
+  const weak = allTopics.filter(t => t.id in data.mastery).sort(byMastery);
+  const last = data.resume && findTopic(data.resume.topic)?.topic;
+  const upcoming = data.assignments.filter(a => Date.parse(a.deadline) >= Date.now())
+    .sort((a,b) => Date.parse(a.deadline) - Date.parse(b.deadline));
+  return (
+    <>
+      <p className="eyebrow">CS234AI / Overview</p>
+      <h1>Welcome, {session.name}</h1>
       <section className="card">
-        <h2>Content status</h2>
-        <p>
-          This development workspace uses the structured CS234AI syllabus with stable topic
-          IDs and verified Givone reading pointers. Faculty videos from{' '}
-          <code>@drkbadarinath4636</code> enter the Faculty Review Queue before appearing on
-          topic pages.
-        </p>
+        {last && <Link className="button" to={'/topics/' + last.id + '?step=' + data.resume?.step}>
+          Continue {last.title}
+        </Link>}
+        {recommended && <p>Next topic <Link to={'/topics/' + recommended.id}>{recommended.title}</Link></p>}
+        <h2>Reviews due</h2>
+        {!data.due.length && <p>No reviews due.</p>}
+        {data.due.map(row => <p key={row.topic}><Link to={'/topics/' + row.topic + '?step=practice'}>
+          {findTopic(row.topic)?.topic.title ?? row.topic}
+        </Link></p>)}
       </section>
+      <h2>Course units</h2>
+      <div className="cards">
+        {units.map(unit => {
+          const topic = next(unit.topics);
+          const scored = unit.topics.filter(t => t.id in data.mastery);
+          const mean = scored.reduce((sum,t) => sum + data.mastery[t.id], 0) / scored.length;
+          return <section key={unit.unit} className="card">
+            <p className="eyebrow">Unit {unit.unit}</p>
+            <h3><Link to={'/syllabus?unit=U' + unit.unit}>{unit.title}</Link></h3>
+            <p>{unit.topics.length} topics {unit.hours != null && ' / ' + unit.hours + ' hours'}</p>
+            <p>{scored.length ? Math.round(mean) + '% mastery across practised topics' : 'No practice recorded'}</p>
+            {topic && <Link to={'/topics/' + topic.id}>Next: {topic.title}</Link>}
+          </section>;
+        })}
+      </div>
+      <div className="cards">
+        <section className="card"><h2>Upcoming deadlines</h2>
+          {!upcoming.length && <p>No upcoming deadlines.</p>}
+          {upcoming.map(a => <p key={a.id}><Link to="/assignments">{a.title}</Link> {new Date(a.deadline).toLocaleString()}</p>)}
+        </section>
+        <section className="card"><h2>Announcements</h2>
+          {!data.announcements.length && <p>No announcements yet.</p>}
+          {data.announcements.map(a => <p key={a.id}><Link to="/announcements">{a.title}</Link></p>)}
+        </section>
+        <section className="card"><h2>Lab progress</h2>
+          <p><Link to="/prelab">Pre-labs submitted</Link> {data.prelabs.length} of 12</p>
+          <p><Link to="/lab-notebook">Experiments recorded</Link> {data.notebook.length}</p>
+        </section>
+        <section className="card"><h2>Lowest mastery</h2>
+          {!weak.length && <p>Practise a topic to see your results here.</p>}
+          {weak.slice(0, 3).map(t => <p key={t.id}><Link to={'/topics/' + t.id}>{t.title}</Link> {data.mastery[t.id]}%</p>)}
+        </section>
+      </div>
     </>
   );
 }

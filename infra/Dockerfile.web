@@ -1,0 +1,13 @@
+FROM node:24-alpine AS build
+WORKDIR /app/apps/web
+COPY apps/web/package*.json ./
+RUN npm ci
+COPY apps/web ./
+COPY packages/engines-ts /app/packages/engines-ts
+COPY content/seed /app/content/seed
+ARG VITE_GOOGLE_CLIENT_ID
+RUN npm run build
+
+FROM caddy:2-alpine
+COPY infra/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/apps/web/dist /srv

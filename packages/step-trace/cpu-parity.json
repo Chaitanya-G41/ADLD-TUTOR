@@ -1,4 +1,7 @@
 [
+  {"fn":"cpu_trace","args":["MOV #E, R4\nMOV #2, R1\nSUB R4,R1,R6\nADD R6,R4,R7", "RVCE"]},
+  {"fn":"cpu_trace","args":["MOV #f, R0\nOR R0,R0,R2", "RVCE", true]},
+  {"fn":"cpu_trace","args":["MOV #10, R1", "RVCE"]},
   {"fn": "cpu_trace", "args": ["MOVI R0, 7\nHALT", "A", false, 10, null]},
   {"fn": "cpu_trace", "args": ["MOVI R0, 3\nMOVI R1, 5\nADD R2, R0, R1\nHALT", "A", false, 20, null]},
   {"fn": "cpu_trace", "args": ["MOVI R0, 15\nMOVI R1, 2\nADD R2, R0, R1\nHALT", "A", false, 20, null]},

@@ -1,148 +1,55 @@
-"""Postgres-backed LabStore (write-through).
-
-Subclasses ``LabStore``. Writes go to both the in-memory store and Postgres
-(via ``session_factory``). Reads prefer Postgres when configured and fall back
-to in-memory otherwise. When no DB is configured, behavior matches the
-in-memory store exactly.
-"""
-from __future__ import annotations
-
+"""Persist each learner's passport by experiment, using the SQL migration schema."""
 import asyncio
-from typing import Any
-
-from sqlalchemy import insert, select
-
+import json
+from dataclasses import asdict
+from sqlalchemy import text
 from lab import LabStore, PrelabRecord
 
 
-def _run_async(coro):
-    try:
-        return asyncio.run(coro)
-    except RuntimeError:
-        return None
-    except Exception:
-        return None
+class PostgresLabStore:
+    def __init__(self, session_factory):
+        self.factory = session_factory
 
+    def _query(self, sql, **params):
+        async def run():
+            async with self.factory.begin() as session:
+                return (await session.execute(text(sql), params)).mappings().all()
+        return asyncio.run(run())
 
-class PostgresLabStore(LabStore):
-    """Pre-Lab Passport store with Postgres write-through persistence."""
+    def submit_prelab(self, **kwargs):
+        row = LabStore().submit_prelab(**kwargs)
+        data = asdict(row)
+        data["pin_answers"] = json.dumps(row.pin_answers)
+        data["truth_table"] = json.dumps(row.truth_table)
+        self._query("""
+            INSERT INTO prelab_submissions(id,user_id,experiment_id,pin_answers_json,truth_table_json,
+                                            sketch_ref,ready,created_at)
+            VALUES (:id,:user_id,:experiment_id,CAST(:pin_answers AS jsonb),CAST(:truth_table AS jsonb),
+                    :sketch_ref,:ready,:created_at)
+            ON CONFLICT (user_id,experiment_id) DO UPDATE SET id=excluded.id,
+              pin_answers_json=excluded.pin_answers_json,truth_table_json=excluded.truth_table_json,
+              sketch_ref=excluded.sketch_ref,ready=excluded.ready,created_at=excluded.created_at
+            RETURNING id
+        """, **data)
+        return row
 
-    def __init__(self, session_factory: Any = None):
-        super().__init__()
-        self.session_factory = session_factory
+    def submitted_experiments(self, user_id):
+        return [r.experiment_id for r in self._query("""
+            SELECT experiment_id FROM prelab_submissions WHERE user_id=:uid ORDER BY experiment_id
+        """, uid=user_id)]
 
-    async def _persist_prelab(self, rec: PrelabRecord) -> None:
-        if self.session_factory is None:
-            return
-        from models import PrelabSubmission
+    def get_student_prelab(self, user_id, experiment_id):
+        rows = self._query("""
+            SELECT CAST(id AS text) id,CAST(user_id AS text) user_id,experiment_id,
+                   pin_answers_json pin_answers,truth_table_json truth_table,sketch_ref,ready,created_at
+            FROM prelab_submissions WHERE user_id=:uid AND experiment_id=:experiment
+        """, uid=user_id, experiment=experiment_id)
+        return PrelabRecord(**rows[0]) if rows else None
 
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(PrelabSubmission)
-                .values(
-                    id=rec.id,
-                    user_id=rec.user_id,
-                    experiment_id=rec.experiment_id,
-                    pin_answers_json=rec.pin_answers,
-                    truth_table_json=rec.truth_table,
-                    sketch_ref=rec.sketch_ref,
-                    ready=rec.ready,
-                )
-                .on_conflict_do_update(
-                    index_elements=[PrelabSubmission.id],
-                    set_={
-                        "pin_answers_json": rec.pin_answers,
-                        "truth_table_json": rec.truth_table,
-                        "sketch_ref": rec.sketch_ref,
-                        "ready": rec.ready,
-                    },
-                )
-            )
-            await session.commit()
-
-    async def _load_prelabs(self):
-        """Load all prelab submissions from Postgres into the in-memory dict."""
-        if self.session_factory is None:
-            return
-        from models import PrelabSubmission
-
-        async with self.session_factory() as session:
-            result = await session.execute(select(PrelabSubmission))
-            rows = result.scalars().all()
-            for row in rows:
-                rec = PrelabRecord(
-                    id=row.id,
-                    user_id=row.user_id,
-                    experiment_id=row.experiment_id,
-                    pin_answers=row.pin_answers_json or {},
-                    truth_table=row.truth_table_json or [],
-                    sketch_ref=row.sketch_ref,
-                    ready=row.ready,
-                )
-                self.prelabs[(rec.user_id, rec.experiment_id)] = rec
-
-    def submit_prelab(self, *args, **kwargs) -> PrelabRecord:
-        rec = super().submit_prelab(*args, **kwargs)
-        _run_async(self._persist_prelab(rec))
-        return rec
-
-    def get_student_prelab(self, user_id: str, experiment_id: int):
-        # Prefer Postgres when available; otherwise in-memory parent.
-        if self.session_factory is not None:
-            from models import PrelabSubmission
-
-            def _load():
-                async def _go():
-                    async with self.session_factory() as session:
-                        result = await session.execute(
-                            select(PrelabSubmission).where(
-                                PrelabSubmission.user_id == user_id,
-                                PrelabSubmission.experiment_id == experiment_id,
-                            )
-                        )
-                        return result.scalar_one_or_none()
-
-                return asyncio.run(_go())
-
-            row = _load()
-            if row is not None:
-                return PrelabRecord(
-                    id=row.id,
-                    user_id=row.user_id,
-                    experiment_id=row.experiment_id,
-                    pin_answers=row.pin_answers_json or {},
-                    truth_table=row.truth_table_json or [],
-                    sketch_ref=row.sketch_ref,
-                    ready=row.ready,
-                )
-        return super().get_student_prelab(user_id, experiment_id)
-
-    def list_experiment_readiness(self, experiment_id: int) -> list[dict]:
-        if self.session_factory is not None:
-            from models import PrelabSubmission
-
-            def _load():
-                async def _go():
-                    async with self.session_factory() as session:
-                        result = await session.execute(
-                            select(PrelabSubmission).where(
-                                PrelabSubmission.experiment_id == experiment_id
-                            )
-                        )
-                        return result.scalars().all()
-
-                return asyncio.run(_go())
-
-            rows = _load()
-            return [
-                {
-                    "user_id": row.user_id,
-                    "experiment_id": row.experiment_id,
-                    "ready": row.ready,
-                    "submitted_at": row.created_at.isoformat()
-                    if row.created_at
-                    else None,
-                }
-                for row in rows
-            ]
-        return super().list_experiment_readiness(experiment_id)
+    def list_experiment_readiness(self, experiment_id):
+        return [dict(user_id=str(r.user_id), experiment_id=r.experiment_id,
+                     ready=r.ready, submitted_at=r.created_at.isoformat())
+                for r in self._query("""
+                    SELECT user_id,experiment_id,ready,created_at FROM prelab_submissions
+                    WHERE experiment_id=:experiment
+                """, experiment=experiment_id)]

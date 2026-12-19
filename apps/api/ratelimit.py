@@ -52,8 +52,13 @@ class RateLimiter:
         remaining = max(0, self.limit - len(stamps))
         return len(stamps) <= self.limit, remaining
 
-    def is_allowed_sync(self, key: str) -> tuple[bool, int]:
-        """Synchronous in-memory-only check (for non-async endpoints)."""
+    def is_allowed_sync(self, key: str, client=None) -> tuple[bool, int]:
+        """Use a single Redis transaction across workers when configured."""
+        if client is not None:
+            bucket = self._window_key(key)
+            with client.pipeline(transaction=True) as pipe:
+                current, _ = pipe.incr(bucket).expire(bucket, self.window_seconds).execute()
+            return current <= self.limit, max(0, self.limit - current)
         now = time.time()
         window_start = int(now // self.window_seconds) * self.window_seconds
         stamps = self._memory.get(key, [])

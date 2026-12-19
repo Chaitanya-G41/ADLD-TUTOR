@@ -9,3 +9,6 @@ __pycache__/
 /all_srcs/
 
 .lighthouseci/
+/.audit-tools/
+/apps/web/.env.txt
+/*.pdf

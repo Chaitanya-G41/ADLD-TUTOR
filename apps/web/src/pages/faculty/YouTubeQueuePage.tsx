@@ -59,7 +59,7 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
 
   async function persistPatch(
     id: string,
-    patch: Partial<Pick<VideoQueueItem, 'assignedTopicId' | 'chapters' | 'status'>>,
+    patch: Partial<Pick<VideoQueueItem, 'assignedTopicId' | 'assignedTopicIds' | 'chapters' | 'status'>>,
     message: string,
   ) {
     setSaving(true);
@@ -80,7 +80,7 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
     if (!selected) return;
     const trimmed = newLabel.trim();
     const match = /^(\d{1,2}):(\d{2})$/.exec(newTime.trim());
-    if (!match || !trimmed) {
+    if (!match || Number(match[2]) >= 60 || !trimmed) {
       setChapterError('Enter a mm:ss timestamp and a non-empty chapter label.');
       return;
     }
@@ -230,14 +230,14 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
 
               <div className="table-list">
                 <label className="field">
-                  Assigned Syllabus Topic (suggested: {selected.suggestedTopicId})
+                  Syllabus topics (suggestion: {selected.suggestedTopicId || 'none'}, title match {Math.round(selected.confidence * 100)}%)
                   <select
                     disabled={saving}
-                    value={selected.assignedTopicId}
+                    multiple size={7} value={selected.assignedTopicIds}
                     onChange={(e) =>
                       void persistPatch(
                         selected.id,
-                        { assignedTopicId: e.target.value },
+                        { assignedTopicIds: Array.from(e.target.selectedOptions, option => option.value) },
                         'Topic mapping updated on backend.',
                       )
                     }
@@ -323,7 +323,7 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
                       void persistPatch(
                         selected.id,
                         { status: 'published' },
-                        `Published to ${selected.assignedTopicId}.`,
+                        `Published to ${selected.assignedTopicIds.join(', ')}.`,
                       )
                     }
                   >

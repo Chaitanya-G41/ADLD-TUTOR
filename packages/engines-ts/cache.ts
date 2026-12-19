@@ -48,6 +48,7 @@ export function cacheTrace(
   if (typeof tHit !== 'number' || tHit <= 0) throw new Error('tHit must be positive');
   if (typeof tMiss !== 'number' || tMiss <= tHit) throw new Error('tMiss must be > tHit');
   if (!Number.isInteger(addressBits) || addressBits < 4 || addressBits > 32) throw new Error('addressBits must be 4–32');
+  if (addressTrace.some(a => a >= 2 ** addressBits)) throw new Error('Address outside configured width');
 
   const offsetBits = log2(blockSize);
   const indexBits  = setsCount > 1 ? log2(setsCount) : 0;

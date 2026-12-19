@@ -85,6 +85,8 @@ def _validate_cache_args(
 
     if not isinstance(address_bits, int) or isinstance(address_bits, bool) or not 4 <= address_bits <= 32:
         raise ValueError('address_bits must be 4–32')
+    if any(isinstance(a, bool) or a >= (1 << address_bits) for a in address_trace):
+        raise ValueError('Address outside configured width')
 
 
 # ---------------------------------------------------------------------------

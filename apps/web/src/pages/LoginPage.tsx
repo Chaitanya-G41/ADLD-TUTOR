@@ -26,6 +26,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [showTokenForm, setShowTokenForm] = useState(false);
   const [pendingAdminSession, setPendingAdminSession] =
     useState<AuthSession | null>(null);
+  const [setupKey, setSetupKey] = useState<string>();
   const [totpCode, setTotpCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -62,6 +63,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     }
 
     if (result.session.needsTotp) {
+      setSetupKey(result.setupKey);
       setPendingAdminSession(result.session);
       onSignedIn(result.session);
       return;
@@ -156,6 +158,12 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
         <p>
           Admin account <strong>{pendingAdminSession.email}</strong> requires a 6-digit
           TOTP code before accessing admin or faculty operations.
+          {setupKey && (
+            <span style={{ display: 'block', overflowWrap: 'anywhere' }}>
+              Add a time-based account in your authenticator using this private setup key.
+              Enter the generated code below. <code>{setupKey}</code>
+            </span>
+          )}
         </p>
 
         <section className="card">

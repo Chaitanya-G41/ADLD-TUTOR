@@ -1,225 +1,185 @@
-"""Postgres-backed auth/session/consent/audit store (write-through).
-
-Subclasses ``InMemoryAuthStore``. Every write goes to both the in-memory
-store (for immediate, sync reads) and Postgres (via ``session_factory``) for
-persistence. Every read prefers Postgres when a session factory is configured
-and falls back to the in-memory store otherwise. When no DB is configured,
-behavior is identical to ``InMemoryAuthStore`` so CI/local dev is unaffected.
-"""
-from __future__ import annotations
-
+"""Database authority for identity, sessions and staff permissions in sync routes."""
 import asyncio
-from datetime import datetime, timezone
-from typing import Any
-from uuid import uuid4
+from datetime import datetime, timedelta, timezone
+import json
+from ipaddress import ip_address
 
-from sqlalchemy import delete, insert, select, text, update
+from sqlalchemy import text
 
-from store import InMemoryAuthStore, AuditRecord
-
-
-def _run_async(coro):
-    """Run an async coroutine from a sync context, returning its result.
-
-    Returns None when there is no event loop available or the coroutine fails,
-    so callers can degrade gracefully to in-memory storage.
-    """
-    try:
-        return asyncio.run(coro)
-    except RuntimeError:
-        # Already inside a running event loop (rare in this sync API style).
-        return None
-    except Exception:
-        return None
+from store import AuditRecord, InMemoryAuthStore, SessionRecord, UserRecord, hash_token
+from totp import generate_totp_secret
 
 
 class PostgresAuthStore(InMemoryAuthStore):
-    """Auth/session/consent/audit store with Postgres write-through persistence.
-
-    When ``session_factory`` is None (no DATABASE_URL), all reads/writes are
-    pure in-memory. When configured, writes are mirrored to Postgres and reads
-    prefer Postgres with in-memory fallback.
-    """
-
-    def __init__(self, admin_emails: frozenset[str] = frozenset(), session_factory: Any = None):
-        super().__init__(admin_emails=admin_emails)
+    def __init__(self, admin_emails, session_factory):
+        super().__init__(admin_emails)
+        self.admin_emails = admin_emails
         self.session_factory = session_factory
 
-    # ------------------------------------------------------------------
-    # Internal async helpers
-    # ------------------------------------------------------------------
-    async def _persist_user(self, user) -> None:
-        if self.session_factory is None:
-            return
-        from models import User
+    def _query(self, sql, **params):
+        async def run():
+            async with self.session_factory.begin() as db:
+                result = await db.execute(text(sql), params)
+                return result.mappings().all() if result.returns_rows else []
+        return asyncio.run(run())
 
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(User)
-                .values(
-                    id=user.id,
-                    email=user.email,
-                    name=user.name,
-                    role=user.role,
-                    section_id=user.section,
-                    status=user.status,
-                    totp_secret=user.totp_secret,
-                )
-                .on_conflict_do_update(
-                    index_elements=[User.email],
-                    set_={
-                        "name": user.name,
-                        "role": user.role,
-                        "section_id": user.section,
-                        "status": user.status,
-                        "totp_secret": user.totp_secret,
-                        "updated_at": datetime.now(timezone.utc),
-                    },
-                )
-            )
-            await session.commit()
-
-    async def _persist_session(self, sess) -> None:
-        if self.session_factory is None:
-            return
-        from models import Session
-
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(Session)
-                .values(
-                    id=sess.id,
-                    user_id=sess.user_id,
-                    token_hash=sess.token_hash,
-                    csrf_token=sess.csrf_token,
-                    expires_at=sess.expires_at,
-                    last_seen_at=sess.last_seen_at,
-                    totp_verified=sess.totp_verified,
-                )
-                .on_conflict_do_update(
-                    index_elements=[Session.token_hash],
-                    set_={
-                        "last_seen_at": sess.last_seen_at,
-                        "totp_verified": sess.totp_verified,
-                    },
-                )
-            )
-            await session.commit()
-
-    async def _persist_consent(self, user_id: str, policy_version: str) -> None:
-        if self.session_factory is None:
-            return
-        from models import ConsentRecord
-
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(ConsentRecord).values(
-                    user_id=user_id, policy_version=policy_version
-                )
-            )
-            await session.commit()
-
-    async def _persist_audit(
-        self,
-        actor_id,
-        action: str,
-        target_type: str,
-        target_id,
-        before_json: dict | None,
-        after_json: dict | None,
-        ip: str | None,
-    ) -> None:
-        if self.session_factory is None:
-            return
-        from models import AuditLog
-
-        async with self.session_factory() as session:
-            await session.execute(
-                insert(AuditLog).values(
-                    actor_id=actor_id,
-                    action=action,
-                    target_type=target_type,
-                    target_id=target_id,
-                    before_json=before_json,
-                    after_json=after_json,
-                    ip=ip,
-                )
-            )
-            await session.commit()
-
-    # ------------------------------------------------------------------
-    # Overrides with write-through
-    # ------------------------------------------------------------------
-    def upsert_user(self, email: str, name: str):
-        user = super().upsert_user(email, name)
-        _run_async(self._persist_user(user))
+    def _remember(self, row):
+        user = UserRecord(**{key: row[key] for key in UserRecord.__annotations__ if key in row})
+        self.users_by_id[user.id] = self.users_by_email[user.email] = user
+        self.faculty_sections[user.email] = set(row.get("sections") or [])
         return user
 
-    def create_session(self, user_id: str, ttl_seconds: int, now: datetime | None = None):
-        raw_token, record = super().create_session(user_id, ttl_seconds, now=now)
-        _run_async(self._persist_session(record))
-        return raw_token, record
+    def upsert_user(self, email, name):
+        rows = self._query("""
+            INSERT INTO users(email, name, role, section_code)
+            SELECT :email, :name, CASE WHEN :admin THEN 'admin'
+                ELSE COALESCE((SELECT role FROM role_allowlist WHERE email=:email), 'student') END,
+                (SELECT section FROM student_roster WHERE email=:email)
+            ON CONFLICT (email) DO UPDATE SET name=excluded.name, role=excluded.role,
+                section_code=COALESCE(excluded.section_code, users.section_code), updated_at=now()
+                WHERE users.status='active'
+            RETURNING CAST(id AS text) AS id, name, email, role, status, section_code AS section,
+                totp_secret, totp_enrolled
+        """, email=email, name=name, admin=email in self.admin_emails)
+        if not rows:
+            raise PermissionError("Account is deactivated")
+        return self._remember(rows[0])
 
-    def record_audit(
-        self,
-        actor_id: str | None,
-        action: str,
-        target_type: str,
-        target_id: str | None,
-        before_json: dict | None,
-        after_json: dict | None,
-        ip: str | None = None,
-    ) -> AuditRecord:
-        entry = super().record_audit(
-            actor_id, action, target_type, target_id, before_json, after_json, ip=ip
-        )
-        _run_async(
-            self._persist_audit(
-                actor_id, action, target_type, target_id, before_json, after_json, ip
+    def prepare_totp(self, user):
+        row = self._query("""
+            UPDATE users SET totp_secret=COALESCE(totp_secret, :secret)
+            WHERE id=:uid AND role='admin' AND status='active'
+            RETURNING totp_secret, totp_enrolled
+        """, uid=user.id, secret=generate_totp_secret())[0]
+        user.totp_secret = row["totp_secret"]
+        return None if row["totp_enrolled"] else user.totp_secret
+
+    def create_session(self, user_id, ttl_seconds, now=None):
+        token, session = super().create_session(user_id, ttl_seconds, now)
+        self.sessions_by_hash.pop(session.token_hash)
+        self._query("""
+            INSERT INTO sessions(id,user_id,token_hash,csrf_token,expires_at,last_seen_at)
+            VALUES (:id,:user_id,:token_hash,:csrf_token,:expires_at,:last_seen_at)
+        """, **vars(session))
+        return token, session
+
+    def get_session(self, raw_token, idle_timeout_seconds, now=None):
+        current = now or datetime.now(timezone.utc)
+        rows = self._query("""
+            UPDATE sessions s SET last_seen_at=:now
+            FROM users u LEFT JOIN role_allowlist a ON a.email=u.email
+            WHERE s.token_hash=:key AND s.user_id=u.id AND s.expires_at>:now
+                AND s.last_seen_at>=:cutoff AND u.status='active'
+            RETURNING CAST(s.id AS text) sid, CAST(u.id AS text) id, u.email, u.name,
+                u.status, u.section_code AS section, u.totp_secret, u.totp_enrolled,
+                CASE WHEN u.email=ANY(CAST(:admins AS text[])) THEN 'admin'
+                    ELSE COALESCE(a.role,'student') END AS role,
+                a.sections, s.token_hash, s.csrf_token, s.expires_at, s.last_seen_at,
+                s.totp_verified, (SELECT policy_version FROM consent_records c
+                    WHERE c.user_id=u.id ORDER BY c.id DESC LIMIT 1) AS consent_version
+        """, now=current, key=hash_token(raw_token), admins=list(self.admin_emails),
+            cutoff=current - timedelta(seconds=idle_timeout_seconds))
+        if not rows:
+            return None
+        row = rows[0]
+        user = self._remember(row)
+        return SessionRecord(row["sid"], user.id, row["token_hash"], row["csrf_token"],
+                             row["expires_at"], current, row["totp_verified"]), user
+
+    def confirm_totp(self, token, user):
+        return bool(self._query("""
+            WITH verified AS (
+                UPDATE sessions SET totp_verified=true WHERE token_hash=:key AND user_id=:uid
+                RETURNING user_id
             )
-        )
-        return entry
+            UPDATE users SET totp_enrolled=true WHERE id IN (SELECT user_id FROM verified)
+            RETURNING id
+        """, uid=user.id, key=hash_token(token)))
 
-    def set_feature_flag(
-        self,
-        key: str,
-        enabled: bool,
-        actor_id: str,
-        ip: str | None = None,
-    ) -> dict[str, bool]:
-        flags = super().set_feature_flag(key, enabled, actor_id, ip=ip)
-        # Persist feature flag as an audit event; the flag value itself stays
-        # in-memory for fast checks (can be migrated to feature_flags table later).
-        return flags
+    def delete_session(self, raw_token):
+        self._query("DELETE FROM sessions WHERE token_hash=:key", key=hash_token(raw_token))
 
-    def set_allowlist_role(
-        self,
-        email: str,
-        role: str,
-        actor_id: str | None,
-        ip: str | None = None,
-    ) -> None:
-        super().set_allowlist_role(email, role, actor_id, ip=ip)
-        _run_async(
-            self._persist_audit(
-                actor_id,
-                "allowlist.set",
-                "role_allowlist",
-                email,
-                None,
-                {"role": role},
-                ip,
+    def delete_user_sessions(self, user_id):
+        return len(self._query("DELETE FROM sessions WHERE user_id=:uid RETURNING id", uid=user_id))
+
+    def change_role(self, email, role, sections, actor_id, ip):
+        if role is None:
+            self._query("DELETE FROM role_allowlist WHERE email=:email", email=email)
+        else:
+            self._query("""
+                INSERT INTO role_allowlist(email,role,added_by,sections)
+                VALUES (:email,:role,:actor,COALESCE(CAST(:sections AS text[]),'{}'))
+                ON CONFLICT (email) DO UPDATE SET role=excluded.role,added_by=excluded.added_by,
+                    sections=COALESCE(CAST(:sections AS text[]),role_allowlist.sections)
+            """, email=email, role=role, actor=actor_id, sections=sections)
+        super().change_role(email, role, sections, actor_id, ip)
+
+    def roles(self):
+        rows = self._query("SELECT email,role FROM role_allowlist")
+        self.allowlist = {**{e: "admin" for e in self.admin_emails}, **{r["email"]: r["role"] for r in rows}}
+        return self.allowlist
+
+    def import_roster_csv(self, csv_text, actor_id, ip=None):
+        staging = InMemoryAuthStore()
+        count = staging.import_roster_csv(csv_text, actor_id, ip)
+        batch = [{"email": email, **values} for email, values in staging.roster.items()]
+        if batch:
+            async def write():
+                async with self.session_factory.begin() as db:
+                    await db.execute(text("""
+                        INSERT INTO student_roster(email, usn, name, section, branch, semester)
+                        VALUES (:email,:usn,:name,:section,:branch,:semester)
+                        ON CONFLICT (email) DO UPDATE SET usn=excluded.usn,name=excluded.name,
+                        section=excluded.section,branch=excluded.branch,semester=excluded.semester
+                    """), batch)
+                    await db.execute(text("UPDATE users SET section_code=:section WHERE email=:email"), batch)
+            asyncio.run(write())
+        return super().import_roster_csv(csv_text, actor_id, ip)
+
+    def record_audit(self, actor_id, action, target_type, target_id, before_json, after_json, ip=None):
+        try:
+            ip = str(ip_address(ip)) if ip else None
+        except ValueError:
+            ip = None
+        self._query("""
+            INSERT INTO audit_log(actor_id,action,target_type,target_id,before_json,after_json,ip)
+            VALUES (:actor,:action,:kind,:target,CAST(:before AS jsonb),CAST(:after AS jsonb),CAST(:ip AS inet))
+        """, actor=actor_id, action=action, kind=target_type, target=target_id,
+            before=json.dumps(before_json), after=json.dumps(after_json), ip=ip)
+        return super().record_audit(actor_id, action, target_type, target_id, before_json, after_json, ip)
+
+    def audit_entries(self):
+        return [AuditRecord(**r) for r in self._query("""
+            SELECT id,CAST(actor_id AS text) actor_id,action,target_type,target_id,
+                   before_json,after_json,host(ip) ip,created_at FROM audit_log ORDER BY id
+        """)]
+
+    def save_consent(self, user, policy):
+        self._query("INSERT INTO consent_records(user_id,policy_version) VALUES (:uid,:policy)",
+                    uid=user.id, policy=policy)
+        user.consent_version = policy
+
+    def save_section(self, user, section):
+        self._query("UPDATE users SET section_code=:section WHERE id=:uid", uid=user.id, section=section)
+        user.section = section
+
+    def deactivate_user(self, user_id, actor_id, ip=None):
+        rows = self._query("""
+            UPDATE users SET status='deactivated' WHERE id=:uid
+            RETURNING CAST(id AS text) id, email, name, role
+        """, uid=user_id)
+        if not rows:
+            return None
+        self._remember(rows[0])
+        return super().deactivate_user(user_id, actor_id, ip)
+
+    def delete_account(self, user_id, ip=None):
+        self._query("""
+            WITH removed AS (
+                UPDATE users SET status='deactivated', name='Deleted User', totp_secret=NULL,
+                    email=CAST(id AS text)||'@deleted.invalid', section_code=NULL WHERE id=:uid
+                RETURNING id
             )
-        )
-
-    def deactivate_user(self, user_id: str, actor_id: str, ip: str | None = None):
-        user = super().deactivate_user(user_id, actor_id, ip=ip)
-        if user:
-            _run_async(self._persist_user(user))
-        return user
-
-    def delete_account(self, user_id: str, ip: str | None = None) -> bool:
-        ok = super().delete_account(user_id, ip=ip)
-        if ok:
-            _run_async(self._persist_audit(user_id, "account.delete", "user", user_id, None, {"status": "deactivated"}, ip))
-        return ok
+            DELETE FROM consent_records WHERE user_id IN (SELECT id FROM removed)
+        """, uid=user_id)
+        return super().delete_account(user_id, ip)

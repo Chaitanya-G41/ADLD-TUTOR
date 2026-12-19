@@ -22,6 +22,7 @@ class UserRecord:
     status: str = "active"
     totp_secret: str | None = None
     consent_version: str | None = None
+    totp_enrolled: bool = False
 
 
 @dataclass
@@ -66,6 +67,48 @@ class InMemoryAuthStore:
         self.audit_log: list[AuditRecord] = []
         self._audit_seq = 0
 
+    def roles(self):
+        return self.allowlist
+
+    def audit_entries(self):
+        return self.audit_log
+
+    def save_consent(self, user, policy):
+        user.consent_version = policy
+
+    def save_section(self, user, section):
+        user.section = section
+
+    def prepare_totp(self, user):
+        from totp import generate_totp_secret
+        if user.totp_enrolled:
+            return None
+        if not user.totp_secret:
+            user.totp_secret = generate_totp_secret()
+        return user.totp_secret
+
+    def confirm_totp(self, token, user):
+        session = self.sessions_by_hash.get(hash_token(token))
+        if not session or session.user_id != user.id:
+            return False
+        session.totp_verified = True
+        user.totp_enrolled = True
+        return True
+
+    def change_role(self, email, role, sections, actor_id, ip):
+        if role is None:
+            before = self.allowlist.pop(email, None)
+            if email in self.users_by_email:
+                self.users_by_email[email].role = "student"
+            self.record_audit(actor_id, "allowlist.remove", "role_allowlist", email,
+                              {"role": before}, {"role": "student"}, ip)
+        else:
+            self.set_allowlist_role(email, role, actor_id, ip)
+        if role != "faculty":
+            self.faculty_sections.pop(email, None)
+        elif sections is not None:
+            self.faculty_sections[email] = set(sections)
+
     def resolve_role(self, email: str) -> str:
         return self.allowlist.get(email.lower(), "student")
 
@@ -97,21 +140,33 @@ class InMemoryAuthStore:
         actor_id: str,
         ip: str | None = None,
     ) -> int:
-        reader = csv.DictReader(io.StringIO(csv_text))
-        count = 0
-        for row in reader:
-            email = row["email"].strip().lower()
-            section = row["section"].strip()
-            self.roster[email] = {
-                "usn": row["usn"].strip(),
-                "name": row["name"].strip(),
-                "section": section,
-                "branch": row["branch"].strip(),
-                "semester": int(row["semester"]),
-            }
-            if email in self.users_by_email and self.users_by_email[email].section is None:
-                self.users_by_email[email].section = section
-            count += 1
+        reader = csv.DictReader(io.StringIO(csv_text), strict=True)
+        fields = {"usn", "name", "email", "section", "branch", "semester"}
+        staged = {}
+        try:
+            if not fields.issubset(reader.fieldnames or []) or len(reader.fieldnames) != len(set(reader.fieldnames)):
+                raise ValueError("Missing or duplicate roster columns")
+            for row in reader:
+                if None in row or any(not (row.get(k) or "").strip() for k in fields):
+                    raise ValueError(f"Incomplete row {reader.line_num}")
+                email = row["email"].strip().lower()
+                if (email in staged or email.count("@") != 1 or email.startswith("@")
+                        or not email.endswith("@rvce.edu.in") or any(c.isspace() for c in email)):
+                    raise ValueError(f"Invalid or duplicate email at row {reader.line_num}")
+                if not row["semester"].strip().isdecimal() or int(row["semester"]) < 1:
+                    raise ValueError(f"Invalid semester at row {reader.line_num}")
+                staged[email] = {
+                    "usn": row["usn"].strip(), "name": row["name"].strip(),
+                    "section": row["section"].strip(), "branch": row["branch"].strip(),
+                    "semester": int(row["semester"]),
+                }
+        except csv.Error as exc:
+            raise ValueError(f"Malformed CSV at row {reader.line_num}") from exc
+        count = len(staged)
+        self.roster.update(staged)
+        for email, item in staged.items():
+            if email in self.users_by_email:
+                self.users_by_email[email].section = item["section"]
         self.record_audit(
             actor_id=actor_id,
             action="roster.import",
@@ -149,6 +204,10 @@ class InMemoryAuthStore:
             return False
         user.status = "deactivated"
         user.name = "Deleted User"
+        self.users_by_email.pop(user.email, None)
+        self.roster.pop(user.email, None)
+        user.email = f"{user.id}@deleted.invalid"
+        user.totp_secret = user.section = user.consent_version = None
         self.delete_user_sessions(user_id)
         self.record_audit(
             actor_id=user_id,

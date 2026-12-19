@@ -2,6 +2,7 @@
  * Domain: kmap, the browser twin of packages/engines-py/kmap.py.
  * Karnaugh map minimisation for 2–4 variables with don't-cares, SOP and POS. Not trusted for grading.
  */
+import { minimumCover } from './mincover.ts';
 import type { StepTrace, TraceStep, Verdict } from './trace';
 
 export type KmapForm = 'sop' | 'pos';
@@ -116,63 +117,7 @@ function primeImplicants(minterms: Set<number>, dontcares: Set<number>, variable
 // ---------------------------------------------------------------------------
 
 function petrick(pis: Set<number>[], targetSet: Set<number>): number[] {
-  const minterms = [...targetSet].sort((a, b) => a - b);
-  if (!minterms.length) return [];
-
-  const coverage = new Map<number, number[]>();
-  for (const m of minterms) {
-    coverage.set(m, pis.map((pi, i) => (pi.has(m) ? i : -1)).filter((i) => i >= 0));
-  }
-
-  const essentialIdxs = new Set<number>();
-  for (const m of minterms) {
-    const covers = coverage.get(m)!;
-    if (covers.length === 1) essentialIdxs.add(covers[0]);
-  }
-
-  const uncovered = new Set(minterms);
-  for (const idx of essentialIdxs) {
-    for (const m of pis[idx]) uncovered.delete(m);
-  }
-
-  if (!uncovered.size) return [...essentialIdxs].sort((a, b) => a - b);
-
-  // Petrick: build product of sums
-  let result: Set<number>[] = [];
-  for (const m of [...uncovered].sort((a, b) => a - b)) {
-    const clause = new Set(coverage.get(m)!);
-    if (!result.length) {
-      result = [clause];
-      continue;
-    }
-    const newResult: Set<number>[] = [];
-    for (const existing of result) {
-      for (const lit of clause) {
-        newResult.push(new Set([...existing, lit]));
-      }
-    }
-    // Absorb supersets
-    const absorbed = new Set<number>();
-    for (let i = 0; i < newResult.length; i++) {
-      for (let j = 0; j < newResult.length; j++) {
-        if (i !== j && isSubset(newResult[j], newResult[i]) && !setsEqual(newResult[i], newResult[j])) {
-          absorbed.add(i);
-        }
-      }
-    }
-    result = newResult.filter((_, i) => !absorbed.has(i));
-  }
-
-  let best: Set<number> | null = null;
-  for (const option of result) {
-    const combined = new Set([...essentialIdxs, ...option]);
-    if (!best || combined.size < best.size ||
-      (combined.size === best.size &&
-        [...combined].reduce((s, i) => s + pis[i].size, 0) > [...best].reduce((s, i) => s + pis[i].size, 0))) {
-      best = combined;
-    }
-  }
-  return best ? [...best].sort((a, b) => a - b) : [...essentialIdxs].sort((a, b) => a - b);
+  return minimumCover(pis, targetSet, pis.map(pi => -Math.log2(pi.size)));
 }
 
 // ---------------------------------------------------------------------------
@@ -505,7 +450,9 @@ export function checkKmap(spec: KmapSpec, _answer: unknown): Verdict {
       ? primeImplicants(mSet, dSet, variables)
       : primeImplicants(zeros, dSet, variables);
     const refIdxs = petrick(refPis, requiredCells);
-    if (groups.length > refIdxs.length) return verdictResult(false, 0, null, 'not_minimal');
+    const eliminated = groups.reduce((n, g) => n + Math.log2(new Set(g).size), 0);
+    const optimum = refIdxs.reduce((n, i) => n + Math.log2(refPis[i].size), 0);
+    if (groups.length > refIdxs.length || (groups.length === refIdxs.length && eliminated < optimum)) return verdictResult(false, 0, null, 'not_minimal');
 
     return verdictResult(true, 1.0, null, null);
   } catch {

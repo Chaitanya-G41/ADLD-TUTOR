@@ -1,6 +1,6 @@
 """Phase 3: Doubt Hub Q&A, sanitization, duplicate search, moderation, anonymity, and notifications."""
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import html
 import re
 import uuid
@@ -14,9 +14,9 @@ OFF_TRACK_COLLAPSE_THRESHOLD = 3
 
 def sanitize_markdown(text: str) -> str:
     """Neutralize HTML/XSS payloads while preserving plain Markdown and KaTeX delimiters."""
-    escaped = html.escape(text, quote=True)
+    escaped = html.escape(text, quote=False)
     # Neutralize javascript: or data: URLs in markdown links
-    escaped = re.sub(r"(?i)(javascript|data)\s*:", "blocked:", escaped)
+    escaped = re.sub(r"(?i)(javascript|data(?=\s*:\s*[^\s,]+/)|(?<=\()data)\s*:", "blocked:", escaped)
     return escaped
 
 
@@ -78,9 +78,24 @@ class DoubtHubStore:
         self.thread_follows: dict[str, set[str]] = {}
         self.notifications: list[NotificationRecord] = []
 
+    def snapshot(self, auth=None, thread_id=None):
+        return self
+
+    def notifications_for(self, uid):
+        return [n for n in self.notifications if n.user_id == uid]
+
+    def mark_read(self, uid, key=None):
+        found = 0
+        for notice in self.notifications_for(uid):
+            if key is None or key == notice.id:
+                notice.read = True
+                found += 1
+        return found
+
     def _check_daily_limit(self, records: list[datetime], limit: int, label: str) -> None:
-        today = datetime.now(timezone.utc).date()
-        count_today = sum(1 for ts in records if ts.date() == today)
+        campus = timezone(timedelta(hours=5, minutes=30))
+        today = datetime.now(campus).date()
+        count_today = sum(1 for ts in records if ts.astimezone(campus).date() == today)
         if count_today >= limit:
             raise PermissionError(f"Daily limit reached ({limit} {label} per day)")
 
@@ -140,7 +155,7 @@ class DoubtHubStore:
             body=sanitize_markdown(body.strip()),
         )
         self.posts[post.id] = post
-        if thread.state == "open":
+        if thread.state == "open" and author_id != thread.author_id:
             thread.state = "answered"
 
         # Notify followers except the poster
@@ -164,7 +179,7 @@ class DoubtHubStore:
         if kind not in post.reactions:
             raise ValueError("Unsupported reaction")
         post.reactions[kind].add(user_id)
-        if kind == "off_track" and len(post.reactions["off_track"]) >= OFF_TRACK_COLLAPSE_THRESHOLD:
+        if kind == "off_track" and not post.verified and len(post.reactions["off_track"]) >= OFF_TRACK_COLLAPSE_THRESHOLD:
             post.collapsed = True
         return post
 
@@ -175,6 +190,7 @@ class DoubtHubStore:
                 "thread_id": p.thread_id,
                 "body": p.body,
                 "off_track_count": len(p.reactions["off_track"]),
+                "created_at": p.created_at.isoformat(),
                 "collapsed": p.collapsed,
                 "hidden": p.hidden,
             }
@@ -276,7 +292,7 @@ class DoubtHubStore:
                     {
                         "source": f"faq:{thread.id}",
                         "topic": thread.topic,
-                        "text": f"{thread.title} — {verified_posts[0].body}",
+                        "text": verified_posts[0].body,
                     }
                 )
         return passages
@@ -337,6 +353,7 @@ class DoubtHubStore:
             "id": thread.id,
             "topic": thread.topic,
             "title": thread.title,
+            "created_at": thread.created_at.isoformat(),
             "what_i_tried": thread.what_i_tried,
             "where_stuck": thread.where_stuck,
             "question_id": thread.question_id,
@@ -364,6 +381,7 @@ class DoubtHubStore:
             "author": author_display,
             "is_anonymous": post.is_anonymous,
             "body": "[Hidden by moderator]" if post.hidden else post.body,
+            "created_at": post.created_at.isoformat(),
             "verified": post.verified,
             "collapsed": post.collapsed,
             "hidden": post.hidden,

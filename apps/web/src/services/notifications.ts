@@ -26,7 +26,7 @@ interface RawBackendNotification {
 }
 
 function mapKind(kind: string): AppNotification['kind'] {
-  if (kind === 'doubt_reply' || kind === 'doubt-reply') return 'doubt-reply';
+  if (kind === 'thread_reply' || kind === 'doubt_reply' || kind === 'doubt-reply') return 'doubt-reply';
   if (kind === 'faculty_verified' || kind === 'faculty-verified') return 'faculty-verified';
   if (kind === 'question_published' || kind === 'question-published') return 'question-published';
   if (kind === 'lab_update' || kind === 'lab-update') return 'lab-update';
@@ -36,7 +36,7 @@ function mapKind(kind: string): AppNotification['kind'] {
 }
 
 function mapTargetRoute(kind: string, targetId: string): string {
-  if (kind === 'doubt_reply' || kind === 'doubt-reply' || kind === 'faculty_verified') {
+  if (kind === 'thread_reply' || kind === 'doubt_reply' || kind === 'doubt-reply' || kind === 'faculty_verified') {
     return targetId ? `/doubts?thread=${encodeURIComponent(targetId)}` : '/doubts';
   }
   if (kind === 'question_published' || kind === 'question-published') {
@@ -56,7 +56,7 @@ function mapNotification(raw: RawBackendNotification): AppNotification {
     id: raw.id,
     kind: mapKind(raw.kind),
     title: raw.title ?? `${raw.kind.replace(/_/g, ' ')}`,
-    message: raw.message ?? `Target: ${raw.target_id}`,
+    message: raw.message ?? (raw.kind === 'thread_reply' ? 'Someone replied to a thread you follow.' : raw.kind.replace(/_/g, ' ')),
     createdAt: raw.created_at,
     read: Boolean(raw.read),
     targetRoute: raw.target_route ?? mapTargetRoute(raw.kind, raw.target_id),

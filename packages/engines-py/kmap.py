@@ -17,6 +17,7 @@ error_category values from check_kmap:
   invalid_format             input cannot be parsed
 """
 
+from mincover import minimum_cover
 from grading import verdict
 
 # ---------------------------------------------------------------------------
@@ -149,62 +150,8 @@ def _prime_implicants(minterms_set, dontcares_set, variables):
 # ---------------------------------------------------------------------------
 
 def _petrick(pis, minterms_set):
-    """Return a minimum-size list of PI indices that cover all minterms."""
-    minterms = sorted(minterms_set)
-    if not minterms:
-        return []
-
-    # For each minterm, which PIs cover it?
-    coverage = {m: [i for i, pi in enumerate(pis) if m in pi] for m in minterms}
-
-    # Greedy + Petrick for small problems (<=16 vars makes this manageable)
-    # Build the product-of-sums form and expand
-    # Start with essential PIs
-    essential_idxs = set()
-    uncovered = set(minterms)
-    for m in minterms:
-        covers = coverage[m]
-        if len(covers) == 1:
-            essential_idxs.add(covers[0])
-
-    for idx in essential_idxs:
-        uncovered -= pis[idx]
-
-    if not uncovered:
-        return sorted(essential_idxs)
-
-    # Petrick: build sum-of-products of covering options
-    # sop is a list of frozensets; the solution is any one product that evaluates true
-    sop = [frozenset(coverage[m]) for m in sorted(uncovered)]
-
-    # Multiply out (distribute) all terms
-    result = sop[0:1] if sop else [frozenset()]
-    for clause in sop[1:]:
-        new_result = set()
-        for existing in result:
-            for lit in clause:
-                combined = existing | {lit}
-                new_result.add(combined)
-        # Absorb: remove any set that is a superset of another
-        new_result = list(new_result)
-        absorbed = set()
-        for i, a in enumerate(new_result):
-            for j, b in enumerate(new_result):
-                if i != j and b < a:
-                    absorbed.add(i)
-        result = [new_result[i] for i in range(len(new_result)) if i not in absorbed]
-
-    # Pick the smallest option (break ties by picking the one with the largest groups)
-    best = None
-    for option in result:
-        combined = essential_idxs | option
-        if best is None or len(combined) < len(best):
-            best = combined
-        elif len(combined) == len(best):
-            # Prefer groups that cover more minterms
-            if sum(len(pis[i]) for i in combined) > sum(len(pis[i]) for i in best):
-                best = combined
-    return sorted(best) if best else sorted(essential_idxs)
+    # At equal term count, maximize eliminated bits (log2 of group size).
+    return minimum_cover(pis, minterms_set, [1 - len(pi).bit_length() for pi in pis])
 
 
 # ---------------------------------------------------------------------------
@@ -584,7 +531,9 @@ def check_kmap(spec, answer):  # noqa: ARG001
         ref_cover_idxs = _petrick(ref_pis, zeros)
         ref_size = len(ref_cover_idxs)
 
-    if len(groups) > ref_size:
+    eliminated = sum(len(set(g)).bit_length() - 1 for g in groups)
+    optimum = sum(len(ref_pis[i]).bit_length() - 1 for i in ref_cover_idxs)
+    if len(groups) > ref_size or (len(groups) == ref_size and eliminated < optimum):
         return verdict(False, 0, None, 'not_minimal')
 
     return verdict(True, 1.0, None, None)

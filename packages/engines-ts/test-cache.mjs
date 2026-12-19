@@ -3,6 +3,11 @@ import { cacheTrace, checkCache } from './cache.ts';
 import { assertTrace } from './trace.ts';
 import { runVectors } from './vectorcheck.mjs';
 
+for (const bits of [4, 8, 32]) {
+  assertTrace(cacheTrace([2 ** bits - 1], 4, 1, 1, 'LRU', 1, 10, bits));
+  assert.throws(() => cacheTrace([2 ** bits], 4, 1, 1, 'LRU', 1, 10, bits));
+}
+
 const count = runVectors('cache', (i) =>
   cacheTrace(
     i.address_trace, i.cache_lines ?? 8, i.block_size ?? 4,

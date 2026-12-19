@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { findTopic } from './content';
+
 export interface RouteParent {
   to: string;
   label: string;
@@ -32,7 +34,7 @@ export const ROUTE_PARENT_DEFINITIONS: ReadonlyArray<{
   {
     pattern: '/topic/:topicId',
     parent: { to: '/syllabus', label: 'Syllabus' },
-    match: (p) => /^\/topic\/[^/]+$/.test(p),
+    match: (p) => /^\/topics?\/[^/]+$/.test(p),
   },
   { pattern: '/lab', parent: null, match: (p) => p === '/lab' },
   {
@@ -78,6 +80,9 @@ export function normalizePathname(pathname: string): string {
 
 export function getRouteParent(pathname: string): RouteParent | null {
   const normalized = normalizePathname(pathname);
+  const topic = normalized.match(/^\/topics?\/([^/]+)$/)?.[1];
+  const unit = topic && findTopic(topic)?.unit;
+  if (unit) return { to: '/syllabus?unit=U' + unit.unit, label: 'Unit ' + unit.unit };
   for (const entry of ROUTE_PARENT_DEFINITIONS) {
     if (entry.match(normalized)) {
       return entry.parent;

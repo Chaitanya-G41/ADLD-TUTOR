@@ -116,10 +116,11 @@ def compute_co_attainment(
         }
 
     co_totals: dict[str, list[float]] = {f"CO{i}": [] for i in range(1, 6)}
+    questions = practice_store.questions
     for attempt in practice_store.attempts:
         if allowed_user_ids is not None and attempt.user_id not in allowed_user_ids:
             continue
-        q = practice_store.questions.get(attempt.question_id)
+        q = questions.get(attempt.question_id)
         if q and q.co in co_totals:
             co_totals[q.co].append(attempt.partial_credit * 100.0)
 

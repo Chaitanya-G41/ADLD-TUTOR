@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import io
 import uuid
+from secrets import SystemRandom
 
 from content import Question, public_question
 from grading import grade
@@ -52,6 +53,9 @@ class PracticeStore:
         self.progress: dict[tuple[str, str], tuple[float, datetime]] = {}
         self.review_schedule: dict[tuple[str, str], tuple[int, datetime]] = {}
         self.exams: dict[str, ExamRecord] = {}
+
+    def learner(self, user_id):
+        return self
 
     def list_published(self, topic: str | None = None) -> list[dict]:
         items = [
@@ -148,6 +152,10 @@ class PracticeStore:
             raise KeyError("Question not found")
 
         current = now or datetime.now(timezone.utc)
+        if any(e.user_id == user_id and e.submitted_at is None
+               and current < e.expires_at and question_id in e.question_ids
+               for e in self.exams.values()):
+            raise PermissionError("Feedback is disabled during the exam")
         verdict = grade(q.kind, q.expected, answer)
         viewed = self.hint_views.get((user_id, question_id), set())
         hints_used = len(viewed)
@@ -168,6 +176,8 @@ class PracticeStore:
             created_at=current,
         )
         self.attempts.append(record)
+        if record.correct:
+            self.hint_views.pop((user_id, question_id), None)
 
         mastery = self._update_mastery(user_id, q.topic, q.difficulty, record, current)
         next_review = self._update_review_schedule(user_id, q.topic, record.correct, current)
@@ -225,6 +235,8 @@ class PracticeStore:
             a for a in self.attempts if a.user_id == user_id and a.question_id == question_id
         ]
 
+        if not set(range(1, level)).issubset(viewed):
+            raise PermissionError("Open earlier hints first")
         if level == 4:
             if len(attempts_for_q) < 2 or 3 not in viewed:
                 raise PermissionError(
@@ -265,7 +277,8 @@ class PracticeStore:
             return None
         mastery_map = self.get_mastery(user_id)
         # Prefer weakest topic, then lowest difficulty matching current mastery
-        published.sort(key=lambda q: (mastery_map.get(q.topic, 0.0), q.difficulty))
+        last = {a.question_id: i for i, a in enumerate(self.attempts) if a.user_id == user_id}
+        published.sort(key=lambda q: (mastery_map.get(q.topic, 0.0), last.get(q.id, -1), q.difficulty))
         return public_question(published[0])
 
     def start_exam(
@@ -275,7 +288,8 @@ class PracticeStore:
         limit: int = 10,
         now: datetime | None = None,
     ) -> dict:
-        published = [q for q in self.questions.values() if q.status == "published"][:limit]
+        published = [q for q in self.questions.values() if q.status == "published"]
+        published = SystemRandom().sample(published, min(limit, len(published)))
         if not published:
             raise ValueError("No published questions available for exam")
         current = now or datetime.now(timezone.utc)
@@ -317,6 +331,16 @@ class PracticeStore:
             ans = answers.get(qid, "")
             verdict = grade(q.kind, q.expected, ans)
             total_credit += float(verdict["partial_credit"])
+            record = AttemptRecord(
+                id=str(uuid.uuid4()), user_id=user_id, question_id=qid, topic=q.topic,
+                answer=ans, correct=verdict["correct"], partial_credit=verdict["partial_credit"],
+                first_wrong_position=verdict["first_wrong_position"],
+                error_category=verdict["error_category"], hints_used=0,
+                time_taken_seconds=0, simulator_snapshot=None, created_at=current,
+            )
+            self.attempts.append(record)
+            self._update_mastery(user_id, q.topic, q.difficulty, record, current)
+            self._update_review_schedule(user_id, q.topic, record.correct, current)
             if not verdict["correct"]:
                 mistakes.append(
                     {
@@ -365,8 +389,11 @@ class PracticeStore:
         correct: bool,
         now: datetime,
     ) -> datetime:
-        prev_interval, _ = self.review_schedule.get((user_id, topic), (2, now))
-        if not correct:
+        previous = self.review_schedule.get((user_id, topic))
+        prev_interval, due = previous or (2, now)
+        if previous and correct and now < due:
+            return due
+        if previous is None or not correct:
             next_interval = 2
         else:
             idx = SPACED_INTERVALS.index(prev_interval) if prev_interval in SPACED_INTERVALS else 0

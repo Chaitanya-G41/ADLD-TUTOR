@@ -65,7 +65,7 @@ export function assemble(source: string, profile = 'A', orEnabled = false): numb
   const allowed = new Set(PROFILE_A);
   if (profile === 'B') for (const x of PROFILE_B_EXTRA) allowed.add(x);
   if (orEnabled) allowed.add('OR');
-  if (profile !== 'A' && profile !== 'B') throw new Error("profile must be 'A' or 'B'");
+  if (!['A','B','RVCE'].includes(profile)) throw new Error("profile must be A, B or RVCE");
 
   const lines: [number, number, string][] = [];
   const labels = new Map<string, number>();
@@ -73,7 +73,10 @@ export function assemble(source: string, profile = 'A', orEnabled = false): numb
 
   const rawLines = source.split('\n');
   for (let lineno = 1; lineno <= rawLines.length; lineno++) {
-    const line = rawLines[lineno - 1].split('#')[0].trim();
+    const raw = rawLines[lineno - 1];
+    const line = profile === 'RVCE'
+      ? raw.split(';')[0].trim().replace(/\bR\u00d8/gi, 'R0')
+      : raw.split('#')[0].trim();
     if (!line) continue;
     if (line.endsWith(':')) {
       const label = line.slice(0, -1).trim();
@@ -89,8 +92,22 @@ export function assemble(source: string, profile = 'A', orEnabled = false): numb
 
   const words: number[] = [];
   for (const [lineno, , line] of lines) {
-    const parts = line.trim().split(/[,\s]+/).filter(Boolean);
-    const mnemonic = parts[0].toUpperCase();
+    let parts = line.trim().split(/[,\s]+/).filter(Boolean);
+    let mnemonic = parts[0].toUpperCase();
+    if (profile === 'RVCE') {
+      if (['ADD','SUB','AND','XOR','OR'].includes(mnemonic) && parts.length === 4) {
+        parts = [mnemonic, parts[3], parts[1], parts[2]];
+      } else if (['MOV','NOT'].includes(mnemonic) && parts.length === 3) {
+        if (mnemonic === 'MOV' && /^#[0-9a-f]$/i.test(parts[1])) {
+          mnemonic = 'MOVI';
+          parts = [mnemonic, parts[2], String(parseInt(parts[1].slice(1), 16))];
+        } else {
+          parts = [mnemonic, parts[2], parts[1]];
+        }
+      } else if (mnemonic !== 'HALT' || parts.length !== 1) {
+        throw new AssemblerError('Invalid manual instruction on line ' + lineno);
+      }
+    }
 
     if (!(mnemonic in OPCODES)) throw new AssemblerError(`Line ${lineno}: unknown mnemonic ${mnemonic}`);
     if (!allowed.has(mnemonic)) throw new AssemblerError(`Line ${lineno}: ${mnemonic} not in profile ${profile}`);
@@ -166,7 +183,13 @@ function decodeInstr(instr: number) {
 
 type DecodeInfo = ReturnType<typeof decodeInstr>;
 
-function instrText(d: DecodeInfo): string {
+function instrText(d: DecodeInfo, profile: string): string {
+  if (profile === 'RVCE') {
+    if (d.name === 'MOVI') return 'MOV #' + d.imm4.toString(16).toUpperCase() + ', R' + d.rd;
+    if (['MOV', 'NOT'].includes(d.name)) return d.name + ' R' + d.rs1 + ', R' + d.rd;
+    if (['ADD','SUB','AND','XOR','OR'].includes(d.name))
+      return d.name + ' R' + d.rs1 + ', R' + d.rs2 + ', R' + d.rd;
+  }
   if (['ADD','SUB','AND','XOR','OR'].includes(d.name)) return `${d.name} R${d.rd}, R${d.rs1}, R${d.rs2}`;
   if (d.name === 'MOV' || d.name === 'NOT') return `${d.name} R${d.rd}, R${d.rs1}`;
   if (d.name === 'MOVI')    return `MOVI R${d.rd}, ${d.imm4}`;
@@ -216,7 +239,7 @@ export function cpuTrace(
   initialRam: number[] | null = null,
 ): StepTrace {
   if (typeof source !== 'string') throw new Error('source must be a string');
-  if (profile !== 'A' && profile !== 'B') throw new Error("profile must be 'A' or 'B'");
+  if (!['A','B','RVCE'].includes(profile)) throw new Error("profile must be A, B or RVCE");
   if (typeof orEnabled !== 'boolean') throw new Error('orEnabled must be a boolean');
   if (!Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 512) throw new Error('maxSteps must be 1–512');
 
@@ -261,7 +284,7 @@ export function cpuTrace(
     const decChanged: string[] = [];
     if (busA !== null) decChanged.push('bus_a');
     if (busB !== null) decChanged.push('bus_b');
-    steps.push(makeStep(steps.length, `Cycle ${cycle + 1} Decode: ${instrText(decode)}`,
+    steps.push(makeStep(steps.length, `Cycle ${cycle + 1} Decode: ${instrText(decode, profile)}`,
       stateDict(copyState(state), instr, decode, busA, busB), decChanged, 'cpu.decode'));
 
     const prevRegs = [...state.regs];
@@ -321,7 +344,7 @@ export function cpuTrace(
     if (state.halted) execChanged.push('halt');
 
     const execBusA = name === 'STORE' ? state.regs[rs1] : busA;
-    steps.push(makeStep(steps.length, `Cycle ${cycle + 1} Execute: ${instrText(decode)}`,
+    steps.push(makeStep(steps.length, `Cycle ${cycle + 1} Execute: ${instrText(decode, profile)}`,
       stateDict(state, instr, decode, execBusA, busB, busC), execChanged, explKey));
 
     cycle++;

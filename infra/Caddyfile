@@ -6,7 +6,7 @@
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com; frame-src https://www.youtube.com https://accounts.google.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://accounts.google.com;"
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://accounts.google.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com;"
 	}
 
 	@api path /api/* /health /readiness
@@ -15,6 +15,8 @@
 	}
 
 	handle {
-		reverse_proxy web:5173
+		root * /srv
+		try_files {path} /index.html
+		file_server
 	}
 }

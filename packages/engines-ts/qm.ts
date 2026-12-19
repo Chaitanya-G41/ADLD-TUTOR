@@ -2,6 +2,7 @@
  * Domain: qm. Quine-McCluskey minimisation – the browser twin of packages/engines-py/qm.py.
  * Tabulation, prime implicant chart, essential PIs, don't-cares. Not trusted for grading.
  */
+import { minimumCover } from './mincover.ts';
 import type { StepTrace, TraceStep, Verdict } from './trace';
 
 // ---------------------------------------------------------------------------
@@ -259,24 +260,10 @@ function findEssentialAndCover(
     }
   }
 
-  // Greedy cover for remaining
-  let remaining = new Set([...mintermSet].filter((m) => !coveredMinterms.has(m)));
-  let remainingPis = primeImplicants.filter(([term]) => !cover.some(([t]) => t === term));
-
-  while (remaining.size > 0) {
-    let best: [string, number[]] | null = null;
-    let bestCount = -1;
-    for (const [term, cov] of [...remainingPis].sort((a, b) => a[0].localeCompare(b[0]))) {
-      const count = cov.filter((m) => remaining.has(m)).length;
-      if (count > bestCount) { bestCount = count; best = [term, cov]; }
-    }
-    if (best === null || bestCount === 0) break;
-    cover.push(best);
-    for (const c of best[1]) coveredMinterms.add(c);
-    remaining = new Set([...remaining].filter((m) => !coveredMinterms.has(m)));
-    remainingPis = remainingPis.filter(([t]) => t !== best![0]);
-  }
-
+  const remaining = new Set([...mintermSet].filter(m => !coveredMinterms.has(m)));
+  const selected = minimumCover(primeImplicants.map(([, cells]) => new Set(cells)),
+    remaining, primeImplicants.map(([term]) => term.replaceAll('-', '').length));
+  for (const i of selected) cover.push(primeImplicants[i]);
   return { essentialPis, cover };
 }
 
@@ -434,11 +421,14 @@ export function checkQm(spec: QmSpec, answer: unknown): Verdict {
     // Check coverage
     const mintermSet = new Set(sortedMinterms);
     const covered = new Set<number>();
+    let literalCount = 0;
     for (const item of rawCover) {
       let term: string;
       if (typeof item === 'string') term = item;
       else if (Array.isArray(item) && typeof item[0] === 'string') term = item[0];
       else return verdictResult(false, 0, null, 'invalid_format');
+      if (!expectedPiTerms.has(term)) return verdictResult(false, 0, null, 'wrong_prime_implicants');
+      literalCount += term.replaceAll('-', '').length;
       for (const m of termMinterms(term)) {
         if (mintermSet.has(m)) covered.add(m);
       }
@@ -447,7 +437,9 @@ export function checkQm(spec: QmSpec, answer: unknown): Verdict {
 
     const coverStep = trace.steps.find((s) => s.explanation_key === 'qm.cover')!;
     const expectedCoverSize = (coverStep.state['cover'] as unknown[]).length;
-    if (rawCover.length > expectedCoverSize) return verdictResult(false, 0, null, 'not_minimal');
+    const optimum = (coverStep.state['cover'] as [string, number[]][]).reduce(
+      (n, [term]) => n + term.replaceAll('-', '').length, 0);
+    if (rawCover.length > expectedCoverSize || literalCount > optimum) return verdictResult(false, 0, null, 'not_minimal');
 
     return verdictResult(true, 1.0, null, null);
   } catch {

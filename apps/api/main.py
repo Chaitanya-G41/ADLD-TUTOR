@@ -1,5 +1,6 @@
 """FastAPI application for ADLD Tutor and Virtual Lab."""
 import json
+import asyncio
 import sys
 from pathlib import Path
 from typing import Callable, Literal
@@ -27,7 +28,9 @@ from auth import (
     validate_rvce_claims,
     verify_google_id_token,
 )
-from redis_cache import redis_client
+from redis import Redis, RedisError
+from datetime import datetime, timezone
+import os
 from config import Settings, load_settings
 from ratelimit import RateLimiter
 from content import Question, load_questions, public_question
@@ -120,16 +123,27 @@ except ImportError:
 # ------------------------------------------------------------------
 import uuid as _uuid_module
 
-_lab_notebook_memory: dict[str, list[dict]] = {}
-_assignments_memory: dict[str, dict] = {}
-_assignment_submissions_memory: dict[str, dict] = {}
-_announcements_memory: dict[str, dict] = {}
-_el_projects_memory: dict[str, dict] = {}
-_pilot_feedback_memory: list[dict] = []
+from course_records import CourseRecords
+import videos
+from materials import register_materials
 
 
 def _new_uuid() -> str:
     return str(_uuid_module.uuid4())
+
+
+class CpuSpec(BaseModel):
+    source: str = Field(min_length=1, max_length=8192)
+    profile: Literal["A", "B", "RVCE"] = "RVCE"
+    or_enabled: bool = False
+    max_steps: int = Field(default=128, ge=1, le=512)
+    initial_ram: list[int] = Field(default_factory=list, max_length=256)
+    check: Literal["registers"] = "registers"
+
+
+class CpuCheckRequest(BaseModel):
+    spec: CpuSpec
+    answer: dict[str, str]
 
 
 class AttemptSubmitRequest(BaseModel):
@@ -235,6 +249,7 @@ class TotpVerifyRequest(BaseModel):
 
 
 class AllowlistEntryRequest(BaseModel):
+    sections: list[str] | None = None
     email: str = Field(min_length=5, max_length=254)
     role: Literal["ta", "faculty", "admin"]
 
@@ -244,15 +259,10 @@ def _enforce_rate_limit(request: Request, response: Response, name: str, key: st
     limiter = request.app.state.rate_limiters.get(name)
     if limiter is None:
         return
-    if request.app.state.redis is not None:
-        import asyncio
-
-        try:
-            allowed, remaining = asyncio.run(limiter.is_allowed(key))
-        except RuntimeError:
-            allowed, remaining = limiter.is_allowed_sync(key)
-    else:
-        allowed, remaining = limiter.is_allowed_sync(key)
+    try:
+        allowed, remaining = limiter.is_allowed_sync(f"{name}:{key}", request.app.state.redis)
+    except RedisError as exc:
+        raise HTTPException(status_code=503, detail="Rate limiter unavailable") from exc
     response.headers["X-RateLimit-Remaining"] = str(remaining)
     if not allowed:
         raise HTTPException(status_code=429, detail="Too many requests. Try again later.")
@@ -296,26 +306,13 @@ def create_app(
     app.state.session_factory = None
     database_url = getattr(resolved_settings, "database_url", "") or ""
     if database_url:
-        try:
-            from db_bootstrap import create_engine, session_factory, init_db
+        from db_bootstrap import create_engine, session_factory
+        if PostgresAuthStore is None:
+            raise RuntimeError("PostgreSQL authentication adapter unavailable")
+        app.state.db_engine = create_engine(database_url)
+        app.state.session_factory = session_factory()
 
-            app.state.db_engine = create_engine(database_url)
-            app.state.session_factory = session_factory()
-            # Create tables on first boot for local/dev provisioning. In
-            # production prefer `alembic upgrade head` instead of create_all.
-            import asyncio
-
-            try:
-                asyncio.run(init_db())
-            except RuntimeError:
-                # Already inside a running event loop (e.g. tests); skip
-                # auto-create here and let migrations/provisioning handle it.
-                pass
-        except Exception:
-            # Database optional in local dev / tests; keep in-memory store.
-            app.state.db_engine = None
-            app.state.session_factory = None
-
+    records = app.state.course_records = CourseRecords(app.state.session_factory)
     if auth_store is not None:
         app.state.auth_store = auth_store
     elif database_url and app.state.session_factory is not None and PostgresAuthStore is not None:
@@ -327,21 +324,20 @@ def create_app(
         app.state.auth_store = InMemoryAuthStore(resolved_settings.admin_emails)
 
     # --- Optional Redis (REDIS_URL) + rate limiters ---
-    app.state.redis = None
-    try:
-        if redis_client() is not None:
-            app.state.redis = redis_client()
-    except Exception:
-        app.state.redis = None
+    app.state.redis = (
+        Redis.from_url(resolved_settings.redis_url, socket_timeout=2, socket_connect_timeout=2)
+        if resolved_settings.redis_url else None
+    )
     app.state.rate_limiters = {
-        "auth_login": RateLimiter(limit=20, window_seconds=60),
-        "auth_mutate": RateLimiter(limit=60, window_seconds=60),
-        "tutor_ask": RateLimiter(limit=30, window_seconds=60),
-        "doubt_create": RateLimiter(limit=30, window_seconds=60),
-        "practice_hint": RateLimiter(limit=30, window_seconds=60),
-        "practice_exam": RateLimiter(limit=10, window_seconds=60),
-        "faculty_question": RateLimiter(limit=30, window_seconds=60),
-        "prelab_submit": RateLimiter(limit=20, window_seconds=60),
+        "cpu_check": RateLimiter(limit=int(os.getenv("RATE_LIMIT_CPU_CHECK", "30")), window_seconds=60),
+        "auth_login": RateLimiter(limit=int(os.getenv("RATE_LIMIT_AUTH_LOGIN", "20")), window_seconds=60),
+        "auth_mutate": RateLimiter(limit=int(os.getenv("RATE_LIMIT_AUTH_MUTATE", "60")), window_seconds=60),
+        "tutor_ask": RateLimiter(limit=int(os.getenv("RATE_LIMIT_TUTOR_ASK", "30")), window_seconds=60),
+        "doubt_create": RateLimiter(limit=int(os.getenv("RATE_LIMIT_DOUBT_CREATE", "30")), window_seconds=60),
+        "practice_hint": RateLimiter(limit=int(os.getenv("RATE_LIMIT_PRACTICE_HINT", "30")), window_seconds=60),
+        "practice_exam": RateLimiter(limit=int(os.getenv("RATE_LIMIT_PRACTICE_EXAM", "10")), window_seconds=60),
+        "faculty_question": RateLimiter(limit=int(os.getenv("RATE_LIMIT_FACULTY_QUESTION", "30")), window_seconds=60),
+        "prelab_submit": RateLimiter(limit=int(os.getenv("RATE_LIMIT_PRELAB_SUBMIT", "20")), window_seconds=60),
     }
 
     if practice_store is not None:
@@ -353,7 +349,7 @@ def create_app(
             seeded_questions = []
         use_db = bool(getattr(app.state.settings, 'database_url', None)) and PostgresPracticeStore is not None
         if use_db:
-            app.state.practice_store = PostgresPracticeStore(seeded_questions)
+            app.state.practice_store = PostgresPracticeStore(seeded_questions, session_factory=app.state.session_factory)
         else:
             store_cls = MemPracticeStore
             if store_cls is None:
@@ -436,34 +432,19 @@ def create_app(
         store = get_store(request)
 
         # Rate limit login attempts by IP to mitigate brute force.
-        limiter = request.app.state.rate_limiters.get("auth_login")
-        if limiter is not None:
-            client_ip = request.client.host if request.client else "unknown"
-            if request.app.state.redis is not None:
-                import asyncio
-
-                allowed, remaining = asyncio.run(
-                    limiter.is_allowed(f"login:{client_ip}")
-                )
-            else:
-                allowed, remaining = limiter.is_allowed_sync(f"login:{client_ip}")
-            response.headers["X-RateLimit-Remaining"] = str(remaining)
-            if not allowed:
-                raise HTTPException(
-                    status_code=429, detail="Too many login attempts. Try again later."
-                )
-
+        client_ip = request.client.host if request.client else "unknown"
+        _enforce_rate_limit(request, response, "auth_login", client_ip)
         claims = request.app.state.token_verifier(body.id_token, cfg.google_client_id)
         email, name = validate_rvce_claims(claims)
 
-        existing = store.users_by_email.get(email)
-        if existing and existing.status != "active":
+        try:
+            user = store.upsert_user(email, name)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail="Account is deactivated") from exc
+        if user.status != "active":
             raise HTTPException(status_code=403, detail="Account is deactivated")
-
-        user = store.upsert_user(email, name)
-        if user.role == "admin" and not user.totp_secret:
-            user.totp_secret = generate_totp_secret()
-
+        setup_key = store.prepare_totp(user) if user.role == "admin" else None
+        response.headers["Cache-Control"] = "no-store"
         raw_token, session = store.create_session(user.id, cfg.session_ttl_seconds)
         response.set_cookie(
             key=SESSION_COOKIE_NAME,
@@ -485,6 +466,7 @@ def create_app(
                 "needs_totp": user.role == "admin" and not session.totp_verified,
             },
             "csrf_token": session.csrf_token,
+            **({"totp_setup_key": setup_key} if setup_key else {}),
         }
 
     @app.get("/api/auth/me")
@@ -532,7 +514,7 @@ def create_app(
         store = get_store(request)
         user = store.users_by_id[principal.user_id]
         before = user.consent_version
-        user.consent_version = body.policy_version
+        store.save_consent(user, body.policy_version)
         ip = request.client.host if request.client else None
         store.record_audit(
             actor_id=principal.user_id,
@@ -556,7 +538,9 @@ def create_app(
         store = get_store(request)
         user = store.users_by_id[principal.user_id]
         before = user.section
-        user.section = body.section.strip()
+        if user.section is not None and user.section != body.section.strip():
+            raise HTTPException(status_code=403, detail="Ask an administrator to change sections")
+        store.save_section(user, body.section.strip())
         ip = request.client.host if request.client else None
         store.record_audit(
             actor_id=principal.user_id,
@@ -584,11 +568,64 @@ def create_app(
         user = store.users_by_id[principal.user_id]
         if not user.totp_secret or not verify_totp(user.totp_secret, body.code):
             raise HTTPException(status_code=403, detail="Invalid TOTP code")
-        if session_cookie:
-            sess = store.sessions_by_hash.get(hash_token(session_cookie))
-            if sess:
-                sess.totp_verified = True
+        if not session_cookie or not store.confirm_totp(session_cookie, user):
+            raise HTTPException(status_code=401, detail="Session expired")
         return {"ok": True, "totp_verified": True}
+
+    @app.post("/api/learning/{topic_id}/{step}")
+    def record_visit(topic_id: str, step: Literal["learn", "try", "predict", "practice", "doubts", "learned"],
+                     request: Request, response: Response, principal: Principal = Depends(require_csrf)):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        if topic_id not in videos.TOPICS:
+            raise HTTPException(status_code=404, detail="Unknown syllabus topic")
+        uid = principal.user_id
+        if step == "learned":
+            records.put("learned", {"id": topic_id}, uid)
+        else:
+            records.put("resume", {"id": "last", "topic": topic_id, "step": step}, uid)
+        return {"ok": True}
+
+    @app.get("/api/overview")
+    def overview(request: Request, principal: Principal = Depends(current_principal)):
+        uid = principal.user_id
+        if principal.role == "admin":
+            if not principal.totp_verified:
+                raise HTTPException(status_code=403, detail="Verify administrator sign-in first")
+            services = {"googleConfigured": bool(resolved_settings.google_client_id),
+                        "postgres": False, "redis": False}
+            if records.factory:
+                services["postgres"] = bool(records._execute("SELECT 1"))
+            if app.state.redis is not None:
+                services["redis"] = bool(app.state.redis.ping())
+            return {"health": services}
+        practice = app.state.practice_store
+        hub = app.state.doubt_store
+        if principal.role in {"faculty", "ta"}:
+            return {"queues": {
+                "videos": sum(v["status"] == "pending_review" for v in records.list("videos")),
+                "questions": sum(q.status == "draft" for q in practice.questions.values()),
+                "moderation": len(hub.moderation_queue()),
+                "unanswered": sum(t.state == "open" for t in hub.threads.values()),
+            }, "sections": sorted(get_store(request).faculty_sections.get(principal.email, set()))}
+        practice = practice.learner(uid)
+        mastery = practice.get_mastery(uid)
+        learned = {row["id"] for row in records.list("learned", uid)}
+        threshold = os.getenv("MASTERY_THRESHOLD")
+        status = {}
+        for topic in videos.TOPICS:
+            if topic in mastery:
+                status[topic] = "Mastered" if threshold and mastery[topic] >= float(threshold) else "Practised"
+            else:
+                status[topic] = "Learned" if topic in learned else "Not started"
+        return {
+            "status": status, "mastery": mastery, "resume": records.get("resume", "last", uid),
+            "due": practice.get_due_reviews(uid),
+            "announcements": announcements_list(request, principal)["items"],
+            "assignments": assignments_list(request, principal)["items"],
+            "notebook": sorted({str(r["experimentNumber"]) for r in records.list("notebook", uid)
+                                if r.get("experimentNumber")}),
+            "prelabs": app.state.lab_store.submitted_experiments(uid),
+        }
 
     @app.get("/api/syllabus")
     def syllabus():
@@ -600,16 +637,7 @@ def create_app(
 
     @app.get("/api/questions")
     def questions():
-        try:
-            return [
-                public_question(q)
-                for q in load_questions(ROOT / "content/seed/questions.json")
-                if q.status == "published"
-            ]
-        except (ValueError, OSError):
-            raise HTTPException(
-                status_code=503, detail="Course content is temporarily unavailable"
-            )
+        return app.state.practice_store.list_published()
 
     @app.get("/api/faculty/health")
     def faculty_health(_: Principal = Depends(require_roles("faculty", "admin"))):
@@ -622,6 +650,17 @@ def create_app(
         _: Principal = Depends(current_principal),
     ):
         return request.app.state.practice_store.list_published(topic=topic)
+
+    @app.post("/api/practice/check/cpu")
+    def check_cpu_registers(body: CpuCheckRequest, request: Request, response: Response,
+                            principal: Principal = Depends(require_csrf)):
+        from cpu import check_cpu
+        _enforce_rate_limit(request, response, "cpu_check", principal.user_id)
+        if set(body.answer) != {f"R{i}" for i in range(8)} or any(
+            len(v) != 1 or v not in "0123456789abcdefABCDEF" for v in body.answer.values()
+        ):
+            raise HTTPException(status_code=422, detail="Provide all eight hexadecimal registers")
+        return check_cpu(body.spec.model_dump(), body.answer)
 
     @app.get("/api/practice/next")
     def practice_next(
@@ -649,6 +688,9 @@ def create_app(
             )
         except KeyError:
             raise HTTPException(status_code=404, detail="Question not found")
+
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     @app.get("/api/practice/attempts")
     def practice_list_attempts(
@@ -750,7 +792,7 @@ def create_app(
         __: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "faculty_question", principal.user_id)
-        saved = request.app.state.practice_store.upsert_question(question)
+        saved = request.app.state.practice_store.upsert_question(question.model_copy(update={"status": "draft"}))
         return saved.model_dump()
 
     @app.post("/api/faculty/questions/{question_id}/publish")
@@ -800,6 +842,28 @@ def create_app(
     ):
         return {"matches": request.app.state.doubt_store.find_similar(q, topic=topic)}
 
+    def serialize_feed_item(thread, hub, auth):
+        item = hub.serialize_thread(thread, auth)
+        votes = records.list("thread_votes", thread.id)
+        item["helpful"] = sum(v["kind"] == "helpful" for v in votes)
+        item["off_track"] = sum(v["kind"] == "off_track" for v in votes)
+        return item
+
+    @app.post("/api/doubts/threads/{thread_id}/react")
+    def react_to_thread(thread_id: str, body: ReactionRequest, request: Request, response: Response,
+                        principal: Principal = Depends(require_csrf)):
+        _enforce_rate_limit(request, response, "doubt_create", principal.user_id)
+        if thread_id not in app.state.doubt_store.threads:
+            raise HTTPException(404, "Unknown thread")
+        records.put("thread_votes", {"id": principal.user_id + ":" + body.kind, "kind": body.kind}, thread_id)
+        return {"ok": True}
+
+    @app.get("/api/doubts/threads")
+    def doubts_list_threads(request: Request, _: Principal = Depends(current_principal)):
+        hub = request.app.state.doubt_store.snapshot(get_store(request))
+        threads = sorted(hub.threads.values(), key=lambda t: t.created_at, reverse=True)
+        return {"threads": [serialize_feed_item(t, hub, get_store(request)) for t in threads]}
+
     @app.post("/api/doubts/threads")
     def doubts_create_thread(
         body: CreateThreadRequest,
@@ -830,10 +894,10 @@ def create_app(
         request: Request,
         _: Principal = Depends(current_principal),
     ):
-        thread = request.app.state.doubt_store.threads.get(thread_id)
+        thread = request.app.state.doubt_store.threads.get(thread_id) if thread_id else None
         if not thread:
             raise HTTPException(status_code=404, detail="Thread not found")
-        return request.app.state.doubt_store.serialize_thread(thread, get_store(request))
+        return serialize_feed_item(thread, request.app.state.doubt_store, get_store(request))
 
     @app.post("/api/doubts/threads/{thread_id}/posts")
     def doubts_create_post(
@@ -968,10 +1032,11 @@ def create_app(
                 "id": n.id,
                 "kind": n.kind,
                 "payload": n.payload,
+                "target_id": n.payload.get("thread_id", ""),
                 "read": n.read,
                 "created_at": n.created_at.isoformat(),
             }
-            for n in request.app.state.doubt_store.notifications
+            for n in request.app.state.doubt_store.notifications_for(principal.user_id)
             if n.user_id == principal.user_id
         ]
         return {"notifications": items}
@@ -985,14 +1050,25 @@ def create_app(
         principal: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "tutor_ask", principal.user_id)
+        if not get_store(request).feature_flags.get("ai_tutor", False):
+            raise HTTPException(status_code=403, detail="Tutor disabled")
+        practice = request.app.state.practice_store.learner(principal.user_id)
+        if any(e.user_id == principal.user_id and e.submitted_at is None
+               and datetime.now(timezone.utc) < e.expires_at for e in practice.exams.values()):
+            raise HTTPException(status_code=403, detail="Tutor disabled during an exam")
+        viewed = practice.hint_views.get((principal.user_id, body.question_id), set())
+        if body.question_id:
+            question = practice.questions.get(body.question_id)
+            if question is None or question.status != "published":
+                raise HTTPException(status_code=404, detail="Question not found")
         return request.app.state.tutor_store.ask(
             user_id=principal.user_id,
             topic=body.topic,
             prompt=body.prompt,
             doubt_store=request.app.state.doubt_store,
-            practice_store=request.app.state.practice_store,
+            practice_store=practice,
             question_id=body.question_id,
-            hint_level=body.hint_level,
+            hint_level=max(viewed, default=1),
         )
 
     @app.post("/api/tutor/messages/{message_id}/feedback")
@@ -1121,11 +1197,23 @@ def create_app(
         return {"students": request.app.state.lab_store.list_experiment_readiness(experiment_id)}
 
     # --- Phase 4: Faculty Class Insights, CO Attainment, Roster, Flags, DPDP ---
+    def scoped_section(
+        request: Request, section: str | None = None,
+        principal: Principal = Depends(require_roles("faculty", "admin")),
+    ) -> str | None:
+        if principal.role == "admin":
+            return section
+        assigned = get_store(request).faculty_sections.get(principal.email, set())
+        if section is None and len(assigned) == 1:
+            return next(iter(assigned))
+        if not section or section not in assigned:
+            raise HTTPException(status_code=403, detail="Choose an assigned section")
+        return section
+
     @app.get("/api/faculty/insights")
     def faculty_class_insights(
         request: Request,
-        section: str | None = None,
-        _: Principal = Depends(require_roles("faculty", "admin")),
+        section: str | None = Depends(scoped_section),
     ):
         return compute_class_insights(
             request.app.state.practice_store,
@@ -1161,8 +1249,7 @@ def create_app(
     @app.get("/api/faculty/co-attainment")
     def faculty_co_attainment(
         request: Request,
-        section: str | None = None,
-        _: Principal = Depends(require_roles("faculty", "admin")),
+        section: str | None = Depends(scoped_section),
     ):
         return {
             "report": compute_co_attainment(
@@ -1173,8 +1260,7 @@ def create_app(
     @app.get("/api/faculty/co-attainment.csv")
     def faculty_co_attainment_export(
         request: Request,
-        section: str | None = None,
-        _: Principal = Depends(require_roles("faculty", "admin")),
+        section: str | None = Depends(scoped_section),
     ):
         report = compute_co_attainment(
             request.app.state.practice_store, get_store(request), section=section
@@ -1261,7 +1347,7 @@ def create_app(
         request: Request,
         _: Principal = Depends(require_roles("admin")),
     ):
-        return {"entries": get_store(request).allowlist}
+        return {"entries": get_store(request).roles()}
 
     @app.post("/api/admin/allowlist")
     def add_allowlist(
@@ -1274,7 +1360,12 @@ def create_app(
         if not email.endswith("@rvce.edu.in"):
             raise HTTPException(status_code=400, detail="Only @rvce.edu.in emails allowed")
         ip = request.client.host if request.client else None
-        get_store(request).set_allowlist_role(email, body.role, principal.user_id, ip)
+        store = get_store(request)
+        sections = {s.strip() for s in body.sections or []}
+        if "" in sections or (sections and body.role != "faculty"):
+            raise HTTPException(status_code=400, detail="Invalid faculty sections")
+        assigned = sorted(sections) if body.sections is not None else None
+        store.change_role(email, body.role, assigned if body.role == "faculty" else [], principal.user_id, ip)
         return {"ok": True, "email": email, "role": body.role}
 
     @app.get("/api/admin/audit-log")
@@ -1282,7 +1373,7 @@ def create_app(
         request: Request,
         _: Principal = Depends(require_roles("admin")),
     ):
-        entries = get_store(request).audit_log
+        entries = get_store(request).audit_entries()
         return {
             "entries": [
                 {
@@ -1317,57 +1408,50 @@ def create_app(
     # Phase 4: YouTube RSS Sync & Video Review Queue
     # ==================================================================
     @app.get("/api/faculty/videos")
-    def faculty_videos(
-        request: Request,
-        principal: Principal = Depends(require_roles("faculty", "admin")),
-    ):
-        return {"items": []}
+    def faculty_videos(principal: Principal = Depends(require_roles("faculty", "admin", "ta"))):
+        return {"items": records.list("videos")}
 
     @app.post("/api/faculty/videos/sync")
-    async def faculty_videos_sync(
-        request: Request,
-        response: Response,
-        principal: Principal = Depends(require_roles("faculty", "admin")),
-        __: Principal = Depends(require_csrf),
+    def faculty_videos_sync(
+        request: Request, response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin", "ta")),
+        _: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
-        ip = request.client.host if request.client else None
-        get_store(request).record_audit(
-            actor_id=principal.user_id,
-            action="youtube.sync",
-            target_type="youtube_source",
-            target_id=None,
-            before_json=None,
-            after_json={"imported": 0},
-            ip=ip,
-        )
-        return {"imported": 0}
+        try:
+            imported = videos.sync(records)
+        except (videos.requests.RequestException, videos.ET.ParseError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="Could not verify the YouTube feed") from exc
+        get_store(request).record_audit(principal.user_id, "youtube.sync", "youtube_source",
+                                        videos.SOURCE["id"], None, {"imported": imported})
+        return {"imported": imported}
 
     @app.patch("/api/faculty/videos/{video_id}")
-    async def faculty_video_update(
-        video_id: str,
-        request: Request,
-        response: Response,
-        principal: Principal = Depends(require_roles("faculty", "admin")),
-        __: Principal = Depends(require_csrf),
+    def faculty_video_update(
+        video_id: str, body: videos.VideoEdit, request: Request, response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin", "ta")),
+        _: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
-        body = await request.json()
-        return {
-            "id": video_id,
-            "assignedTopicId": body.get("assignedTopicId"),
-            "chapters": body.get("chapters", []),
-            "status": body.get("status", "pending_review"),
-        }
+        before = records.get("videos", video_id)
+        if not before:
+            raise HTTPException(status_code=404, detail="Video not found")
+        try:
+            item = videos.update_mapping(before, body)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        records.put("videos", item)
+        get_store(request).record_audit(principal.user_id, "youtube.review", "video",
+                                        video_id, before, item)
+        return item
 
     @app.get("/api/videos")
-    def videos_by_topic(
-        topic: str | None = None,
-    ):
-        return {"items": []}
+    def videos_by_topic(topic: str | None = None):
+        return {"items": [v for v in records.list("videos") if v["status"] == "published"
+                          and (topic is None or topic in v["assignedTopicIds"])]}
 
-    # ==================================================================
     # Phase 4: Doubt Hub attachments
+
     # ==================================================================
     @app.post("/api/doubts/attachments")
     async def doubts_attachment(
@@ -1399,69 +1483,19 @@ def create_app(
     def notification_mark_read(
         notification_id: str,
         request: Request,
-        principal: Principal = Depends(current_principal),
+        principal: Principal = Depends(require_csrf),
     ):
-        notifications = request.app.state.doubt_store.notifications
-        for n in notifications:
-            if n.id == notification_id and n.user_id == principal.user_id:
-                n.read = True
-                return {"ok": True}
-        raise HTTPException(status_code=404, detail="Notification not found")
+        if not request.app.state.doubt_store.mark_read(principal.user_id, notification_id):
+            raise HTTPException(status_code=404, detail="Notification not found")
+        return {"ok": True}
 
     @app.post("/api/notifications/read-all")
     def notifications_mark_all_read(
         request: Request,
-        principal: Principal = Depends(current_principal),
+        principal: Principal = Depends(require_csrf),
     ):
-        for n in request.app.state.doubt_store.notifications:
-            if n.user_id == principal.user_id:
-                n.read = True
+        request.app.state.doubt_store.mark_read(principal.user_id)
         return {"ok": True}
-
-    # ==================================================================
-    # Phase 4: Faculty Class Insights (enhanced filtering)
-    # ==================================================================
-    @app.get("/api/faculty/insights")
-    def faculty_class_insights(
-        request: Request,
-        unit: str | None = None,
-        topic_id: str | None = None,
-        section: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
-        assessment_type: str | None = None,
-        _: Principal = Depends(require_roles("faculty", "admin", "ta")),
-    ):
-        store = get_store(request)
-        practice_store = request.app.state.practice_store
-        doubt_store = request.app.state.doubt_store
-
-        if principal.role == "ta":
-            ta_sections = store.faculty_sections.get(principal.user_id, set())
-            if not ta_sections:
-                return {
-                    "source": "empty",
-                    "enrolledStudents": 0,
-                    "activeStudents": 0,
-                    "totalQuestionsAttempted": 0,
-                    "overallMasteryPercent": None,
-                    "averageAssessmentScore": None,
-                    "recentActivity": [],
-                    "heatmapCells": [],
-                    "coRecords": [],
-                    "students": [],
-                }
-
-        report = compute_class_insights(
-            practice_store,
-            doubt_store,
-            store,
-            section=section,
-        )
-        return {
-            "source": "api",
-            **report,
-        }
 
     # ==================================================================
     # Phase 4: Lab Notebook
@@ -1471,18 +1505,18 @@ def create_app(
         request: Request,
         principal: Principal = Depends(current_principal),
     ):
-        entries = _lab_notebook_memory.get(principal.user_id, [])
+        entries = records.list("notebook", principal.user_id)
         entries.sort(key=lambda e: e["updatedAt"], reverse=True)
         return {"entries": entries}
 
     @app.post("/api/lab-notebook")
-    async def lab_notebook_save(
+    def lab_notebook_save(
+        body: dict,
         request: Request,
         response: Response,
         principal: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
-        body = await request.json()
         entry = {
             "id": body.get("id") or _new_uuid(),
             "experimentNumber": body.get("experimentNumber", ""),
@@ -1496,15 +1530,11 @@ def create_app(
             "truthTableNotes": body.get("truthTableNotes", ""),
             "observations": body.get("observations", ""),
             "results": body.get("results", ""),
-            "facultyRemarks": body.get("facultyRemarks"),
+            "facultyRemarks": None,
             "snapshot": body.get("snapshot"),
             "updatedAt": body.get("updatedAt", ""),
         }
-        _lab_notebook_memory.setdefault(principal.user_id, [])
-        _lab_notebook_memory[principal.user_id] = [
-            e for e in _lab_notebook_memory[principal.user_id] if e["id"] != entry["id"]
-        ]
-        _lab_notebook_memory[principal.user_id].append(entry)
+        records.put("notebook", entry, principal.user_id)
         refresh_store = get_store(request)
         refresh_store.record_audit(
             actor_id=principal.user_id,
@@ -1523,10 +1553,7 @@ def create_app(
         request: Request,
         principal: Principal = Depends(require_csrf),
     ):
-        entries = _lab_notebook_memory.get(principal.user_id, [])
-        _lab_notebook_memory[principal.user_id] = [
-            e for e in entries if e["id"] != entry_id
-        ]
+        records.remove("notebook", entry_id, principal.user_id)
         return {"ok": True}
 
     # ==================================================================
@@ -1538,7 +1565,7 @@ def create_app(
         principal: Principal = Depends(current_principal),
     ):
         items = []
-        for a in _assignments_memory.values():
+        for a in records.list("assignments"):
             if principal.role == "student" and a["status"] != "published":
                 continue
             items.append(a)
@@ -1546,14 +1573,14 @@ def create_app(
         return {"items": items}
 
     @app.post("/api/assignments")
-    async def assignments_save(
+    def assignments_save(
+        body: dict,
         request: Request,
         response: Response,
         principal: Principal = Depends(require_roles("faculty", "admin")),
         __: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
-        body = await request.json()
         item = {
             "id": body.get("id") or _new_uuid(),
             "title": body.get("title", ""),
@@ -1571,7 +1598,7 @@ def create_app(
             "createdAt": body.get("createdAt", ""),
             "updatedAt": body.get("updatedAt", ""),
         }
-        _assignments_memory[item["id"]] = item
+        records.put("assignments", item)
         get_store(request).record_audit(
             actor_id=principal.user_id,
             action="assignment.save",
@@ -1590,7 +1617,7 @@ def create_app(
         principal: Principal = Depends(require_roles("faculty", "admin")),
         __: Principal = Depends(require_csrf),
     ):
-        _assignments_memory.pop(assignment_id, None)
+        records.remove("assignments", assignment_id)
         return {"ok": True}
 
     @app.get("/api/assignments/submissions")
@@ -1600,7 +1627,7 @@ def create_app(
         principal: Principal = Depends(current_principal),
     ):
         items = []
-        for s in _assignment_submissions_memory.values():
+        for s in records.list("assignment_submissions"):
             if assignment_id and s["assignmentId"] != assignment_id:
                 continue
             if principal.role == "student" and s["studentId"] != principal.user_id:
@@ -1609,28 +1636,31 @@ def create_app(
         return {"submissions": items}
 
     @app.post("/api/assignments/{assignment_id}/submit")
-    async def assignments_submit(
+    def assignments_submit(
+        body: dict,
         assignment_id: str,
         request: Request,
         response: Response,
         principal: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
-        body = await request.json()
+        assignment = records.get("assignments", assignment_id)
+        if not assignment or assignment.get("status") != "published":
+            raise HTTPException(status_code=404, detail="Assignment not found")
         sub = {
             "id": _new_uuid(),
             "assignmentId": assignment_id,
             "studentId": principal.user_id,
-            "studentEmail": principal.user_id,
-            "studentName": principal.user_id,
+            "studentEmail": principal.email,
+            "studentName": principal.name,
             "answerText": body.get("answerText", ""),
             "attachmentName": body.get("attachmentName", ""),
-            "submittedAt": body.get("submittedAt", ""),
+            "submittedAt": datetime.now(timezone.utc).isoformat(),
             "status": "submitted",
-            "marks": body.get("marks"),
-            "feedback": body.get("feedback", ""),
+            "marks": None,
+            "feedback": "",
         }
-        _assignment_submissions_memory[sub["id"]] = sub
+        records.put("assignment_submissions", sub)
         get_store(request).record_audit(
             actor_id=principal.user_id,
             action="assignment.submit",
@@ -1651,7 +1681,7 @@ def create_app(
         principal: Principal = Depends(current_principal),
     ):
         items = []
-        for a in _announcements_memory.values():
+        for a in records.list("announcements"):
             if principal.role == "student" and a["status"] != "published":
                 continue
             items.append(a)
@@ -1659,14 +1689,14 @@ def create_app(
         return {"items": items}
 
     @app.post("/api/announcements")
-    async def announcements_save(
+    def announcements_save(
+        body: dict,
         request: Request,
         response: Response,
         principal: Principal = Depends(require_roles("faculty", "admin")),
         __: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
-        body = await request.json()
         item = {
             "id": body.get("id") or _new_uuid(),
             "title": body.get("title", ""),
@@ -1678,15 +1708,19 @@ def create_app(
             "createdBy": principal.user_id,
             "createdAt": body.get("createdAt", ""),
         }
-        _announcements_memory[item["id"]] = item
+        records.put("announcements", item)
         return item
 
     @app.post("/api/announcements/{announcement_id}/read")
     def announcements_mark_read(
         announcement_id: str,
         request: Request,
-        principal: Principal = Depends(current_principal),
+        principal: Principal = Depends(require_csrf),
     ):
+        item = records.get("announcements", announcement_id)
+        if not item or item["status"] != "published":
+            raise HTTPException(status_code=404, detail="Announcement not found")
+        records.put("announcement_reads", {"id": announcement_id}, principal.user_id)
         return {"ok": True}
 
     # ==================================================================
@@ -1698,19 +1732,19 @@ def create_app(
         principal: Principal = Depends(require_roles("faculty", "admin")),
     ):
         items = []
-        for p in _el_projects_memory.values():
+        for p in records.list("el_projects"):
             items.append(p)
         return {"batches": items}
 
     @app.post("/api/faculty/projects")
-    async def faculty_projects_save(
+    def faculty_projects_save(
+        body: dict,
         request: Request,
         response: Response,
         principal: Principal = Depends(require_roles("faculty", "admin")),
         __: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
-        body = await request.json()
         item = {
             "id": body.get("id") or _new_uuid(),
             "batchCode": body.get("batchCode", ""),
@@ -1724,7 +1758,7 @@ def create_app(
             "phases": body.get("phases", []),
             "createdAt": body.get("createdAt", ""),
         }
-        _el_projects_memory[item["id"]] = item
+        records.put("el_projects", item)
         return item
 
     @app.delete("/api/faculty/projects/{project_id}")
@@ -1734,7 +1768,7 @@ def create_app(
         principal: Principal = Depends(require_roles("faculty", "admin")),
         __: Principal = Depends(require_csrf),
     ):
-        _el_projects_memory.pop(project_id, None)
+        records.remove("el_projects", project_id)
         return {"ok": True}
 
     # ==================================================================
@@ -1776,7 +1810,7 @@ def create_app(
             "aiTutorQueries": 0,
             "preLabCompleted": 0,
             "labNotebookEntries": len(
-                _lab_notebook_memory.get(principal.user_id, [])
+                records.list("notebook", principal.user_id)
             ),
         }
 
@@ -1790,6 +1824,7 @@ def create_app(
     ):
         tutor_store = request.app.state.tutor_store
         items = []
+        reviews = {r["id"]: r for r in records.list("tutor_reviews")}
         for msg in tutor_store.messages.values():
             items.append(
                 {
@@ -1807,13 +1842,15 @@ def create_app(
                     "comments": msg.feedback_reason or "",
                     "failureCategory": "",
                     "status": "Pending",
+                    **reviews.get(msg.id, {}),
                     "createdAt": msg.created_at.isoformat(),
                 }
             )
         return {"items": items}
 
     @app.post("/api/faculty/ai-review/{response_id}")
-    async def faculty_ai_review_save(
+    def faculty_ai_review_save(
+        body: dict,
         response_id: str,
         request: Request,
         response: Response,
@@ -1821,12 +1858,14 @@ def create_app(
         __: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
-        body = await request.json()
         tutor_store = request.app.state.tutor_store
         msg = tutor_store.messages.get(response_id)
-        if msg:
-            msg.feedback = body.get("status", "Pending")
-            msg.feedback_reason = body.get("comments", "")
+        if not msg:
+            raise HTTPException(404, "Unknown response")
+        fields = ("accuracyRating", "relevanceRating", "citationCorrect", "safetyRating",
+                  "comments", "failureCategory", "status")
+        records.put("tutor_reviews", {"id": response_id, "reviewerEmail": principal.email,
+                                     **{k: body[k] for k in fields if k in body}})
         return {"ok": True}
 
     # ==================================================================
@@ -1837,17 +1876,17 @@ def create_app(
         request: Request,
         principal: Principal = Depends(require_roles("faculty", "admin")),
     ):
-        return {"notes": _pilot_feedback_memory}
+        return {"notes": records.list("pilot")}
 
     @app.post("/api/faculty/pilot-feedback")
-    async def faculty_pilot_feedback_save(
+    def faculty_pilot_feedback_save(
+        body: dict,
         request: Request,
         response: Response,
         principal: Principal = Depends(require_roles("faculty", "admin")),
         __: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
-        body = await request.json()
         note = {
             "id": body.get("id") or _new_uuid(),
             "participantRole": body.get("participantRole", "student"),
@@ -1855,7 +1894,7 @@ def create_app(
             "category": body.get("category", "onboarding"),
             "createdAt": body.get("createdAt", ""),
         }
-        _pilot_feedback_memory.append(note)
+        records.put("pilot", note)
         return note
 
     # ==================================================================
@@ -1872,24 +1911,15 @@ def create_app(
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
         store = get_store(request)
         normalized = email.strip().lower()
-        before = store.allowlist.get(normalized)
+        before = store.roles().get(normalized)
         if before is None:
             raise HTTPException(status_code=404, detail="Allowlist entry not found")
-        del store.allowlist[normalized]
-        if normalized in store.users_by_email:
-            store.users_by_email[normalized].role = "student"
-        ip = request.client.host if request.client else None
-        store.record_audit(
-            actor_id=principal.user_id,
-            action="allowlist.remove",
-            target_type="role_allowlist",
-            target_id=normalized,
-            before_json={"role": before},
-            after_json={"role": "student"},
-            ip=ip,
-        )
+        if normalized in get_settings(request).admin_emails:
+            raise HTTPException(status_code=409, detail="Manage bootstrap admins through configuration")
+        store.change_role(normalized, None, [], principal.user_id, request.client.host if request.client else None)
         return {"ok": True, "email": normalized}
 
+    register_materials(app, records, _enforce_rate_limit)
     return app
 
 

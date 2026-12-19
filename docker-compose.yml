@@ -38,6 +38,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://adld:change-me@db:5432/adld
       REDIS_URL: redis://redis:6379/0
       PUBLIC_ORIGIN: http://localhost:5173
+      MATERIALS_DIR: /data/materials
+    volumes: ["materials:/data/materials"]
     ports: ["8000:8000"]
     depends_on:
       db: { condition: service_healthy }
@@ -50,7 +52,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://adld:change-me@db:5432/adld
       REDIS_URL: redis://redis:6379/0
       PUBLIC_ORIGIN: http://localhost:5173
-    command: ["python", "-m", "apps.api.arq_worker"]
+    command: ["python", "-m", "videos"]
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -65,4 +67,5 @@ services:
     ports: ["5173:5173"]
 volumes:
   pgdata:
+  materials:
   miniodata:

@@ -113,8 +113,8 @@ class TutorStore:
         tokens = {t for t in re.findall(r"[a-z0-9]+", query.lower()) if len(t) > 2}
         candidates: list[dict] = [
             {"source": c.source, "topic": c.topic, "text": c.text}
-            for c in self.chunks
-        ] + doubt_store.verified_faq_passages()
+            for c in self.chunks if c.topic == topic
+        ] + doubt_store.verified_faq_passages(topic)
 
         # pgvector-backed retrieval when a DB session factory is configured.
         pg_result = self._retrieve_pgvector_sync(query, topic, doubt_store, top_k)
@@ -212,6 +212,15 @@ class TutorStore:
             except Exception:
                 snippets = "\n".join(f"- [{p['source']}] {p['text']}" for p in passages)
                 reply = f"AI tutor temporarily unavailable. Relevant passages:\n{snippets}"
+
+        if hint_level < 4 and question_id and question_id in practice_store.questions:
+            answer = practice_store.questions[question_id].expected
+            for value in answer if isinstance(answer, list) else [answer]:
+                if value:
+                    pattern = re.compile(re.escape(value), re.IGNORECASE)
+                    reply = pattern.sub("[redacted until Level 4]", reply)
+                    passages = [{**p, "text": pattern.sub("[redacted until Level 4]", p["text"])}
+                                for p in passages]
 
         record = TutorMessageRecord(
             id=str(uuid.uuid4()),

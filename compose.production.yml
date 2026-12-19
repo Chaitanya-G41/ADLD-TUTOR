@@ -1,0 +1,81 @@
+x-api: &api
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+  restart: unless-stopped
+  environment:
+    DATABASE_URL: postgresql+asyncpg://adld:${POSTGRES_PASSWORD:?use a URL-safe secret}@db:5432/adld
+    REDIS_URL: redis://redis:6379/0
+    PUBLIC_ORIGIN: https://${SITE_ADDRESS:?set public hostname}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set approved OAuth client}
+    ADMIN_EMAILS: ${ADMIN_EMAILS:?set approved administrators}
+    MATERIALS_DIR: /data/materials
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+    redis: {condition: service_healthy}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: adld
+      POSTGRES_USER: adld
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, adld, -d, adld]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  migrate:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: db
+      PGDATABASE: adld
+      PGUSER: adld
+      PGPASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes: ['./apps/api/migrations:/migrations:ro', './infra/migrate.sh:/migrate.sh:ro']
+    command: [sh, /migrate.sh]
+    depends_on:
+      db: {condition: service_healthy}
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: [redis-server, --appendonly, 'yes']
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  api:
+    <<: *api
+    volumes: [materials:/data/materials]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/readiness', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+  worker:
+    <<: *api
+    command: [python, -m, videos]
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.web
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?required}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?required}
+    ports: ['80:80', '443:443']
+    restart: unless-stopped
+    volumes: [caddydata:/data, caddyconfig:/config]
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  pgdata:
+  materials:
+  redisdata:
+  caddydata:
+  caddyconfig:
