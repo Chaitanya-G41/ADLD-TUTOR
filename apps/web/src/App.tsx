@@ -347,6 +347,7 @@ function AppShell() {
           </NavLink>
         </nav>
 
+        {session && (session.role === 'faculty' || session.role === 'ta' || session.role === 'admin') && (
         <div className="rail-divider">
           <p className="eyebrow">FACULTY PORTAL</p>
           <nav aria-label="Faculty navigation">
@@ -382,6 +383,7 @@ function AppShell() {
             </NavLink>
           </nav>
         </div>
+        )}
 
         <p className="rail-note">
           Applied Digital Logic Design
