@@ -161,8 +161,15 @@ def _decode_instr(instr):
     }
 
 
-def _instr_text(decode):
+def _instr_text(decode, profile):
     name = decode['name']
+    if profile == 'RVCE':
+        if name == 'MOVI':
+            return 'MOV #%X, R%d' % (decode['imm4'], decode['rd'])
+        if name in ('MOV', 'NOT'):
+            return '%s R%d, R%d' % (name, decode['rs1'], decode['rd'])
+        if name in ('ADD', 'SUB', 'AND', 'XOR', 'OR'):
+            return '%s R%d, R%d, R%d' % (name, decode['rs1'], decode['rs2'], decode['rd'])
     if name in ('ADD', 'SUB', 'AND', 'XOR', 'OR'):
         return '%s R%d, R%d, R%d' % (name, decode['rd'], decode['rs1'], decode['rs2'])
     if name in ('MOV', 'NOT'):
@@ -227,14 +234,18 @@ def assemble(source, profile='A', or_enabled=False):
         allowed |= PROFILE_B_EXTRA
     if or_enabled:
         allowed.add('OR')
-    if profile not in ('A', 'B'):
-        raise AssemblerError("profile must be 'A' or 'B'")
+    if profile not in ('A', 'B', 'RVCE'):
+        raise AssemblerError("profile must be A, B or RVCE")
 
     lines = []
     labels = {}
     addr = 0
     for lineno, raw in enumerate(source.splitlines(), 1):
-        line = raw.split('#')[0].strip()
+        if profile == 'RVCE':
+            line = raw.split(';')[0].strip()
+            line = re.sub(r'(?i)\bR\u00d8\b', 'R0', line)
+        else:
+            line = raw.split('#')[0].strip()
         if not line:
             continue
         if line.endswith(':'):
@@ -254,6 +265,17 @@ def assemble(source, profile='A', or_enabled=False):
         parts = re.split(r'[,\s]+', line.strip())
         parts = [p for p in parts if p]
         mnemonic = parts[0].upper()
+        if profile == 'RVCE':
+            if mnemonic in ('ADD', 'SUB', 'AND', 'XOR', 'OR') and len(parts) == 4:
+                parts = [mnemonic, parts[3], parts[1], parts[2]]
+            elif mnemonic in ('MOV', 'NOT') and len(parts) == 3:
+                if mnemonic == 'MOV' and re.fullmatch(r'#[0-9a-fA-F]', parts[1]):
+                    mnemonic = 'MOVI'
+                    parts = [mnemonic, parts[2], str(int(parts[1][1:], 16))]
+                else:
+                    parts = [mnemonic, parts[2], parts[1]]
+            elif mnemonic != 'HALT' or len(parts) != 1:
+                raise AssemblerError('Line %d: invalid manual instruction' % lineno)
 
         if mnemonic not in OPCODES:
             raise AssemblerError('Line %d: unknown mnemonic %r' % (lineno, mnemonic))
@@ -311,8 +333,8 @@ def assemble(source, profile='A', or_enabled=False):
 def _validate_cpu_args(source, profile, or_enabled, max_steps, initial_ram):
     if not isinstance(source, str):
         raise ValueError('source must be a string')
-    if profile not in ('A', 'B'):
-        raise ValueError("profile must be 'A' or 'B'")
+    if profile not in ('A', 'B', 'RVCE'):
+        raise ValueError("profile must be A, B or RVCE")
     if not isinstance(or_enabled, bool):
         raise ValueError('or_enabled must be a bool')
     if not isinstance(max_steps, int) or isinstance(max_steps, bool) or not 1 <= max_steps <= 512:
@@ -396,7 +418,7 @@ def cpu_trace(source, profile='A', or_enabled=False, max_steps=128, initial_ram=
             decode_changed.append('bus_b')
         steps.append({
             'index':           len(steps),
-            'label':           'Cycle %d Decode: %s' % (cycle + 1, _instr_text(decode)),
+            'label':           'Cycle %d Decode: %s' % (cycle + 1, _instr_text(decode, profile)),
             'state':           _state_dict(state.copy(), instr=instr, decode=decode,
                                            bus_a=bus_a, bus_b=bus_b),
             'changed':         decode_changed,
@@ -514,7 +536,7 @@ def cpu_trace(source, profile='A', or_enabled=False, max_steps=128, initial_ram=
 
         steps.append({
             'index':           len(steps),
-            'label':           'Cycle %d Execute: %s' % (cycle + 1, _instr_text(decode)),
+            'label':           'Cycle %d Execute: %s' % (cycle + 1, _instr_text(decode, profile)),
             'state':           _state_dict(state, instr=instr, decode=decode,
                                            bus_a=bus_a, bus_b=bus_b, bus_c=bus_c),
             'changed':         changed,

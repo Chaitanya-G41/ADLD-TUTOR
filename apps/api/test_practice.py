@@ -167,6 +167,18 @@ class PracticePhase2Tests(unittest.TestCase):
         self.assertEqual(submit.json()["score"], 0.0)
         self.assertEqual(len(submit.json()["mistakes"]), 1)
 
+    def test_manual_cpu_check(self):
+        url = "/api/practice/check/cpu"
+        data = {"spec": {"source": "MOV #D, R4\nSUB R4,R1,R3"},
+                "answer": {f"R{i}": "D" if i in (3, 4) else "0" for i in range(8)}}
+        headers = {"X-CSRF-Token": self.a_csrf}
+        self.assertEqual(self.student_a.post(url, json=data).status_code, 403)
+        self.assertTrue(self.student_a.post(url, json=data, headers=headers).json()["correct"])
+        data["answer"]["R3"] = "0"
+        self.assertFalse(self.student_a.post(url, json=data, headers=headers).json()["correct"])
+        data["answer"] = {}
+        self.assertEqual(self.student_a.post(url, json=data, headers=headers).status_code, 422)
+
     def test_csv_bulk_import(self):
         csv_body = (
             "id,topic,stem,kind,expected,difficulty,co,hint1,hint2,hint3,hint4,ai_generated\n"

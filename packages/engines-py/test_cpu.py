@@ -20,6 +20,15 @@ class CpuVectorTests(unittest.TestCase):
 
 
 class AssemblerTests(unittest.TestCase):
+    def test_manual_operand_order_and_hex(self):
+        trace = cpu_trace("MOV #e, R4\nMOV #2, R1\nSUB R4,R1,R6\nADD R6,R4,R7", "RVCE")
+        validate_trace(trace)
+        self.assertEqual(trace["steps"][-1]["state"]["regs"],
+                         ["0", "2", "0", "0", "E", "0", "C", "A"])
+        with self.assertRaises(AssemblerError):
+            assemble("MOV #10, R0", "RVCE")
+
+
     def test_movi_encodes_rd_and_immediate(self):
         words = assemble('MOVI R3, 5')
         self.assertEqual(len(words), 1)

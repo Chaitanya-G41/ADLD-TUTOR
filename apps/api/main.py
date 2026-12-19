@@ -135,6 +135,20 @@ def _new_uuid() -> str:
     return str(_uuid_module.uuid4())
 
 
+class CpuSpec(BaseModel):
+    source: str = Field(min_length=1, max_length=8192)
+    profile: Literal["A", "B", "RVCE"] = "RVCE"
+    or_enabled: bool = False
+    max_steps: int = Field(default=128, ge=1, le=512)
+    initial_ram: list[int] = Field(default_factory=list, max_length=256)
+    check: Literal["registers"] = "registers"
+
+
+class CpuCheckRequest(BaseModel):
+    spec: CpuSpec
+    answer: dict[str, str]
+
+
 class AttemptSubmitRequest(BaseModel):
     question_id: str = Field(min_length=1)
     answer: str | list[str]
@@ -317,6 +331,7 @@ def create_app(
         if resolved_settings.redis_url else None
     )
     app.state.rate_limiters = {
+        "cpu_check": RateLimiter(limit=int(os.getenv("RATE_LIMIT_CPU_CHECK", "30")), window_seconds=60),
         "auth_login": RateLimiter(limit=int(os.getenv("RATE_LIMIT_AUTH_LOGIN", "20")), window_seconds=60),
         "auth_mutate": RateLimiter(limit=int(os.getenv("RATE_LIMIT_AUTH_MUTATE", "60")), window_seconds=60),
         "tutor_ask": RateLimiter(limit=int(os.getenv("RATE_LIMIT_TUTOR_ASK", "30")), window_seconds=60),
@@ -591,6 +606,17 @@ def create_app(
         _: Principal = Depends(current_principal),
     ):
         return request.app.state.practice_store.list_published(topic=topic)
+
+    @app.post("/api/practice/check/cpu")
+    def check_cpu_registers(body: CpuCheckRequest, request: Request, response: Response,
+                            principal: Principal = Depends(require_csrf)):
+        from cpu import check_cpu
+        _enforce_rate_limit(request, response, "cpu_check", principal.user_id)
+        if set(body.answer) != {f"R{i}" for i in range(8)} or any(
+            len(v) != 1 or v not in "0123456789abcdefABCDEF" for v in body.answer.values()
+        ):
+            raise HTTPException(status_code=422, detail="Provide all eight hexadecimal registers")
+        return check_cpu(body.spec.model_dump(), body.answer)
 
     @app.get("/api/practice/next")
     def practice_next(

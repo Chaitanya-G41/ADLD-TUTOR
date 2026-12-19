@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { apiFetch } from '../../api/http';
+import isaProfiles from '../../../../../content/seed/isa-profiles.json';
 import { cpuTrace } from '../../../../../packages/engines-ts/cpu';
 import { RegisterRows, type RegisterRow } from '../shared/RegisterRows';
 import { StateTable, type StateColumn } from '../shared/StateTable';
@@ -8,46 +10,29 @@ import { useStepper } from '../shared/useStepper';
 import type { SimulatorMeta } from '../types';
 import { explain } from './explain';
 
-type IsaProfile = {
-  id: string;
-  status: string;
-  source: { document: string; pdf_page: number; printed_page: number };
-  data_bits: number;
-  instruction_bits: number;
-  register_count: number;
-  rom_locations: number;
-  ram_locations: number;
-  pc_locations: number;
-  instructions: string[];
-  optional_instructions: Record<string, boolean>;
-  requires_confirmation: string[];
-};
-
-// ---------------------------------------------------------------------------
-// Sample programs from the RVCE lab manual (original wording, not copied text)
-// ---------------------------------------------------------------------------
+// Existing practice examples, separate from the manual.
 const SAMPLES: { label: string; source: string; profileId: string }[] = [
   {
     label: 'Program 1 – Add two numbers',
     profileId: 'manual-profile-a',
     source:
-      '# Add R0 and R1, store in R2\nMOVI R0, 5\nMOVI R1, 3\nADD R2, R0, R1\nHALT',
+      'MOV #5, R0\nMOV #3, R1\nADD R0, R1, R2\nHALT',
   },
   {
     label: 'Program 2 – Bitwise NOT and XOR',
     profileId: 'manual-profile-a',
     source:
-      '# Compute ~R0 and R0 XOR R1\nMOVI R0, 9\nNOT R2, R0\nMOVI R1, 6\nXOR R3, R0, R1\nHALT',
+      'MOV #9, R0\nNOT R0, R2\nMOV #6, R1\nXOR R0, R1, R3\nHALT',
   },
   {
     label: 'Program 3 – Conditional branch (count down)',
-    profileId: 'manual-profile-b',
+    profileId: 'legacy-b',
     source:
       '# Count R0 down to 0\nMOVI R0, 4\nloop:\nMOVI R1, 1\nSUB R0, R0, R1\nBRANCHC NONZERO, loop\nHALT',
   },
   {
     label: 'Program 4 – Memory store and load',
-    profileId: 'manual-profile-b',
+    profileId: 'legacy-b',
     source:
       '# Store R0 to RAM[10], reload into R1\nMOVI R0, 7\nSTORE R0, 10\nMOVI R0, 0\nLOAD R1, 10\nHALT',
   },
@@ -68,43 +53,10 @@ function CpuSimulator() {
   const [orEnabled, setOrEnabled] = useState(false);
   const [maxSteps, setMaxSteps]   = useState(128);
   const [sampleIdx, setSampleIdx] = useState(0);
-  const [isaProfiles, setIsaProfiles] = useState<IsaProfile[]>([]);
   const [conformanceResult, setConformanceResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [checking, setChecking] = useState(false);
 
-  // Profile letter derived from profileId (manual-profile-a -> 'A', etc.)
-  const profile: 'A' | 'B' = profileId.endsWith('-b') ? 'B' : 'A';
-
-  const selectedProfile = isaProfiles.find(p => p.id === profileId);
-
-  // Load ISA profiles from seed content
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/content/seed/isa-profiles.json')
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((data) => {
-        if (!cancelled) setIsaProfiles(data as IsaProfile[]);
-      })
-      .catch((err) => {
-        // Fall back to built-in profile A if seed file not available
-        if (!cancelled) {
-          setIsaProfiles([{
-            id: 'manual-profile-a',
-            status: 'fallback',
-            source: { document: 'fallback', pdf_page: 0, printed_page: 0 },
-            data_bits: 4, instruction_bits: 16, register_count: 8,
-            rom_locations: 1024, ram_locations: 256, pc_locations: 256,
-            instructions: ['MOV', 'ADD', 'SUB', 'AND', 'XOR', 'NOT'],
-            optional_instructions: { OR: false },
-            requires_confirmation: [],
-          }]);
-        }
-      });
-    return () => { cancelled = true; };
-  }, []);
+  const profile = profileId === 'manual-profile-a' ? 'RVCE' : profileId === 'legacy-b' ? 'B' : 'A';
 
   const { trace, error } = useTrace(
     () => cpuTrace(source, profile, orEnabled, maxSteps, null),
@@ -129,10 +81,12 @@ function CpuSimulator() {
   }
 
   async function runConformanceCheck() {
+    if (!trace || error) return;
+    const finalRegs = trace.steps.at(-1)!.state['regs'] as string[];
     setChecking(true);
     setConformanceResult(null);
     try {
-      const response = await fetch('/api/practice/check/cpu', {
+      const response = await apiFetch('/api/practice/check/cpu', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -145,7 +99,7 @@ function CpuSimulator() {
             initial_ram: [],
             check: 'registers',
           },
-          answer: Object.fromEntries(regs.map((v, i) => [`R${i}`, v])),
+          answer: Object.fromEntries(finalRegs.map((v, i) => [`R${i}`, v])),
         }),
       });
       if (response.ok) {
@@ -181,9 +135,6 @@ function CpuSimulator() {
   const instrBin = state['instr'] as string | undefined;
   const instrHex = state['instr_hex'] as string | undefined;
 
-  const profileLabel = selectedProfile
-    ? `${selectedProfile.id} (${selectedProfile.instructions.join(', ')}${selectedProfile.optional_instructions.OR ? ', OR' : ''})`
-    : profileId;
 
   return (
     <>
@@ -219,6 +170,8 @@ function CpuSimulator() {
                     {p.id} — {p.instructions.join(', ')}{p.optional_instructions.OR ? ' + OR' : ''}
                   </option>
                 ))}
+                <option value="legacy-a">Legacy A (destination first)</option>
+                <option value="legacy-b">Extended B (destination first)</option>
               </select>
             </label>
           )}
@@ -244,7 +197,7 @@ function CpuSimulator() {
           <button
             type="button"
             onClick={runConformanceCheck}
-            disabled={checking}
+            disabled={checking || Boolean(error)}
             style={{ padding: '6px 12px', marginLeft: '0.5rem', cursor: checking ? 'not-allowed' : 'pointer' }}
           >
             {checking ? 'Checking…' : 'Run conformance check'}
@@ -263,7 +216,7 @@ function CpuSimulator() {
         )}
 
         <label style={{ display: 'block', marginBottom: '0.5rem' }}>
-          Assembly source
+          Assembly source {profile === 'RVCE' ? '(destination last, #0 to #F, semicolon comments)' : '(destination first, MOVI, # comments)'}
           <textarea
             value={source}
             rows={8}
