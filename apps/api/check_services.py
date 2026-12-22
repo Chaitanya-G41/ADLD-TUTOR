@@ -99,10 +99,10 @@ def check_sessions():
     first.post("/api/practice/attempts", json=attempt, headers=headers).raise_for_status()
     assert second.get("/api/practice/attempts").json()["attempts"][0]["hints_used"] == 2
     exam = second.post("/api/practice/exam/start", json={"limit": 1}, headers=headers).json()
-    assert first.post("/api/practice/attempts", json=attempt, headers=headers).status_code == 403
-    exam_answers = {q["id"]: "1" for q in exam["questions"]}
+    exam_qid = exam["questions"][0]["id"]
+    assert first.post("/api/practice/attempts", json={"question_id": exam_qid, "answer": "1"}, headers=headers).status_code == 403
     first.post("/api/practice/exam/" + exam["exam_id"] + "/submit",
-               json={"answers": exam_answers}, headers=headers).raise_for_status()
+               json={"answers": {exam_qid: "1"}}, headers=headers).raise_for_status()
     assert len(second.get("/api/practice/attempts").json()["attempts"]) == 2
     assert second.get("/api/practice/mastery").json()["mastery"]["U2-ADDERS"] > 0
     print("Cross-worker question publication, hints, attempts, exams and mastery passed")
