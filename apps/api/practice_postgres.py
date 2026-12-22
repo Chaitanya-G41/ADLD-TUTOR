@@ -15,12 +15,32 @@ class PracticeStore:
     def __init__(self, questions, session_factory):
         self.seeds = questions
         self.factory = session_factory
+        self._seeded = False
+
+    def _sync_seeds(self, db):
+        if self._seeded or not self.seeds:
+            return
+        db.execute(text("""
+            INSERT INTO questions(id,topic,stem,kind,answer_spec,difficulty,co,status,ai_generated,version)
+            VALUES (:id,:topic,:stem,:kind,CAST(:spec AS jsonb),:difficulty,:co,:status,:ai_generated,:version)
+            ON CONFLICT (id) DO NOTHING
+        """), [{**q.model_dump(), "spec": json.dumps({"expected": q.expected})} for q in self.seeds])
+        db.execute(text("""
+            INSERT INTO hints(question_id,level,body,ai_generated) VALUES (:id,:level,:body,:ai)
+            ON CONFLICT (question_id,level) DO NOTHING
+        """), [{"id": q.id, "level": i, "body": hint, "ai": q.ai_generated}
+               for q in self.seeds for i, hint in enumerate(q.hints, 1)])
 
     def _transaction(self, operation):
         async def run():
             async with self.factory.begin() as session:
-                return await session.run_sync(operation)
-        return asyncio.run(run())
+                def wrapped(db):
+                    self._sync_seeds(db)
+                    return operation(db)
+                return await session.run_sync(wrapped)
+        res = asyncio.run(run())
+        self._seeded = True
+        return res
 
     def _bank(self, db):
         rules = Rules(self.seeds)

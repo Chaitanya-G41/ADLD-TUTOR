@@ -79,7 +79,7 @@ class PostgresAuthStore(InMemoryAuthStore):
                 """), {"now": current, "email": normalized, "purpose": purpose})
                 await db.execute(text("""
                     INSERT INTO email_otps(id, email, purpose, code_hash, attempts, expires_at)
-                    VALUES (:id, :email, :purpose, :code_hash, 0, :expires_at)
+                    VALUES (CAST(:id AS uuid), :email, :purpose, :code_hash, 0, :expires_at)
                 """), {"id": otp_id, "email": normalized, "purpose": purpose, "code_hash": code_hash, "expires_at": expires_at})
         asyncio.run(run())
         return OtpChallengeRecord(otp_id, normalized, purpose, code_hash, expires_at)
@@ -101,9 +101,9 @@ class PostgresAuthStore(InMemoryAuthStore):
                 if current >= row["expires_at"] or row["attempts"] >= max_attempts:
                     return False
                 if not hmac.compare_digest(row["code_hash"], code_hash):
-                    await db.execute(text("UPDATE email_otps SET attempts=attempts + 1 WHERE id=:id"), {"id": row["id"]})
+                    await db.execute(text("UPDATE email_otps SET attempts=attempts + 1 WHERE id=CAST(:id AS uuid)"), {"id": row["id"]})
                     return False
-                await db.execute(text("UPDATE email_otps SET consumed_at=:now WHERE id=:id"), {"now": current, "id": row["id"]})
+                await db.execute(text("UPDATE email_otps SET consumed_at=:now WHERE id=CAST(:id AS uuid)"), {"now": current, "id": row["id"]})
                 return True
         return asyncio.run(run())
 
@@ -115,12 +115,12 @@ class PostgresAuthStore(InMemoryAuthStore):
         resolved_name = name.strip() if name and name.strip() else (existing.name if existing else normalized.split("@", 1)[0])
         rows = self._query("""
             INSERT INTO users(email, name, role, section_code, password_hash, email_verified)
-            SELECT :email, :name, CASE WHEN :admin THEN 'admin'
-                ELSE COALESCE((SELECT role FROM role_allowlist WHERE email=:email), 'student') END,
-                (SELECT section FROM student_roster WHERE email=:email),
-                :password_hash, true
+            SELECT CAST(:email AS text), CAST(:name AS text), CASE WHEN CAST(:admin AS boolean) THEN 'admin'
+                ELSE COALESCE((SELECT role FROM role_allowlist WHERE email=CAST(:email AS text)), 'student') END,
+                (SELECT section FROM student_roster WHERE email=CAST(:email AS text)),
+                CAST(:password_hash AS text), true
             ON CONFLICT (email) DO UPDATE SET
-                name=COALESCE(NULLIF(:explicit_name, ''), users.name),
+                name=COALESCE(NULLIF(CAST(:explicit_name AS text), ''), users.name),
                 role=excluded.role,
                 section_code=COALESCE(excluded.section_code, users.section_code),
                 password_hash=excluded.password_hash,

@@ -91,7 +91,7 @@ def check_sessions():
                    co="CO2", kind="binary", hints=["a", "b", "c", "d"], expected="1")
     first.post("/api/faculty/questions", json=fixture, headers=headers).raise_for_status()
     second.post("/api/faculty/questions/U2-PROBE/publish", json={}, headers=headers).raise_for_status()
-    assert [q["id"] for q in first.get("/api/questions").json()] == ["U2-PROBE"]
+    assert "U2-PROBE" in [q["id"] for q in first.get("/api/questions").json()]
     hint = "/api/practice/questions/U2-PROBE/hints/"
     first.post(hint + "1", headers=headers).raise_for_status()
     second.post(hint + "2", headers=headers).raise_for_status()
@@ -100,8 +100,9 @@ def check_sessions():
     assert second.get("/api/practice/attempts").json()["attempts"][0]["hints_used"] == 2
     exam = second.post("/api/practice/exam/start", json={"limit": 1}, headers=headers).json()
     assert first.post("/api/practice/attempts", json=attempt, headers=headers).status_code == 403
+    exam_answers = {q["id"]: "1" for q in exam["questions"]}
     first.post("/api/practice/exam/" + exam["exam_id"] + "/submit",
-               json={"answers": {"U2-PROBE": "1"}}, headers=headers).raise_for_status()
+               json={"answers": exam_answers}, headers=headers).raise_for_status()
     assert len(second.get("/api/practice/attempts").json()["attempts"]) == 2
     assert second.get("/api/practice/mastery").json()["mastery"]["U2-ADDERS"] > 0
     print("Cross-worker question publication, hints, attempts, exams and mastery passed")
