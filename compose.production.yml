@@ -7,8 +7,13 @@ x-api: &api
     DATABASE_URL: postgresql+asyncpg://adld:${POSTGRES_PASSWORD:?use a URL-safe secret}@db:5432/adld
     REDIS_URL: redis://redis:6379/0
     PUBLIC_ORIGIN: https://${SITE_ADDRESS:?set public hostname}
-    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set approved OAuth client}
     ADMIN_EMAILS: ${ADMIN_EMAILS:?set approved administrators}
+    ADMIN_REQUIRE_TOTP: ${ADMIN_REQUIRE_TOTP:-false}
+    SMTP_HOST: ${SMTP_HOST:?set SMTP host for Email OTP delivery}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    SMTP_FROM: ${SMTP_FROM:-}
     MATERIALS_DIR: /data/materials
   depends_on:
     migrate: {condition: service_completed_successfully}
@@ -64,8 +69,6 @@ services:
     build:
       context: .
       dockerfile: infra/Dockerfile.web
-      args:
-        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?required}
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?required}
     ports: ['80:80', '443:443']

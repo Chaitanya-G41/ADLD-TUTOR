@@ -47,20 +47,30 @@ def check_sessions():
     from totp import _totp_at
 
     admin = "probe@rvce.edu.in"
-    config = Settings("fixture", os.environ["TEST_DATABASE_URL"].replace(
+    config = Settings(os.environ["TEST_DATABASE_URL"].replace(
         "postgresql:", "postgresql+asyncpg:"), os.environ["TEST_REDIS_URL"],
-        "https://testserver", frozenset({admin}), True)
+        "https://testserver", frozenset({admin}), True, admin_require_totp=True)
+    sent_otps = {}
 
-    def verifier(token, client_id):
-        return {"email": admin if token == "fixture" else "student@rvce.edu.in", "name": "Probe", "email_verified": True, "hd": "rvce.edu.in"}
+    def otp_sender(email, code, purpose, _cfg):
+        sent_otps[(email.lower(), purpose)] = code
+        return {"delivered": "console"}
 
     def worker():
-        return TestClient(create_app(settings=config, token_verifier=verifier),
+        return TestClient(create_app(settings=config, otp_sender=otp_sender),
                           base_url="https://testserver")
 
+    def register_and_get(client, email, name, password="ProbePassword1!"):
+        client.post("/api/auth/otp/request", json={"email": email, "purpose": "register"}).raise_for_status()
+        res = client.post("/api/auth/register", json={
+            "email": email, "name": name, "otp": sent_otps[(email.lower(), "register")],
+            "password": password, "dpdp_accepted": True,
+        })
+        res.raise_for_status()
+        return res
+
     first = worker()
-    response = first.post("/api/auth/google", json={"id_token": "fixture"})
-    response.raise_for_status()
+    response = register_and_get(first, admin, "Probe")
     assert "secure" in response.headers["set-cookie"].lower()
     data = response.json()
     assert response.headers["cache-control"] == "no-store"
@@ -96,7 +106,7 @@ def check_sessions():
     assert second.get("/api/practice/mastery").json()["mastery"]["U2-ADDERS"] > 0
     print("Cross-worker question publication, hints, attempts, exams and mastery passed")
     student = worker()
-    login = student.post("/api/auth/google", json={"id_token": "student"}).json()
+    login = register_and_get(student, "student@rvce.edu.in", "Probe Student").json()
     sh = {"X-CSRF-Token": login["csrf_token"]}
     thread = student.post("/api/doubts/threads", headers=sh, json={
         "topic": "U2-ADDERS", "title": "Test fixture", "what_i_tried": "probe",
@@ -130,7 +140,7 @@ def check_sessions():
     print("Anonymous thread, snapshot, verification, notification and prelab reconnect passed")
     second.post("/api/auth/logout", headers=headers).raise_for_status()
     assert first.get("/api/auth/me").status_code == 401
-    again = first.post("/api/auth/google", json={"id_token": "fixture"}).json()
+    again = first.post("/api/auth/login", json={"email": admin, "password": "ProbePassword1!"}).json()
     assert "totp_setup_key" not in again
     assert again["user"]["id"] == data["user"]["id"]
     print("Cross-worker session, TOTP enrollment and revocation passed")

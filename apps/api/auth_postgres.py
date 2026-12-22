@@ -1,12 +1,14 @@
 """Database authority for identity, sessions and staff permissions in sync routes."""
 import asyncio
 from datetime import datetime, timedelta, timezone
+import hmac
 import json
 from ipaddress import ip_address
+import uuid
 
 from sqlalchemy import text
 
-from store import AuditRecord, InMemoryAuthStore, SessionRecord, UserRecord, hash_token
+from store import AuditRecord, InMemoryAuthStore, OtpChallengeRecord, SessionRecord, UserRecord, hash_token
 from totp import generate_totp_secret
 
 
@@ -39,8 +41,98 @@ class PostgresAuthStore(InMemoryAuthStore):
                 section_code=COALESCE(excluded.section_code, users.section_code), updated_at=now()
                 WHERE users.status='active'
             RETURNING CAST(id AS text) AS id, name, email, role, status, section_code AS section,
-                totp_secret, totp_enrolled
+                totp_secret, totp_enrolled, password_hash, email_verified,
+                (SELECT policy_version FROM consent_records c
+                    WHERE c.user_id=users.id ORDER BY c.id DESC LIMIT 1) AS consent_version
         """, email=email, name=name, admin=email in self.admin_emails)
+        if not rows:
+            raise PermissionError("Account is deactivated")
+        return self._remember(rows[0])
+
+    def get_user_by_email(self, email):
+        normalized = email.strip().lower()
+        rows = self._query("""
+            SELECT CAST(u.id AS text) AS id, u.name, u.email, u.status, u.section_code AS section,
+                u.totp_secret, u.totp_enrolled, u.password_hash, u.email_verified,
+                CASE WHEN u.email=ANY(CAST(:admins AS text[])) THEN 'admin'
+                    ELSE COALESCE(a.role, 'student') END AS role,
+                a.sections,
+                (SELECT policy_version FROM consent_records c
+                    WHERE c.user_id=u.id ORDER BY c.id DESC LIMIT 1) AS consent_version
+            FROM users u LEFT JOIN role_allowlist a ON a.email=u.email
+            WHERE u.email=:email
+        """, email=normalized, admins=list(self.admin_emails))
+        if not rows:
+            return None
+        return self._remember(rows[0])
+
+    def create_otp(self, email, purpose, code_hash, ttl_seconds=600, now=None):
+        current = now or datetime.now(timezone.utc)
+        normalized = email.lower()
+        otp_id = str(uuid.uuid4())
+        expires_at = current + timedelta(seconds=ttl_seconds)
+        async def run():
+            async with self.session_factory.begin() as db:
+                await db.execute(text("""
+                    UPDATE email_otps SET consumed_at=:now
+                    WHERE email=:email AND purpose=:purpose AND consumed_at IS NULL
+                """), {"now": current, "email": normalized, "purpose": purpose})
+                await db.execute(text("""
+                    INSERT INTO email_otps(id, email, purpose, code_hash, attempts, expires_at)
+                    VALUES (:id, :email, :purpose, :code_hash, 0, :expires_at)
+                """), {"id": otp_id, "email": normalized, "purpose": purpose, "code_hash": code_hash, "expires_at": expires_at})
+        asyncio.run(run())
+        return OtpChallengeRecord(otp_id, normalized, purpose, code_hash, expires_at)
+
+    def verify_and_consume_otp(self, email, purpose, code_hash, max_attempts=5, now=None):
+        current = now or datetime.now(timezone.utc)
+        normalized = email.lower()
+        async def run():
+            async with self.session_factory.begin() as db:
+                rows = (await db.execute(text("""
+                    SELECT CAST(id AS text) AS id, code_hash, attempts, expires_at
+                    FROM email_otps
+                    WHERE email=:email AND purpose=:purpose AND consumed_at IS NULL
+                    ORDER BY created_at DESC LIMIT 1
+                """), {"email": normalized, "purpose": purpose})).mappings().all()
+                if not rows:
+                    return False
+                row = rows[0]
+                if current >= row["expires_at"] or row["attempts"] >= max_attempts:
+                    return False
+                if not hmac.compare_digest(row["code_hash"], code_hash):
+                    await db.execute(text("UPDATE email_otps SET attempts=attempts + 1 WHERE id=:id"), {"id": row["id"]})
+                    return False
+                await db.execute(text("UPDATE email_otps SET consumed_at=:now WHERE id=:id"), {"now": current, "id": row["id"]})
+                return True
+        return asyncio.run(run())
+
+    def set_user_password(self, email, password_hash, name=None):
+        normalized = email.lower()
+        existing = self.get_user_by_email(normalized)
+        if existing and existing.status != "active":
+            raise PermissionError("Account is deactivated")
+        resolved_name = name.strip() if name and name.strip() else (existing.name if existing else normalized.split("@", 1)[0])
+        rows = self._query("""
+            INSERT INTO users(email, name, role, section_code, password_hash, email_verified)
+            SELECT :email, :name, CASE WHEN :admin THEN 'admin'
+                ELSE COALESCE((SELECT role FROM role_allowlist WHERE email=:email), 'student') END,
+                (SELECT section FROM student_roster WHERE email=:email),
+                :password_hash, true
+            ON CONFLICT (email) DO UPDATE SET
+                name=COALESCE(NULLIF(:explicit_name, ''), users.name),
+                role=excluded.role,
+                section_code=COALESCE(excluded.section_code, users.section_code),
+                password_hash=excluded.password_hash,
+                email_verified=true,
+                updated_at=now()
+                WHERE users.status='active'
+            RETURNING CAST(id AS text) AS id, name, email, role, status, section_code AS section,
+                totp_secret, totp_enrolled, password_hash, email_verified,
+                (SELECT policy_version FROM consent_records c
+                    WHERE c.user_id=users.id ORDER BY c.id DESC LIMIT 1) AS consent_version
+        """, email=normalized, name=resolved_name, explicit_name=(name or "").strip(),
+            admin=normalized in self.admin_emails, password_hash=password_hash)
         if not rows:
             raise PermissionError("Account is deactivated")
         return self._remember(rows[0])
@@ -54,12 +146,12 @@ class PostgresAuthStore(InMemoryAuthStore):
         user.totp_secret = row["totp_secret"]
         return None if row["totp_enrolled"] else user.totp_secret
 
-    def create_session(self, user_id, ttl_seconds, now=None):
-        token, session = super().create_session(user_id, ttl_seconds, now)
+    def create_session(self, user_id, ttl_seconds, now=None, totp_verified=False):
+        token, session = super().create_session(user_id, ttl_seconds, now, totp_verified=totp_verified)
         self.sessions_by_hash.pop(session.token_hash)
         self._query("""
-            INSERT INTO sessions(id,user_id,token_hash,csrf_token,expires_at,last_seen_at)
-            VALUES (:id,:user_id,:token_hash,:csrf_token,:expires_at,:last_seen_at)
+            INSERT INTO sessions(id,user_id,token_hash,csrf_token,expires_at,last_seen_at,totp_verified)
+            VALUES (:id,:user_id,:token_hash,:csrf_token,:expires_at,:last_seen_at,:totp_verified)
         """, **vars(session))
         return token, session
 
@@ -72,6 +164,7 @@ class PostgresAuthStore(InMemoryAuthStore):
                 AND s.last_seen_at>=:cutoff AND u.status='active'
             RETURNING CAST(s.id AS text) sid, CAST(u.id AS text) id, u.email, u.name,
                 u.status, u.section_code AS section, u.totp_secret, u.totp_enrolled,
+                u.password_hash, u.email_verified,
                 CASE WHEN u.email=ANY(CAST(:admins AS text[])) THEN 'admin'
                     ELSE COALESCE(a.role,'student') END AS role,
                 a.sections, s.token_hash, s.csrf_token, s.expires_at, s.last_seen_at,
@@ -105,6 +198,11 @@ class PostgresAuthStore(InMemoryAuthStore):
     def change_role(self, email, role, sections, actor_id, ip):
         if role is None:
             self._query("DELETE FROM role_allowlist WHERE email=:email", email=email)
+            self._query("""
+                UPDATE users SET role=CASE WHEN email=ANY(CAST(:admins AS text[])) THEN 'admin' ELSE 'student' END,
+                    updated_at=now()
+                WHERE email=:email
+            """, email=email, admins=list(self.admin_emails))
         else:
             self._query("""
                 INSERT INTO role_allowlist(email,role,added_by,sections)
@@ -112,6 +210,11 @@ class PostgresAuthStore(InMemoryAuthStore):
                 ON CONFLICT (email) DO UPDATE SET role=excluded.role,added_by=excluded.added_by,
                     sections=COALESCE(CAST(:sections AS text[]),role_allowlist.sections)
             """, email=email, role=role, actor=actor_id, sections=sections)
+            self._query("""
+                UPDATE users SET role=CASE WHEN email=ANY(CAST(:admins AS text[])) THEN 'admin' ELSE :role END,
+                    updated_at=now()
+                WHERE email=:email
+            """, email=email, role=role, admins=list(self.admin_emails))
         super().change_role(email, role, sections, actor_id, ip)
 
     def roles(self):
@@ -177,6 +280,7 @@ class PostgresAuthStore(InMemoryAuthStore):
         self._query("""
             WITH removed AS (
                 UPDATE users SET status='deactivated', name='Deleted User', totp_secret=NULL,
+                    password_hash=NULL, email_verified=false,
                     email=CAST(id AS text)||'@deleted.invalid', section_code=NULL WHERE id=:uid
                 RETURNING id
             )

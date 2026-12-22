@@ -2,15 +2,23 @@
 from dataclasses import dataclass
 import os
 
+ALLOWED_DOMAIN = "rvce.edu.in"
+
 
 @dataclass(frozen=True)
 class Settings:
-    google_client_id: str
     database_url: str
     redis_url: str
     public_origin: str
     admin_emails: frozenset[str]
     cookie_secure: bool
+    admin_require_totp: bool = False
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_use_tls: bool = True
     session_ttl_seconds: int = 60 * 60 * 24 * 7  # 7 days absolute
     idle_timeout_seconds: int = 60 * 60 * 4      # 4 hours idle
 
@@ -24,10 +32,16 @@ def load_settings() -> Settings:
     )
     origin = os.getenv("PUBLIC_ORIGIN", "http://localhost:5173")
     return Settings(
-        google_client_id=os.getenv("GOOGLE_CLIENT_ID", ""),
         database_url=os.getenv("DATABASE_URL", ""),
         redis_url=os.getenv("REDIS_URL", ""),
         public_origin=origin,
         admin_emails=admins,
         cookie_secure=origin.startswith("https://"),
+        admin_require_totp=os.getenv("ADMIN_REQUIRE_TOTP", "").strip().lower() == "true",
+        smtp_host=os.getenv("SMTP_HOST", "").strip(),
+        smtp_port=int(os.getenv("SMTP_PORT", "587")),
+        smtp_user=os.getenv("SMTP_USER", "").strip(),
+        smtp_password=os.getenv("SMTP_PASSWORD", ""),
+        smtp_from=os.getenv("SMTP_FROM", "").strip(),
+        smtp_use_tls=os.getenv("SMTP_USE_TLS", "true").strip().lower() != "false",
     )

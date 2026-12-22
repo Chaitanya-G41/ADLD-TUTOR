@@ -1,15 +1,12 @@
-"""Server-side authentication, Google ID token verification, CSRF, and RBAC."""
+"""Server-side authentication, session verification, CSRF, and RBAC."""
 from dataclasses import dataclass
 import hmac
 from fastapi import Cookie, Depends, Header, HTTPException, Request
-from google.auth.transport import requests as google_requests
-from google.oauth2 import id_token as google_id_token
 
-from config import Settings, load_settings
+from config import ALLOWED_DOMAIN, Settings, load_settings
 from store import InMemoryAuthStore, SessionRecord, UserRecord
 
 SESSION_COOKIE_NAME = "adld_session"
-ALLOWED_DOMAIN = "rvce.edu.in"
 
 
 @dataclass(frozen=True)
@@ -21,45 +18,6 @@ class Principal:
     section: str | None
     totp_verified: bool
     csrf_token: str
-
-
-def validate_rvce_claims(claims: dict) -> tuple[str, str]:
-    """Enforce exact @rvce.edu.in email, hosted domain claim, and verified email."""
-    if claims.get("email_verified") is not True:
-        raise HTTPException(status_code=401, detail="Verified college email required")
-
-    email = str(claims.get("email", "")).strip().lower()
-    if "@" not in email:
-        raise HTTPException(status_code=401, detail="Invalid email claim")
-
-    local_part, domain = email.rsplit("@", 1)
-    if not local_part or domain != ALLOWED_DOMAIN:
-        raise HTTPException(status_code=403, detail="Only @rvce.edu.in accounts are allowed")
-
-    hosted_domain = str(claims.get("hd", "")).strip().lower()
-    if hosted_domain != ALLOWED_DOMAIN:
-        raise HTTPException(status_code=403, detail="Hosted domain must be rvce.edu.in")
-
-    name = str(claims.get("name") or local_part).strip()
-    return email, name
-
-
-def verify_google_id_token(token: str, client_id: str) -> dict:
-    """Verify Google Sign-In ID token signature, issuer, audience, and expiry."""
-    if not client_id:
-        raise HTTPException(status_code=503, detail="Google Sign-In is not configured")
-    try:
-        claims = google_id_token.verify_oauth2_token(
-            token,
-            google_requests.Request(),
-            audience=client_id,
-        )
-    except ValueError:
-        raise HTTPException(status_code=401, detail="Invalid Google ID token")
-
-    if claims.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
-        raise HTTPException(status_code=401, detail="Invalid token issuer")
-    return claims
 
 
 def get_settings(request: Request) -> Settings:
@@ -109,10 +67,18 @@ def require_csrf(
 
 
 def require_roles(*roles: str, require_admin_totp: bool = True):
-    def dependency(principal: Principal = Depends(current_principal)) -> Principal:
+    def dependency(
+        request: Request,
+        principal: Principal = Depends(current_principal),
+    ) -> Principal:
         if principal.role not in roles:
             raise HTTPException(status_code=403, detail="Insufficient role")
-        if require_admin_totp and principal.role == "admin" and not principal.totp_verified:
+        if (
+            require_admin_totp
+            and get_settings(request).admin_require_totp
+            and principal.role == "admin"
+            and not principal.totp_verified
+        ):
             raise HTTPException(status_code=403, detail="Admin TOTP verification required")
         return principal
 

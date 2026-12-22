@@ -16,22 +16,22 @@ export function parseMcqFromStem(stem: string): {
   prompt: string;
   options: { value: string; label: string }[];
 } {
-  const marker = '\n\nOptions:\n';
-  const idx = stem.indexOf(marker);
-  if (idx === -1) {
+  const match = stem.match(/(?:^|\n\n|\s+)Options:\s*(?=[A-D]\))/);
+  if (!match || match.index === undefined) {
     return { prompt: stem, options: [] };
   }
-  const prompt = stem.slice(0, idx);
-  const rawLines = stem
-    .slice(idx + marker.length)
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const prompt = stem.slice(0, match.index).trimEnd();
+  const rest = stem.slice(match.index + match[0].length);
+  const rawEntries = rest.includes('\n')
+    ? rest.split('\n')
+    : rest.split(/\s*\|\s*(?=[A-D]\))/);
 
-  const options = rawLines
+  const options = rawEntries
+    .map((l) => l.trim())
+    .filter(Boolean)
     .map((line) => {
       const m = line.match(/^([A-D])\)\s*(.+)$/);
-      return m ? { value: m[1], label: m[2] } : null;
+      return m ? { value: m[1], label: m[2].trim() } : null;
     })
     .filter((x): x is { value: string; label: string } => x !== null);
 

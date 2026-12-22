@@ -2565,5 +2565,991 @@
     ],
     "status": "draft",
     "ai_generated": false
+  },
+  {
+    "id": "U1-SIGNED-U001",
+    "topic": "U1-SIGNED",
+    "stem": "Two 8-bit 2's complement numbers 01101101 (+109) and 00110100 (+52) are added. What are the result and the overflow status?\n\nOptions:\nA) 10100001, no overflow\nB) 10100001, overflow\nC) 01010001, overflow\nD) 01010001, no overflow",
+    "kind": "choice",
+    "expected": "B",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "Add the two 8-bit patterns column by column from the LSB, carrying as in ordinary binary addition.",
+      "Convert the decimal sum of +109 and +52 and ask whether it fits in the 8-bit 2's complement range.",
+      "Overflow occurs when two operands of the same sign give a result with the opposite sign bit.",
+      "Look at the sign bit of the 8-bit sum: does it agree with the sign of both operands?"
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-SIGNED-U002",
+    "topic": "U1-SIGNED",
+    "stem": "What is the 8-bit 2's complement representation of -45? Answer as an 8-bit binary string.",
+    "kind": "binary",
+    "expected": "11010011",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "First write +45 as an 8-bit binary number.",
+      "To negate in 2's complement, invert every bit of the positive value.",
+      "After inverting, add 1 to the least significant bit.",
+      "Check: the result must have MSB 1, and adding it to 00101101 must give 00000000 (ignoring the carry out)."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-SIGNED-U003",
+    "topic": "U1-SIGNED",
+    "stem": "Add (-37) + (-91) in 8-bit 2's complement. What are the result and overflow status?\n\nOptions:\nA) 01111111, overflow\nB) 10000000, overflow\nC) 00000000, no overflow\nD) 10000000, no overflow",
+    "kind": "choice",
+    "expected": "D",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Write -37 and -91 as 8-bit 2's complement numbers first (invert the magnitude and add 1).",
+      "Add the two patterns and discard any carry out of the MSB.",
+      "Compute the decimal sum and compare it with the lowest value an 8-bit 2's complement number can hold.",
+      "If the true sum is still within the representable range, there is no overflow even though the result looks unusual."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-SIGNED-U004",
+    "topic": "U1-SIGNED",
+    "stem": "Using 4-bit 2's complement, 5 - 7 is computed as 0101 + (2's complement of 0111). What is the 4-bit result? Answer in binary.",
+    "kind": "binary",
+    "expected": "1110",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "Find the 2's complement of 0111 by inverting its bits and adding 1.",
+      "Add that value to 0101 as ordinary 4-bit binary addition.",
+      "Ignore any carry out of the MSB position.",
+      "The decimal answer of 5 - 7 is negative, so the MSB of your result should be 1."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-SIGNED-U005",
+    "topic": "U1-SIGNED",
+    "stem": "The range of numbers representable in 12-bit 2's complement is:\n\nOptions:\nA) -2047 to +2047\nB) -2048 to +2047\nC) -4096 to +4095\nD) -2048 to +2048",
+    "kind": "choice",
+    "expected": "B",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "For n-bit 2's complement the range is built from 2^(n-1).",
+      "The most negative value has magnitude 2^(n-1), the largest positive is one less.",
+      "There is only one representation of zero, which uses one of the non-negative codes.",
+      "Evaluate 2^11 and apply the asymmetric range rule."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-SIGNED-U006",
+    "topic": "U1-SIGNED",
+    "stem": "In 4-bit 2's complement, which addition produces overflow?\n\nOptions:\nA) 0011 + 0100\nB) 1110 + 0001\nC) 0101 + 0100\nD) 1100 + 0101",
+    "kind": "choice",
+    "expected": "C",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Overflow can only happen when both operands have the same sign.",
+      "Eliminate any option where the operands have different sign bits.",
+      "For the remaining options, add them and compare the sign bit of the sum with the operand sign.",
+      "4-bit 2's complement holds only -8 to +7; check whether the true decimal sum falls outside this."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BOOTH-U001",
+    "topic": "U1-BOOTH",
+    "stem": "The 8-bit product of unsigned numbers 1011 x 1101 is? Answer as an 8-bit binary string.",
+    "kind": "binary",
+    "expected": "10001111",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Convert both operands to decimal.",
+      "Multiply the decimal values.",
+      "Alternatively add shifted copies of 1011 for each 1 bit in the multiplier 1101.",
+      "Convert the product to binary and pad to 8 bits."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BOOTH-U002",
+    "topic": "U1-BOOTH",
+    "stem": "The Booth-recoded form of the 4-bit multiplier 1010 (-6), written MSB to LSB, is:\n\nOptions:\nA) 0 -1 +1 -1\nB) -1 0 +1 -1\nC) +1 -1 +1 0\nD) -1 +1 -1 0",
+    "kind": "choice",
+    "expected": "D",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Append an extra 0 to the right of the LSB and scan bit pairs from right to left.",
+      "Each digit is (previous lower bit) minus (current bit).",
+      "A pair 01 recodes to +1, a pair 10 recodes to -1, and 00 or 11 recode to 0.",
+      "Do the recoding digit by digit starting at the LSB, then write the digits MSB to LSB."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BOOTH-U003",
+    "topic": "U1-BOOTH",
+    "stem": "The Booth-recoded form of 0111 (+7), written MSB to LSB, is:\n\nOptions:\nA) 0 +1 +1 +1\nB) +1 0 0 +1\nC) +1 0 0 -1\nD) -1 0 0 +1",
+    "kind": "choice",
+    "expected": "C",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "Append a 0 to the right of the LSB, then compare each bit with the bit to its right.",
+      "The start of a run of 1s (from the right) gives -1, and the bit just after the end of the run gives +1.",
+      "Inside a run of 1s the digits are 0.",
+      "Notice that 0111 has one run of 1s occupying bits 0 to 2; place the -1 and +1 accordingly."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BOOTH-U004",
+    "topic": "U1-BOOTH",
+    "stem": "Using Booth's algorithm, (-3) x (+5) in 8-bit 2's complement is? Answer as an 8-bit binary string.",
+    "kind": "binary",
+    "expected": "11110001",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "The product magnitude is 15 and its sign is negative.",
+      "Write +15 as an 8-bit binary number.",
+      "Take its 2's complement (invert and add 1) to get the negative value.",
+      "Verify that adding your answer to 00001111 gives 00000000 in 8 bits."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BOOTH-U005",
+    "topic": "U1-BOOTH",
+    "stem": "Using Booth's algorithm, multiplicand 0110 (+6) x multiplier 1101 (-3) gives (8-bit binary):",
+    "kind": "binary",
+    "expected": "11101110",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Convert the signed values to decimal and find the product.",
+      "The result is negative, so find the 8-bit representation of its magnitude first.",
+      "Negate the magnitude using 2's complement.",
+      "Check that the MSB of the 8-bit result is 1 and that the value equals the decimal product."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BOOTH-U006",
+    "topic": "U1-BOOTH",
+    "stem": "For the 8-bit multiplier 01111110, how many non-zero digits appear after Booth recoding (i.e., add/subtract operations)? Answer with a number.",
+    "kind": "numeric",
+    "expected": "2",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Booth recoding gives a non-zero digit only where adjacent bits (with the appended 0 at the right) differ.",
+      "Locate the runs of consecutive 1s in the multiplier.",
+      "Each run of 1s produces one -1 at its right end and one +1 just left of its left end.",
+      "Count the number of runs and multiply by 2."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BOOTH-U007",
+    "topic": "U1-BOOTH",
+    "stem": "The bit-pair recoding of the 8-bit multiplier 10110110, MSB to LSB, is:\n\nOptions:\nA) -1 0 +2 -2\nB) +1 -1 +2 -2\nC) -1 -1 +2 -2\nD) -2 -1 +2 -1",
+    "kind": "choice",
+    "expected": "C",
+    "difficulty": 3,
+    "co": "CO1",
+    "hints": [
+      "Append a 0 at the right and split the multiplier into overlapping triplets, taking 2 new bits per step.",
+      "Each digit equals -2*(bit i+1) + (bit i) + (bit i-1), where bit i-1 is the bit to the right of the pair.",
+      "Start with the least significant pair 10 and the appended 0, then move left using the previous pair's upper bit as the right neighbour.",
+      "Compute four digits, then list them from the most significant pair to the least significant."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BOOTH-U008",
+    "topic": "U1-BOOTH",
+    "stem": "Bit-pair recoding of a 32-bit signed multiplier gives at most how many summands (partial products)? Answer with a number.",
+    "kind": "numeric",
+    "expected": "16",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "Bit-pair recoding processes the multiplier two bits at a time.",
+      "The number of recoded digits is the number of bits divided by the bits handled per digit.",
+      "For a signed multiplier no extra summand is needed, unlike an unsigned one.",
+      "Divide 32 by 2."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-BOOTH-U009",
+    "topic": "U1-BOOTH",
+    "stem": "Multiplying 5 x 6 (multiplier 0110) using bit-pair recoding, the non-zero partial products are:\n\nOptions:\nA) +20 and -10\nB) +40 and -10\nC) +40 and +10\nD) +10 and -40",
+    "kind": "choice",
+    "expected": "B",
+    "difficulty": 3,
+    "co": "CO1",
+    "hints": [
+      "Bit-pair recode 0110: the lowest pair is 10 with an appended 0, the next pair is 01 with right neighbour 1.",
+      "Each recoded digit d (in -2..+2) multiplies the multiplicand and is weighted by 4 raised to the pair position.",
+      "Compute each partial product as d x 5 x (weight).",
+      "Only two digits are non-zero; list their partial products with their signs."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-IEEE754-U001",
+    "topic": "U1-IEEE754",
+    "stem": "What is the IEEE 754 single-precision representation of 10.75 in hex? (8 hex digits)",
+    "kind": "hex",
+    "expected": "412C0000",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Convert the integer part and the fractional part to binary separately.",
+      "Normalise to the form 1.xxx x 2^e and note the value of e; the sign bit is 0 for a positive number.",
+      "Biased exponent = e + 127, written in 8 bits; the mantissa is the bits after the leading 1, padded to 23 bits.",
+      "Assemble sign | exponent | mantissa into 32 bits and regroup into nibbles to convert to hex."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-IEEE754-U002",
+    "topic": "U1-IEEE754",
+    "stem": "What is the decimal value of the single-precision number 0xC1A00000?",
+    "kind": "numeric",
+    "expected": "-20",
+    "difficulty": 2,
+    "co": "CO1",
+    "hints": [
+      "Write the hex value in binary and split it as 1 sign bit, 8 exponent bits and 23 mantissa bits.",
+      "The first bit tells you the sign.",
+      "Subtract 127 from the decimal exponent field to find the true exponent; the value is (-1)^s x 1.mantissa x 2^e.",
+      "Compute 1.mantissa in decimal, then multiply by 2^e and apply the sign."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-IEEE754-U003",
+    "topic": "U1-IEEE754",
+    "stem": "What is the single-precision representation of -0.15625 in hex? (8 hex digits)",
+    "kind": "hex",
+    "expected": "BE200000",
+    "difficulty": 3,
+    "co": "CO1",
+    "hints": [
+      "Convert 0.15625 to binary (it is a sum of negative powers of 2).",
+      "Shift the binary point to normalise: a number below 1 gives a negative true exponent.",
+      "The sign bit is 1; biased exponent = e + 127 with e negative; the mantissa holds the bits after the leading 1.",
+      "Write the 32 bits and convert each group of 4 bits to hex."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-IEEE754-U004",
+    "topic": "U1-IEEE754",
+    "stem": "For a normalized number 1.xxx x 2^5, what is the biased exponent (in decimal) stored in single precision?",
+    "kind": "numeric",
+    "expected": "132",
+    "difficulty": 1,
+    "co": "CO1",
+    "hints": [
+      "Single precision uses an 8-bit exponent field with a fixed bias.",
+      "The bias for single precision is 127.",
+      "Biased exponent = true exponent + bias.",
+      "Add the true exponent given in the question to 127."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-KMAP-U001",
+    "topic": "U1-KMAP",
+    "stem": "The minimal SOP of F(A,B,C,D) = Sum m(0,1,2,5,8,9,10) is:\n\nOptions:\nA) B'C' + B'D' + A'BD\nB) B'D' + A'C'D + AB'C\nC) B'C' + A'C'D + AB'D'\nD) B'C' + B'D' + A'C'D",
+    "kind": "choice",
+    "expected": "D",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Plot the seven minterms on a 4-variable K-map.",
+      "Look for the largest groups first: there are two groups of four that include the corners.",
+      "After those two quads, find which minterm is still uncovered.",
+      "Group the leftover minterm with its best neighbour (a pair), then write the three product terms."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-KMAP-U002",
+    "topic": "U1-KMAP",
+    "stem": "How many essential prime implicants does F(A,B,C) = Sum m(0,1,2,5,6,7) have? Answer with a number.",
+    "kind": "numeric",
+    "expected": "0",
+    "difficulty": 3,
+    "co": "CO2",
+    "hints": [
+      "Plot the six minterms on a 3-variable K-map and list all prime implicants (pairs).",
+      "A prime implicant is essential only if some minterm is covered by it alone.",
+      "Count how many prime implicants cover each minterm.",
+      "If every minterm is covered by at least two prime implicants, none is essential."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-KMAP-U003",
+    "topic": "U1-KMAP",
+    "stem": "The minimal SOP of F(A,B,C,D) = Sum m(1,3,7,11,15) + d(0,2,6) is:\n\nOptions:\nA) A'D + CD\nB) A'B' + CD\nC) A'B' + A'C\nD) A'B' + CD + A'C",
+    "kind": "choice",
+    "expected": "B",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Mark the minterms with 1 and the don't-cares with X on the K-map.",
+      "Don't-cares may be used in a group only to make it bigger; they need not be covered.",
+      "Look for a quad covering the top-left corner region and a quad in the right-hand column of the map.",
+      "Check that every 1 is covered by one of your groups and no extra group is needed."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-KMAP-U004",
+    "topic": "U1-KMAP",
+    "stem": "The minimal POS of F(A,B,C,D) = Product M(0,1,4,5,10,11,14,15) is:\n\nOptions:\nA) (A + C')(A' + C)\nB) (A + B)(C' + D)\nC) (A + C)(A' + C')\nD) (A + D)(A' + B')",
+    "kind": "choice",
+    "expected": "C",
+    "difficulty": 3,
+    "co": "CO2",
+    "hints": [
+      "For POS, plot the maxterm numbers as 0s on the K-map and group the 0s.",
+      "Each group of 0s gives a sum term where variables that are 0 in the group appear uncomplemented and variables that are 1 appear complemented.",
+      "There are two quads of 0s; find which variables stay constant in each.",
+      "Write one sum term per quad and AND them together."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-KMAP-U005",
+    "topic": "U1-KMAP",
+    "stem": "The minimal SOP of Sum m(0,2,5,7,8,10,13,15) has how many literals in total? Answer with a number.",
+    "kind": "numeric",
+    "expected": "4",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Plot the eight minterms on a 4-variable K-map.",
+      "Look for groups of four, including ones that wrap around the edges and corners.",
+      "If all eight minterms are covered by two quads, count literals per term.",
+      "Each quad of a 4-variable map gives a 2-literal product; add them up."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-KMAP-U006",
+    "topic": "U1-KMAP",
+    "stem": "The minimal SOP of F = Sum m(2,3,7,9,11,13) + d(1,10,15) is:\n\nOptions:\nA) B'C + CD + AD\nB) B'D + CD + AD\nC) B'C + B'D + AD\nD) B'C + CD + B'D",
+    "kind": "choice",
+    "expected": "A",
+    "difficulty": 3,
+    "co": "CO2",
+    "hints": [
+      "Plot minterms as 1 and don't-cares (1, 10, 15) as X.",
+      "Find which minterms are covered by only one possible group: those groups are essential.",
+      "Minterms 2, 7 and 13 each have a unique largest group once don't-cares are used.",
+      "After picking the essential groups, check that the remaining minterms are already covered."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-KMAP-U007",
+    "topic": "U1-KMAP",
+    "stem": "The minimal SOP of F(A,B,C) = Sum m(1,2,4,7) has how many literals in total? Answer with a number.",
+    "kind": "numeric",
+    "expected": "12",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Plot the four minterms on a 3-variable K-map.",
+      "Check whether any two of them are adjacent (differ in exactly one bit).",
+      "If no minterms are adjacent, no grouping reduces the terms.",
+      "Each remaining term is a full 3-literal minterm; count them all."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-KMAP-U008",
+    "topic": "U1-KMAP",
+    "stem": "The minimal SOP of F = Sum m(0,1,3,7,8,9,11,15) is:\n\nOptions:\nA) B'C' + B'D + CD\nB) B'D + CD\nC) A'B' + CD\nD) B'C' + CD",
+    "kind": "choice",
+    "expected": "D",
+    "difficulty": 2,
+    "co": "CO2",
+    "hints": [
+      "Plot the eight minterms on a 4-variable K-map.",
+      "Find the quad that includes the minterms 0, 1, 8 and 9 (a wrap-around group).",
+      "Find the quad in the column where C and D are both 1.",
+      "Verify that these two quads already cover every minterm, so no third term is needed."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-QM-U001",
+    "topic": "U1-QM",
+    "stem": "Using QM, the minimal SOP of F = Sum m(4,8,9,10,11,12,14,15) is:\n\nOptions:\nA) AB' + AD' + BC'D'\nB) AC + AD' + BC'D'\nC) AB' + AC + BC'D'\nD) AB' + AC + AD'",
+    "kind": "choice",
+    "expected": "C",
+    "difficulty": 3,
+    "co": "CO2",
+    "hints": [
+      "Group the minterms by number of 1s in their binary form and combine adjacent groups.",
+      "Repeat combining until no more merges are possible; the unmerged entries are the prime implicants.",
+      "Build the prime implicant chart and find minterms covered by exactly one prime implicant.",
+      "Select the essential prime implicants first, then check whether any minterm remains uncovered."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U1-QM-U002",
+    "topic": "U1-QM",
+    "stem": "In the QM method, combining minterms 6 (0110) and 14 (1110) gives the implicant:\n\nOptions:\nA) 0-10\nB) -101\nC) 11-0\nD) -110 (BCD')",
+    "kind": "choice",
+    "expected": "D",
+    "difficulty": 1,
+    "co": "CO2",
+    "hints": [
+      "Two minterms combine only if they differ in exactly one bit position.",
+      "Compare 0110 and 1110 bit by bit and find the position that differs.",
+      "Replace the differing bit with a dash and keep the others.",
+      "Remember the dash position: it is the MSB here, so the other three bits remain as written."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDERS-U001",
+    "topic": "U2-ADDERS",
+    "stem": "A 4-bit parallel adder adds A = 1011 and B = 0110 with Cin = 1. The outputs are:\n\nOptions:\nA) S = 0010, Cout = 0\nB) S = 1010, Cout = 0\nC) S = 0010, Cout = 1\nD) S = 0001, Cout = 1",
+    "kind": "choice",
+    "expected": "C",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Convert A and B to decimal and add the carry-in as well.",
+      "A 4-bit sum can hold at most 15; anything larger sets the carry out.",
+      "Subtract 16 from the total if it exceeds 15 to get the 4-bit sum.",
+      "Convert the 4-bit remainder back to binary and decide Cout."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDERS-U002",
+    "topic": "U2-ADDERS",
+    "stem": "Each full adder in an 8-bit ripple-carry adder has a carry delay of 12 ns. What is the worst-case carry delay in ns? Answer with a number.",
+    "kind": "numeric",
+    "expected": "96",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "In a ripple-carry adder the carry passes through every stage one after another.",
+      "The worst case is when the carry must travel through all the stages.",
+      "Total delay = number of stages x delay per stage.",
+      "Multiply the number of bits by 12 ns."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDERS-U003",
+    "topic": "U2-ADDERS",
+    "stem": "In a 4-bit CLA, A = 1101, B = 0111, C0 = 0. Give the carries C1 C2 C3 C4 as a 4-digit binary string (C1 first).",
+    "kind": "binary",
+    "expected": "1111",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Compute the generate Gi = Ai.Bi and propagate Pi = Ai XOR Bi for each bit.",
+      "Use C(i+1) = Gi + Pi.Ci starting with C0 = 0.",
+      "Evaluate C1 first, then use it for C2, and so on.",
+      "You can cross-check by adding A and B in binary and noting the carry out of each bit position."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDERS-U004",
+    "topic": "U2-ADDERS",
+    "stem": "In a CLA, P and G are generated in 1 gate delay and each carry needs a 2-level AND-OR network. If one gate delay is 10 ns, all carries are available after how many ns? Answer with a number.",
+    "kind": "numeric",
+    "expected": "30",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Count gate delays for P and G generation first.",
+      "A 2-level AND-OR network contributes two more gate delays.",
+      "All carries are computed in parallel, so their delays do not add per bit.",
+      "Total gate delays x 10 ns gives the answer."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDERS-U005",
+    "topic": "U2-ADDERS",
+    "stem": "A full subtractor has A = 1, B = 1, Bin = 1. The outputs are:\n\nOptions:\nA) D = 1, Bout = 0\nB) D = 0, Bout = 0\nC) D = 0, Bout = 1\nD) D = 1, Bout = 1",
+    "kind": "choice",
+    "expected": "D",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "The difference output is the XOR of A, B and Bin.",
+      "A borrow is generated whenever A is smaller than B + Bin.",
+      "Compute A - B - Bin in decimal for these inputs.",
+      "A negative result means Bout = 1; the difference bit is the result modulo 2."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-ADDERS-U006",
+    "topic": "U2-ADDERS",
+    "stem": "A 4-bit adder-subtractor has A = 1001, B = 0011 and mode M = 1. The outputs are:\n\nOptions:\nA) S = 0110, Cout = 1\nB) S = 0110, Cout = 0\nC) S = 1100, Cout = 1\nD) S = 1010, Cout = 0",
+    "kind": "choice",
+    "expected": "A",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "M = 1 selects subtraction, so B is XORed with 1 and Cin = M = 1.",
+      "Complement B to get the bits fed into the adder.",
+      "Add A, the complemented B and Cin = 1 in 4-bit binary.",
+      "In subtraction mode Cout = 1 means no borrow (A >= B); check this against your sum."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U001",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "A full adder is built with a 3-to-8 decoder that has active-low outputs. Which gates are needed to produce Sum and Carry?\n\nOptions:\nA) Two 4-input OR gates\nB) Two 4-input NAND gates\nC) One 8-input NAND gate\nD) Two 4-input AND gates",
+    "kind": "choice",
+    "expected": "B",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Write Sum and Carry as sums of minterms; count how many minterms each has.",
+      "An active-low decoder output is 0 when its minterm is selected.",
+      "A NAND gate outputs 1 when any of its inputs is 0, so it acts as an OR of active-high minterms.",
+      "Use one gate per output with as many inputs as minterms in that output."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U002",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "F(A,B,C) = Sum m(0,1,2,3,4,5,6) is implemented with a 3-to-8 decoder that has active-low outputs. What is needed?\n\nOptions:\nA) A 7-input NAND gate\nB) A 7-input OR gate\nC) Nothing, F is simply output Y7\nD) An 8-input NAND gate",
+    "kind": "choice",
+    "expected": "C",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Count which minterm is missing from the list of 8 possible minterms.",
+      "F is 1 for every input except one combination.",
+      "An active-low output goes low only for its own selected minterm.",
+      "Check whether that single output already has the same logic behaviour as F."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U003",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "How is a 3-to-8 decoder with an enable input used as a 1-to-8 demultiplexer?\n\nOptions:\nA) Data goes to the select inputs, and the enable is tied high\nB) Data goes to the enable input, and the select lines act as the address\nC) Data goes to all outputs together\nD) It cannot be used as a demultiplexer",
+    "kind": "choice",
+    "expected": "B",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "A demultiplexer routes one data input to one of 8 outputs chosen by an address.",
+      "The decoder's address lines (A2 A1 A0) choose which output can be active.",
+      "Think about which pin can carry the data so it only reaches the selected output.",
+      "The pin that gates all outputs of the decoder is the enable."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U004",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "A 4-to-16 decoder is built from 3-to-8 decoders with enable inputs. How many 3-to-8 decoders are needed? Answer with a number.",
+    "kind": "numeric",
+    "expected": "2",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Count the outputs needed and the outputs each 3-to-8 decoder provides.",
+      "The extra select bit beyond the 3 handled by each decoder chooses between decoders.",
+      "That extra bit drives the enables, not the data/address pins.",
+      "Divide 16 outputs by 8 outputs per decoder."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U005",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "A 5-to-32 decoder is built from 3-to-8 decoders plus a 2-to-4 decoder. How many 3-to-8 decoders are needed? Answer with a number.",
+    "kind": "numeric",
+    "expected": "4",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "The 3-to-8 decoders produce the final 32 outputs.",
+      "The 2-to-4 decoder decodes the two most significant bits to select a decoder.",
+      "Each 3-to-8 decoder is enabled by one output of the 2-to-4 decoder.",
+      "Count how many outputs the 2-to-4 decoder has."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U006",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "What is the minimum total number of 3-to-8 decoders needed to build a 6-to-64 decoder? Answer with a number.",
+    "kind": "numeric",
+    "expected": "9",
+    "difficulty": 3,
+    "co": "CO3",
+    "hints": [
+      "Use a two-level scheme: a first-stage decoder selects which second-stage decoder is enabled.",
+      "The final 64 outputs come from 3-to-8 decoders; count how many are needed for 64 outputs.",
+      "The upper 3 bits of the input must be decoded by one more 3-to-8 decoder.",
+      "Add the second-stage decoders and the one first-stage decoder."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U007",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "A 3-to-8 decoder is built from two 2-to-4 decoders with enable inputs. How is the MSB input A2 connected?\n\nOptions:\nA) To the data inputs of both decoders\nB) To the enable of one decoder directly, and to the enable of the other through an inverter\nC) To both enables directly\nD) To the outputs of the decoders",
+    "kind": "choice",
+    "expected": "B",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Both 2-to-4 decoders receive A1 and A0 on their data inputs.",
+      "Exactly one decoder must be active for any input combination.",
+      "A2 decides which of the two decoders is enabled.",
+      "The two enables need opposite logic levels for the same value of A2."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U008",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "A 4-bit magnitude comparator has A = 1011 and B = 1101. Which output is HIGH?\n\nOptions:\nA) A > B\nB) A = B\nC) A < B\nD) None",
+    "kind": "choice",
+    "expected": "C",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Compare the bits starting from the MSB.",
+      "The first position where the bits differ decides the result.",
+      "Check which operand has the 1 at that position.",
+      "Alternatively convert both to decimal and compare."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U009",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "For a 2-bit comparator, in how many of the 16 input combinations is A > B? Answer with a number.",
+    "kind": "numeric",
+    "expected": "6",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "The 16 combinations split into A > B, A = B and A < B.",
+      "Count the combinations with A = B first.",
+      "By symmetry the remaining combinations divide equally between A > B and A < B.",
+      "Subtract the equal cases from 16 and halve."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U010",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "To implement F(A,B,C) = Sum m(1,2,4,7) with an active-high 3-to-8 decoder and one OR gate, how many OR-gate inputs are needed? Answer with a number.",
+    "kind": "numeric",
+    "expected": "4",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "An active-high decoder output goes high for exactly one minterm.",
+      "F is the OR of the decoder outputs corresponding to its minterms.",
+      "Count the minterms in the function's list.",
+      "One OR-gate input is needed per minterm."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U011",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "How many 2-to-4 decoders (with enable) are needed to build a 4-to-16 decoder? Answer with a number.",
+    "kind": "numeric",
+    "expected": "5",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "The final 16 outputs are produced by a bank of 2-to-4 decoders in the second stage.",
+      "Count how many 4-output decoders are needed to produce 16 outputs.",
+      "The upper two input bits must be decoded to enable one of them, which needs another 2-to-4 decoder.",
+      "Add the second-stage decoders and the first-stage decoder."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U012",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "An 8-to-3 priority encoder (D7 has highest priority) receives D7...D0 = 00101100. What is the 3-bit binary output?",
+    "kind": "binary",
+    "expected": "101",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Priority encoders ignore all lower-priority active inputs.",
+      "Find the highest-numbered input that is 1.",
+      "Write the index of that input in 3-bit binary.",
+      "Do not use the lower active inputs; only the highest one matters."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-COMBINATIONAL-U013",
+    "topic": "U2-COMBINATIONAL",
+    "stem": "In a 16-to-4 encoder built from OR gates, each OR gate has how many inputs? Answer with a number.",
+    "kind": "numeric",
+    "expected": "8",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Each output bit is 1 for those input indices that have a 1 in that bit position.",
+      "Consider output bit 0: which input numbers (0 to 15) have bit 0 equal to 1?",
+      "The same count applies for every output bit by symmetry.",
+      "Count half of the 16 inputs."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-U001",
+    "topic": "U2-MUX",
+    "stem": "F(A,B,C) = Sum m(0,3,5,6) is implemented with an 8:1 MUX using A, B, C as selects (A is the MSB). Which data inputs are tied to logic 1?\n\nOptions:\nA) I1, I2, I4, I7\nB) I0, I3, I5, I6\nC) I0, I1, I2, I3\nD) I3, I5, I6, I7",
+    "kind": "choice",
+    "expected": "B",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Data input Ik is selected when ABC equals the binary value of k.",
+      "The MUX output equals the selected data input.",
+      "So the input for each minterm in the function must be 1 and all others must be 0.",
+      "List the minterm numbers of F and compare them with the options."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-U002",
+    "topic": "U2-MUX",
+    "stem": "F(A,B,C) = Sum m(1,2,6,7) is implemented with a 4:1 MUX using A, B as selects. The inputs I0, I1, I2, I3 are:\n\nOptions:\nA) C, C', 0, 1\nB) C', C, 0, 1\nC) C, C', 1, 0\nD) 0, 1, C, C'",
+    "kind": "choice",
+    "expected": "A",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Each data input covers a pair of minterms that share the same values of A and B.",
+      "For each AB combination, list the two minterms (C = 0 and C = 1) and see which belong to F.",
+      "If only the C = 1 minterm is in F the input is C; if only C = 0 then C'; if both, 1; if neither, 0.",
+      "Go through AB = 00, 01, 10, 11 in order."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-U003",
+    "topic": "U2-MUX",
+    "stem": "F(A,B,C,D) = Sum m(1,3,4,11,12,13,14,15) is implemented with an 8:1 MUX with A, B, C as selects and D as the data variable. The inputs I2, I5, I6 are:\n\nOptions:\nA) D, D', 1\nB) D', D, 1\nC) D', D', 0\nD) D, D, 1",
+    "kind": "choice",
+    "expected": "B",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Each data input Ik handles the two minterms 2k and 2k+1 (D = 0 and D = 1).",
+      "For I2 look at minterms 4 and 5, for I5 minterms 10 and 11, for I6 minterms 12 and 13.",
+      "Check which of each pair is in F's list.",
+      "Only the D = 1 minterm gives D, only D = 0 gives D', both gives 1, neither gives 0."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-U004",
+    "topic": "U2-MUX",
+    "stem": "The majority function F = AB + BC + CA is implemented with a 4:1 MUX with A, B as selects. The inputs I0, I1, I2, I3 are:\n\nOptions:\nA) 0, C, C, 1\nB) C, 0, 1, C\nC) 0, C', C', 1\nD) 1, C, C, 0",
+    "kind": "choice",
+    "expected": "A",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "The majority function is 1 when at least two of the three inputs are 1.",
+      "For AB = 00, can F ever be 1 regardless of C?",
+      "For AB = 01 or 10, F depends on C; for AB = 11 check whether C matters.",
+      "Fill the four data inputs in the order AB = 00, 01, 10, 11."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-U005",
+    "topic": "U2-MUX",
+    "stem": "The sum output of a full adder, S = A XOR B XOR C, is implemented with a 4:1 MUX with A, B as selects. The inputs I0, I1, I2, I3 are:\n\nOptions:\nA) 0, C, C, 1\nB) C', C, C, C'\nC) C, C', C', C\nD) C, C, C', C'",
+    "kind": "choice",
+    "expected": "C",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Evaluate S for each AB combination as a function of C.",
+      "A XOR B = 0 when A and B are equal; then S equals C.",
+      "When A and B differ, A XOR B = 1 and S is the complement of C.",
+      "Apply this to AB = 00, 01, 10, 11 in order."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-U006",
+    "topic": "U2-MUX",
+    "stem": "How many 2:1 MUXes are needed to build an 8:1 MUX? Answer with a number.",
+    "kind": "numeric",
+    "expected": "7",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Build it as a tree: the first level uses the LSB select line.",
+      "The first level has one 2:1 MUX per pair of data inputs.",
+      "Each next level halves the number of MUXes until a single output remains.",
+      "Add the numbers of MUXes at each level."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-U007",
+    "topic": "U2-MUX",
+    "stem": "How many 4:1 MUXes are needed to build a 16:1 MUX? Answer with a number.",
+    "kind": "numeric",
+    "expected": "5",
+    "difficulty": 1,
+    "co": "CO3",
+    "hints": [
+      "Build a two-level tree: the first level takes the 16 data inputs.",
+      "Each 4:1 MUX handles four data inputs.",
+      "The outputs of the first level must be combined by one more MUX.",
+      "Add the first-level MUXes and the final one."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-U008",
+    "topic": "U2-MUX",
+    "stem": "What is the minimum total number of 8:1 MUXes needed to build a 64:1 MUX? Answer with a number.",
+    "kind": "numeric",
+    "expected": "9",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Each first-level 8:1 MUX handles eight of the 64 data inputs.",
+      "Count how many first-level MUXes are needed for 64 inputs.",
+      "Their outputs feed a second-level MUX; see how many outputs you have to combine.",
+      "Add all MUXes at both levels."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-U009",
+    "topic": "U2-MUX",
+    "stem": "F(A,B,C) = Sum m(1,2,4,7) is implemented with a 4:1 MUX using A, B as selects (A is MSB). The data inputs I0, I1, I2, I3 are:\n\nOptions:\nA) C', C, C, C'\nB) 0, 1, 1, 0\nC) C, C, C', C'\nD) C, C', C', C",
+    "kind": "choice",
+    "expected": "D",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Group the minterms of F by the values of A and B: (0,1), (2,3), (4,5), (6,7).",
+      "For each pair decide whether C = 0, C = 1, both, or neither is in F.",
+      "The first pair contains minterm 1 only (C = 1), the second contains only minterm 2 (C = 0).",
+      "Do the same for the last two pairs and list them in order I0 to I3."
+    ],
+    "status": "published",
+    "ai_generated": false
+  },
+  {
+    "id": "U2-MUX-U010",
+    "topic": "U2-MUX",
+    "stem": "What is the smallest MUX that can implement any 5-variable function with no extra gates?\n\nOptions:\nA) 4:1\nB) 8:1\nC) 16:1\nD) 32:1",
+    "kind": "choice",
+    "expected": "C",
+    "difficulty": 2,
+    "co": "CO3",
+    "hints": [
+      "Using n-1 variables as selects and the last variable as data lets a MUX with 2^(n-1) inputs implement any n-variable function.",
+      "The data inputs then take values from 0, 1, the variable or its complement.",
+      "Apply this with n = 5 to find how many select lines are needed.",
+      "Compute 2 raised to that number of select lines."
+    ],
+    "status": "published",
+    "ai_generated": false
   }
 ]

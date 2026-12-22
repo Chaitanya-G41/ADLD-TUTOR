@@ -242,7 +242,7 @@ export function PracticeWorkspace({
     setActionError(null);
     setExamResult(null);
     if (!apiStatus.authenticated) {
-      setActionError('Sign in with your RVCE Google account to start a timed Exam Mode session.');
+      setActionError('Sign in with your RVCE account to start a timed Exam Mode session.');
       return;
     }
     setExamBusy(true);
@@ -288,7 +288,7 @@ export function PracticeWorkspace({
   async function handleSubmit() {
     if (!activeQuestion) return;
     if (!apiStatus.authenticated) {
-      setActionError('Sign in with your RVCE Google account so answers are graded server-side.');
+      setActionError('Sign in with your RVCE account so answers are graded server-side.');
       return;
     }
     const answer = answers[activeQuestion.id] ?? defaultAnswerFor(activeQuestion);
@@ -346,7 +346,7 @@ export function PracticeWorkspace({
   async function handleRequestHint(level: 1 | 2 | 3 | 4) {
     if (!activeQuestion) return;
     if (!apiStatus.authenticated) {
-      setHintError('Sign in with your RVCE Google account to unlock server-tracked hints.');
+      setHintError('Sign in with your RVCE account to unlock server-tracked hints.');
       return;
     }
     setHintError(null);
@@ -538,7 +538,7 @@ export function PracticeWorkspace({
           <div className="notice warn" style={{ marginTop: 12 }}>
             <p>
               Answer keys and hint text live on the server.{' '}
-              <Link to="/login">Sign in with your RVCE Google account</Link> to submit
+              <Link to="/login">Sign in with your RVCE account</Link> to submit
               answers, unlock hints, and track mastery across sessions.
             </p>
           </div>

@@ -25,8 +25,17 @@ from auth import (
     get_store,
     require_csrf,
     require_roles,
-    validate_rvce_claims,
-    verify_google_id_token,
+)
+from password_otp import (
+    OTP_MAX_ATTEMPTS,
+    OTP_TTL_SECONDS,
+    generate_otp_code,
+    hash_otp_code,
+    hash_password,
+    normalize_rvce_email,
+    send_otp_email,
+    validate_password,
+    verify_password,
 )
 from redis import Redis, RedisError
 from datetime import datetime, timezone
@@ -232,8 +241,29 @@ class FeatureFlagRequest(BaseModel):
     enabled: bool
 
 
-class GoogleLoginRequest(BaseModel):
-    id_token: str = Field(min_length=1)
+class OtpRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    purpose: Literal["register", "reset"] = "register"
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    name: str = Field(min_length=1, max_length=120)
+    otp: str = Field(min_length=6, max_length=6)
+    password: str = Field(min_length=8, max_length=128)
+    dpdp_accepted: bool = False
+
+
+class PasswordLoginRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+    dpdp_accepted: bool = False
+
+
+class PasswordResetRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    otp: str = Field(min_length=6, max_length=6)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class ConsentRequest(BaseModel):
@@ -289,7 +319,7 @@ def _parse_bool(val) -> bool:
 def create_app(
     settings: Settings | None = None,
     auth_store: InMemoryAuthStore | None = None,
-    token_verifier: Callable[[str, str], dict] | None = None,
+    otp_sender: Callable[[str, str, str, Settings], dict[str, str]] | None = None,
     practice_store: object | None = None,
     doubt_store: DoubtHubStore | None = None,
     tutor_store: TutorStore | None = None,
@@ -299,7 +329,7 @@ def create_app(
     resolved_settings = settings or load_settings()
     app.state.settings = resolved_settings
     app.state.auth_store = None
-    app.state.token_verifier = token_verifier or verify_google_id_token
+    app.state.otp_sender = otp_sender or send_otp_email
 
     # --- Optional Postgres persistence (DATABASE_URL) ---
     app.state.db_engine = None
@@ -415,7 +445,6 @@ def create_app(
             for name, val in (
                 ("DATABASE_URL", cfg.database_url),
                 ("REDIS_URL", cfg.redis_url),
-                ("GOOGLE_CLIENT_ID", cfg.google_client_id),
             )
             if not val
         ]
@@ -426,26 +455,15 @@ def create_app(
             )
         return {"ready": True}
 
-    @app.post("/api/auth/google")
-    def auth_google(body: GoogleLoginRequest, request: Request, response: Response):
-        cfg = get_settings(request)
-        store = get_store(request)
-
-        # Rate limit login attempts by IP to mitigate brute force.
-        client_ip = request.client.host if request.client else "unknown"
-        _enforce_rate_limit(request, response, "auth_login", client_ip)
-        claims = request.app.state.token_verifier(body.id_token, cfg.google_client_id)
-        email, name = validate_rvce_claims(claims)
-
-        try:
-            user = store.upsert_user(email, name)
-        except PermissionError as exc:
-            raise HTTPException(status_code=403, detail="Account is deactivated") from exc
-        if user.status != "active":
-            raise HTTPException(status_code=403, detail="Account is deactivated")
-        setup_key = store.prepare_totp(user) if user.role == "admin" else None
+    def _issue_session_payload(user, cfg: Settings, store: InMemoryAuthStore, response: Response) -> dict:
+        require_totp = bool(cfg.admin_require_totp and user.role == "admin")
+        setup_key = store.prepare_totp(user) if require_totp else None
+        raw_token, session = store.create_session(
+            user.id,
+            cfg.session_ttl_seconds,
+            totp_verified=not require_totp,
+        )
         response.headers["Cache-Control"] = "no-store"
-        raw_token, session = store.create_session(user.id, cfg.session_ttl_seconds)
         response.set_cookie(
             key=SESSION_COOKIE_NAME,
             value=raw_token,
@@ -462,12 +480,132 @@ def create_app(
                 "name": user.name,
                 "role": user.role,
                 "section": user.section,
-                "needs_onboarding": user.section is None,
-                "needs_totp": user.role == "admin" and not session.totp_verified,
+                "needs_onboarding": user.role == "student" and user.section is None,
+                "needs_totp": require_totp and not session.totp_verified,
             },
             "csrf_token": session.csrf_token,
             **({"totp_setup_key": setup_key} if setup_key else {}),
         }
+
+    @app.post("/api/auth/otp/request")
+    def auth_request_otp(body: OtpRequest, request: Request, response: Response):
+        cfg = get_settings(request)
+        store = get_store(request)
+        client_ip = request.client.host if request.client else "unknown"
+        _enforce_rate_limit(request, response, "auth_login", client_ip)
+        email = normalize_rvce_email(body.email)
+        existing = store.get_user_by_email(email)
+        if existing and existing.status != "active":
+            raise HTTPException(status_code=403, detail="Account is deactivated")
+        if body.purpose == "register" and existing and existing.password_hash and existing.email_verified:
+            raise HTTPException(
+                status_code=409,
+                detail="Account already exists. Sign in with your password or reset it.",
+            )
+        if body.purpose == "reset" and not existing:
+            raise HTTPException(
+                status_code=404,
+                detail="No account found for this @rvce.edu.in email. Create an account first.",
+            )
+        code = generate_otp_code()
+        code_hash = hash_otp_code(email, body.purpose, code)
+        store.create_otp(email, body.purpose, code_hash, ttl_seconds=OTP_TTL_SECONDS)
+        delivery = request.app.state.otp_sender(email, code, body.purpose, cfg)
+        response.headers["Cache-Control"] = "no-store"
+        return {
+            "ok": True,
+            "delivery": delivery.get("delivered", "smtp"),
+            "expires_in_seconds": OTP_TTL_SECONDS,
+        }
+
+    @app.post("/api/auth/register")
+    def auth_register(body: RegisterRequest, request: Request, response: Response):
+        cfg = get_settings(request)
+        store = get_store(request)
+        client_ip = request.client.host if request.client else "unknown"
+        _enforce_rate_limit(request, response, "auth_login", client_ip)
+        email = normalize_rvce_email(body.email)
+        if not body.dpdp_accepted:
+            raise HTTPException(status_code=400, detail="Please acknowledge the DPDP Act 2023 consent notice")
+        validate_password(body.password)
+        existing = store.get_user_by_email(email)
+        if existing and existing.status != "active":
+            raise HTTPException(status_code=403, detail="Account is deactivated")
+        if existing and existing.password_hash and existing.email_verified:
+            raise HTTPException(
+                status_code=409,
+                detail="Account already exists. Sign in with your password or reset it.",
+            )
+        code_hash = hash_otp_code(email, "register", body.otp)
+        if not store.verify_and_consume_otp(email, "register", code_hash, max_attempts=OTP_MAX_ATTEMPTS):
+            raise HTTPException(status_code=401, detail="Invalid or expired verification OTP")
+        try:
+            user = store.set_user_password(email, hash_password(body.password), name=body.name.strip())
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail="Account is deactivated") from exc
+        store.save_consent(user, "dpdp-2026-v1")
+        ip = request.client.host if request.client else None
+        store.record_audit(
+            actor_id=user.id,
+            action="auth.register",
+            target_type="user",
+            target_id=user.id,
+            before_json=None,
+            after_json={"email": user.email, "role": user.role},
+            ip=ip,
+        )
+        return _issue_session_payload(user, cfg, store, response)
+
+    @app.post("/api/auth/login")
+    def auth_login(body: PasswordLoginRequest, request: Request, response: Response):
+        cfg = get_settings(request)
+        store = get_store(request)
+        client_ip = request.client.host if request.client else "unknown"
+        _enforce_rate_limit(request, response, "auth_login", client_ip)
+        email = normalize_rvce_email(body.email)
+        user = store.get_user_by_email(email)
+        if not user or not user.password_hash or not user.email_verified:
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+        if user.status != "active":
+            raise HTTPException(status_code=403, detail="Account is deactivated")
+        if not verify_password(body.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+        if user.consent_version is None:
+            if not body.dpdp_accepted:
+                raise HTTPException(status_code=400, detail="Please acknowledge the DPDP Act 2023 consent notice")
+            store.save_consent(user, "dpdp-2026-v1")
+        user = store.upsert_user(user.email, user.name)
+        return _issue_session_payload(user, cfg, store, response)
+
+    @app.post("/api/auth/password/reset")
+    def auth_reset_password(body: PasswordResetRequest, request: Request, response: Response):
+        cfg = get_settings(request)
+        store = get_store(request)
+        client_ip = request.client.host if request.client else "unknown"
+        _enforce_rate_limit(request, response, "auth_login", client_ip)
+        email = normalize_rvce_email(body.email)
+        validate_password(body.new_password)
+        existing = store.get_user_by_email(email)
+        if not existing:
+            raise HTTPException(status_code=404, detail="No account found for this @rvce.edu.in email")
+        if existing.status != "active":
+            raise HTTPException(status_code=403, detail="Account is deactivated")
+        code_hash = hash_otp_code(email, "reset", body.otp)
+        if not store.verify_and_consume_otp(email, "reset", code_hash, max_attempts=OTP_MAX_ATTEMPTS):
+            raise HTTPException(status_code=401, detail="Invalid or expired password reset OTP")
+        user = store.set_user_password(email, hash_password(body.new_password))
+        store.delete_user_sessions(user.id)
+        ip = request.client.host if request.client else None
+        store.record_audit(
+            actor_id=user.id,
+            action="auth.password_reset",
+            target_type="user",
+            target_id=user.id,
+            before_json=None,
+            after_json={"email": user.email},
+            ip=ip,
+        )
+        return _issue_session_payload(user, cfg, store, response)
 
     @app.get("/api/auth/me")
     def auth_me(principal: Principal = Depends(current_principal)):
@@ -589,9 +727,9 @@ def create_app(
     def overview(request: Request, principal: Principal = Depends(current_principal)):
         uid = principal.user_id
         if principal.role == "admin":
-            if not principal.totp_verified:
+            if resolved_settings.admin_require_totp and not principal.totp_verified:
                 raise HTTPException(status_code=403, detail="Verify administrator sign-in first")
-            services = {"googleConfigured": bool(resolved_settings.google_client_id),
+            services = {"smtpConfigured": bool(resolved_settings.smtp_host),
                         "postgres": False, "redis": False}
             if records.factory:
                 services["postgres"] = bool(records._execute("SELECT 1"))

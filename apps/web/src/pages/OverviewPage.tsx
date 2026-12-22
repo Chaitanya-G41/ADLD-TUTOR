@@ -18,7 +18,7 @@ export function OverviewPage({ session }: { session: AuthSession | null }) {
       <h1>Applied Digital Logic Design and Computer Organization</h1>
       <p>Follow the five units, step through circuit and processor states, and practise before lab.</p>
       <div className="controls">
-        <Link className="button" to="/login">Sign in with RVCE Google</Link>
+        <Link className="button" to="/login">Sign in with RVCE</Link>
         <Link to="/syllabus">Explore the syllabus</Link>
       </div>
     </section>
@@ -29,7 +29,7 @@ export function OverviewPage({ session }: { session: AuthSession | null }) {
   if (data.health) return (
     <section className="card">
       <h1>System health</h1>
-      <p>Google sign-in {data.health.googleConfigured ? 'configured' : 'awaiting configuration'}</p>
+      <p>Email OTP SMTP {data.health.smtpConfigured ? 'configured' : 'dev console mode (no SMTP_HOST set)'}</p>
       <p>PostgreSQL {data.health.postgres ? 'connected' : 'unavailable'}</p>
       <p>Redis {data.health.redis ? 'connected' : 'unavailable'}</p>
       <Link to="/faculty/admin">Manage access</Link>

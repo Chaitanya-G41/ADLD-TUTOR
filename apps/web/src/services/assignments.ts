@@ -37,7 +37,7 @@ export async function fetchAssignments(): Promise<AssignmentsFetchResult> {
         items: [],
         fromBackend: false,
         status: 'unauthenticated',
-        error: 'Sign in with your RVCE Google account to load assignments.',
+        error: 'Sign in with your RVCE account to load assignments.',
       };
     }
     if (res.status === 404 || res.status === 501) {

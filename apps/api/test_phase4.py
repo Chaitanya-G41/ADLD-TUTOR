@@ -9,28 +9,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages/engines-p
 
 from fastapi.testclient import TestClient
 from content import Question
-from test_auth import make_test_app
-from totp import _totp_at
+from test_auth import make_test_app, register_via_otp
 
 
 class Phase4Tests(unittest.TestCase):
     def setUp(self):
-        self.tokens = {
-            "s3a": {"email": "s3a@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Student 3A"},
-            "s3b": {"email": "s3b@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Student 3B"},
-            "fac": {"email": "fac@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Prof A"},
-            "admin": {"email": "admin@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Admin"},
-        }
-        self.app, self.store = make_test_app(self.tokens)
+        self.app, self.store = make_test_app()
         self.store.allowlist["fac@rvce.edu.in"] = "faculty"
         self.store.faculty_sections["fac@rvce.edu.in"] = {"3A"}
 
         self.admin = TestClient(self.app)
-        adm = self.admin.post("/api/auth/google", json={"id_token": "admin"}).json()
-        self.admin_csrf = adm["csrf_token"]
-        adm_user = self.store.users_by_email["admin@rvce.edu.in"]
-        code = _totp_at(adm_user.totp_secret, int(time.time()) // 30)
-        self.admin.post("/api/auth/admin/totp", json={"code": code}, headers={"X-CSRF-Token": self.admin_csrf})
+        self.admin_csrf = register_via_otp(self.admin, "admin@rvce.edu.in", "Admin")["csrf_token"]
 
         # Seed a published CO2 question
         self.app.state.practice_store.upsert_question(
@@ -62,7 +51,7 @@ class Phase4Tests(unittest.TestCase):
         self.assertEqual(res.json()["imported"], 2)
 
         c3a = TestClient(self.app)
-        login_3a = c3a.post("/api/auth/google", json={"id_token": "s3a"}).json()
+        login_3a = register_via_otp(c3a, "s3a@rvce.edu.in", "Student 3A")
         self.assertEqual(login_3a["user"]["section"], "3A")
         self.assertFalse(login_3a["user"]["needs_onboarding"])
 
@@ -80,9 +69,9 @@ class Phase4Tests(unittest.TestCase):
             headers={"X-CSRF-Token": self.admin_csrf},
         )
         c3a = TestClient(self.app)
-        l3a = c3a.post("/api/auth/google", json={"id_token": "s3a"}).json()
+        l3a = register_via_otp(c3a, "s3a@rvce.edu.in", "Student 3A")
         c3b = TestClient(self.app)
-        l3b = c3b.post("/api/auth/google", json={"id_token": "s3b"}).json()
+        l3b = register_via_otp(c3b, "s3b@rvce.edu.in", "Student 3B")
 
         # 3A student gets it wrong, 3B gets it right
         c3a.post(
@@ -109,7 +98,7 @@ class Phase4Tests(unittest.TestCase):
         )
 
         fac = TestClient(self.app)
-        fac.post("/api/auth/google", json={"id_token": "fac"})
+        register_via_otp(fac, "fac@rvce.edu.in", "Prof A")
 
         for path in ("insights", "co-attainment", "co-attainment.csv"):
             self.assertEqual(fac.get(f"/api/faculty/{path}?section=3B").status_code, 403)

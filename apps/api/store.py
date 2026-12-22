@@ -3,6 +3,7 @@ import csv
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import hashlib
+import hmac
 import io
 import secrets
 import uuid
@@ -23,6 +24,19 @@ class UserRecord:
     totp_secret: str | None = None
     consent_version: str | None = None
     totp_enrolled: bool = False
+    password_hash: str | None = None
+    email_verified: bool = False
+
+
+@dataclass
+class OtpChallengeRecord:
+    id: str
+    email: str
+    purpose: str
+    code_hash: str
+    expires_at: datetime
+    attempts: int = 0
+    consumed_at: datetime | None = None
 
 
 @dataclass
@@ -64,6 +78,7 @@ class InMemoryAuthStore:
             "exam_week_mode": False,
         }
         self.sessions_by_hash: dict[str, SessionRecord] = {}
+        self.email_otps: list[OtpChallengeRecord] = []
         self.audit_log: list[AuditRecord] = []
         self._audit_seq = 0
 
@@ -112,6 +127,9 @@ class InMemoryAuthStore:
     def resolve_role(self, email: str) -> str:
         return self.allowlist.get(email.lower(), "student")
 
+    def get_user_by_email(self, email: str) -> UserRecord | None:
+        return self.users_by_email.get(email.strip().lower())
+
     def upsert_user(self, email: str, name: str) -> UserRecord:
         normalized = email.lower()
         role = self.resolve_role(normalized)
@@ -132,6 +150,70 @@ class InMemoryAuthStore:
         )
         self.users_by_id[user.id] = user
         self.users_by_email[normalized] = user
+        return user
+
+    def create_otp(
+        self,
+        email: str,
+        purpose: str,
+        code_hash: str,
+        ttl_seconds: int = 600,
+        now: datetime | None = None,
+    ) -> OtpChallengeRecord:
+        current = now or datetime.now(timezone.utc)
+        normalized = email.lower()
+        for existing in self.email_otps:
+            if existing.email == normalized and existing.purpose == purpose and existing.consumed_at is None:
+                existing.consumed_at = current
+        record = OtpChallengeRecord(
+            id=str(uuid.uuid4()),
+            email=normalized,
+            purpose=purpose,
+            code_hash=code_hash,
+            expires_at=current + timedelta(seconds=ttl_seconds),
+        )
+        self.email_otps.append(record)
+        return record
+
+    def verify_and_consume_otp(
+        self,
+        email: str,
+        purpose: str,
+        code_hash: str,
+        max_attempts: int = 5,
+        now: datetime | None = None,
+    ) -> bool:
+        current = now or datetime.now(timezone.utc)
+        normalized = email.lower()
+        candidates = [
+            otp for otp in self.email_otps
+            if otp.email == normalized and otp.purpose == purpose and otp.consumed_at is None
+        ]
+        if not candidates:
+            return False
+        latest = candidates[-1]
+        if current >= latest.expires_at or latest.attempts >= max_attempts:
+            return False
+        if not hmac.compare_digest(latest.code_hash, code_hash):
+            latest.attempts += 1
+            return False
+        latest.consumed_at = current
+        return True
+
+    def set_user_password(
+        self,
+        email: str,
+        password_hash: str,
+        name: str | None = None,
+    ) -> UserRecord:
+        normalized = email.lower()
+        existing = self.users_by_email.get(normalized)
+        if existing and existing.status != "active":
+            raise PermissionError("Account is deactivated")
+        resolved_name = name.strip() if name and name.strip() else (existing.name if existing else normalized.split("@", 1)[0])
+        user = self.upsert_user(normalized, resolved_name)
+        user.password_hash = password_hash
+        user.email_verified = True
         return user
 
     def import_roster_csv(
@@ -207,7 +289,8 @@ class InMemoryAuthStore:
         self.users_by_email.pop(user.email, None)
         self.roster.pop(user.email, None)
         user.email = f"{user.id}@deleted.invalid"
-        user.totp_secret = user.section = user.consent_version = None
+        user.totp_secret = user.section = user.consent_version = user.password_hash = None
+        user.email_verified = False
         self.delete_user_sessions(user_id)
         self.record_audit(
             actor_id=user_id,
@@ -225,6 +308,7 @@ class InMemoryAuthStore:
         user_id: str,
         ttl_seconds: int,
         now: datetime | None = None,
+        totp_verified: bool = False,
     ) -> tuple[str, SessionRecord]:
         current = now or datetime.now(timezone.utc)
         raw_token = secrets.token_urlsafe(32)
@@ -235,6 +319,7 @@ class InMemoryAuthStore:
             csrf_token=secrets.token_urlsafe(24),
             expires_at=current + timedelta(seconds=ttl_seconds),
             last_seen_at=current,
+            totp_verified=totp_verified,
         )
         self.sessions_by_hash[record.token_hash] = record
         return raw_token, record

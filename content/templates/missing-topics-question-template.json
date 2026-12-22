@@ -1,23 +1,5 @@
 [
   {
-    "id": "U1-BOOTH-01",
-    "topic": "U1-BOOTH",
-    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U1-BOOTH (Multiplication and Booth recoding).",
-    "kind": "numeric",
-    "expected": "0",
-    "difficulty": 1,
-    "co": "CO1",
-    "hints": [
-      "[TODO Hint 1: Conceptual recall for Multiplication and Booth recoding]",
-      "[TODO Hint 2: Method / formula hint]",
-      "[TODO Hint 3: Worked intermediate check]",
-      "[TODO Hint 4: Final verification check]"
-    ],
-    "status": "draft",
-    "ai_generated": false,
-    "version": 1
-  },
-  {
     "id": "U1-DIVISION-01",
     "topic": "U1-DIVISION",
     "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U1-DIVISION (Integer division).",
@@ -27,60 +9,6 @@
     "co": "CO1",
     "hints": [
       "[TODO Hint 1: Conceptual recall for Integer division]",
-      "[TODO Hint 2: Method / formula hint]",
-      "[TODO Hint 3: Worked intermediate check]",
-      "[TODO Hint 4: Final verification check]"
-    ],
-    "status": "draft",
-    "ai_generated": false,
-    "version": 1
-  },
-  {
-    "id": "U1-IEEE754-01",
-    "topic": "U1-IEEE754",
-    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U1-IEEE754 (IEEE 754).",
-    "kind": "numeric",
-    "expected": "0",
-    "difficulty": 1,
-    "co": "CO1",
-    "hints": [
-      "[TODO Hint 1: Conceptual recall for IEEE 754]",
-      "[TODO Hint 2: Method / formula hint]",
-      "[TODO Hint 3: Worked intermediate check]",
-      "[TODO Hint 4: Final verification check]"
-    ],
-    "status": "draft",
-    "ai_generated": false,
-    "version": 1
-  },
-  {
-    "id": "U1-KMAP-01",
-    "topic": "U1-KMAP",
-    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U1-KMAP (Karnaugh maps).",
-    "kind": "numeric",
-    "expected": "0",
-    "difficulty": 1,
-    "co": "CO1",
-    "hints": [
-      "[TODO Hint 1: Conceptual recall for Karnaugh maps]",
-      "[TODO Hint 2: Method / formula hint]",
-      "[TODO Hint 3: Worked intermediate check]",
-      "[TODO Hint 4: Final verification check]"
-    ],
-    "status": "draft",
-    "ai_generated": false,
-    "version": 1
-  },
-  {
-    "id": "U1-QM-01",
-    "topic": "U1-QM",
-    "stem": "[FACULTY AUTHORING TODO] Replace with original CS234AI question for U1-QM (Quine–McCluskey).",
-    "kind": "numeric",
-    "expected": "0",
-    "difficulty": 1,
-    "co": "CO1",
-    "hints": [
-      "[TODO Hint 1: Conceptual recall for Quine–McCluskey]",
       "[TODO Hint 2: Method / formula hint]",
       "[TODO Hint 3: Worked intermediate check]",
       "[TODO Hint 4: Final verification check]"

@@ -7,45 +7,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages/engines-py"))
 
 from fastapi.testclient import TestClient
-from test_auth import make_test_app
+from test_auth import make_test_app, register_via_otp
 
 
 class PracticePhase2Tests(unittest.TestCase):
     def setUp(self):
-        self.tokens = {
-            "student-a": {
-                "email": "studenta@rvce.edu.in",
-                "email_verified": True,
-                "hd": "rvce.edu.in",
-                "name": "Student A",
-            },
-            "student-b": {
-                "email": "studentb@rvce.edu.in",
-                "email_verified": True,
-                "hd": "rvce.edu.in",
-                "name": "Student B",
-            },
-            "faculty-tok": {
-                "email": "faculty@rvce.edu.in",
-                "email_verified": True,
-                "hd": "rvce.edu.in",
-                "name": "Faculty",
-            },
-        }
-        self.app, self.store = make_test_app(self.tokens)
+        self.app, self.store = make_test_app()
         self.store.allowlist["faculty@rvce.edu.in"] = "faculty"
 
         self.faculty = TestClient(self.app)
-        fac_login = self.faculty.post("/api/auth/google", json={"id_token": "faculty-tok"})
-        self.fac_csrf = fac_login.json()["csrf_token"]
+        self.fac_csrf = register_via_otp(self.faculty, "faculty@rvce.edu.in", "Faculty")["csrf_token"]
 
         self.student_a = TestClient(self.app)
-        a_login = self.student_a.post("/api/auth/google", json={"id_token": "student-a"})
-        self.a_csrf = a_login.json()["csrf_token"]
+        self.a_csrf = register_via_otp(self.student_a, "studenta@rvce.edu.in", "Student A")["csrf_token"]
 
         self.student_b = TestClient(self.app)
-        b_login = self.student_b.post("/api/auth/google", json={"id_token": "student-b"})
-        self.b_csrf = b_login.json()["csrf_token"]
+        self.b_csrf = register_via_otp(self.student_b, "studentb@rvce.edu.in", "Student B")["csrf_token"]
 
         # Seed a draft question via faculty endpoint, then publish it
         q_payload = {

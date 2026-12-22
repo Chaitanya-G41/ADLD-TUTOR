@@ -75,12 +75,11 @@ export function AdminConsolePage({ session }: { session: AuthSession | null }) {
         <p className="eyebrow">ADMIN CONSOLE · RESTRICTED</p>
         <h1>Admin verification required</h1>
         <p>
-          This console is restricted to verified <code>admin</code> sessions with 2FA TOTP
-          completed.
+          This console is restricted to verified <code>admin</code> sessions.
         </p>
         <div className="controls">
           <Link className="button" to="/login">
-            Sign in / Verify TOTP
+            Sign in as Admin
           </Link>
           <Link className="button secondary" to="/faculty">
             Back to Faculty Home
@@ -337,7 +336,7 @@ export function AdminConsolePage({ session }: { session: AuthSession | null }) {
         <p style={{ fontSize: 13, marginTop: 4 }}>
           <strong>TA (Teaching Assistant):</strong> verifies Doubt Hub replies and moderates
           flagged posts. <strong>Faculty:</strong> manages questions, insights, coursework,
-          and pre-lab readiness. <strong>Admin:</strong> full governance + TOTP 2FA.
+          and pre-lab readiness. <strong>Admin:</strong> full course governance.
         </p>
         <form onSubmit={handleAddAllowlist} className="controls">
           <label className="field" style={{ flex: 1 }}>

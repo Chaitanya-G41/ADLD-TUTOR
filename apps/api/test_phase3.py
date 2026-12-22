@@ -9,37 +9,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages/engines-p
 
 from fastapi.testclient import TestClient
 from content import Question
-from test_auth import make_test_app
-from totp import _totp_at
+from test_auth import make_test_app, register_via_otp
 
 
 class Phase3Tests(unittest.TestCase):
     def setUp(self):
-        self.tokens = {
-            "s1": {"email": "s1@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Student One"},
-            "s2": {"email": "s2@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Student Two"},
-            "s3": {"email": "s3@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Student Three"},
-            "ta": {"email": "ta@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Senior TA"},
-            "admin": {"email": "admin@rvce.edu.in", "email_verified": True, "hd": "rvce.edu.in", "name": "Admin"},
-        }
-        self.app, self.store = make_test_app(self.tokens)
+        self.app, self.store = make_test_app()
         self.store.allowlist["ta@rvce.edu.in"] = "ta"
 
         self.c1 = TestClient(self.app)
-        self.csrf1 = self.c1.post("/api/auth/google", json={"id_token": "s1"}).json()["csrf_token"]
+        self.csrf1 = register_via_otp(self.c1, "s1@rvce.edu.in", "Student One")["csrf_token"]
         self.c2 = TestClient(self.app)
-        self.csrf2 = self.c2.post("/api/auth/google", json={"id_token": "s2"}).json()["csrf_token"]
+        self.csrf2 = register_via_otp(self.c2, "s2@rvce.edu.in", "Student Two")["csrf_token"]
         self.c3 = TestClient(self.app)
-        self.csrf3 = self.c3.post("/api/auth/google", json={"id_token": "s3"}).json()["csrf_token"]
+        self.csrf3 = register_via_otp(self.c3, "s3@rvce.edu.in", "Student Three")["csrf_token"]
         self.ta = TestClient(self.app)
-        self.ta_csrf = self.ta.post("/api/auth/google", json={"id_token": "ta"}).json()["csrf_token"]
+        self.ta_csrf = register_via_otp(self.ta, "ta@rvce.edu.in", "Senior TA")["csrf_token"]
 
         self.admin = TestClient(self.app)
-        adm_login = self.admin.post("/api/auth/google", json={"id_token": "admin"}).json()
-        self.admin_csrf = adm_login["csrf_token"]
-        adm_user = self.store.users_by_email["admin@rvce.edu.in"]
-        code = _totp_at(adm_user.totp_secret, int(time.time()) // 30)
-        self.admin.post("/api/auth/admin/totp", json={"code": code}, headers={"X-CSRF-Token": self.admin_csrf})
+        self.admin_csrf = register_via_otp(self.admin, "admin@rvce.edu.in", "Admin")["csrf_token"]
 
     def test_doubt_hub_xss_anonymity_moderation_and_reveal(self):
         # Anonymous thread with XSS payload

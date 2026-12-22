@@ -1,4 +1,4 @@
-"""Security, authentication, RBAC, CSRF, TOTP, and audit log tests."""
+"""Security, Email + Password + Email OTP auth, RBAC, CSRF, and audit log tests."""
 import sys
 import time
 import unittest
@@ -15,95 +15,137 @@ from store import InMemoryAuthStore
 from totp import _totp_at
 
 
-def make_test_app(tokens: dict[str, dict], admin_emails: frozenset[str] = frozenset({"admin@rvce.edu.in"})):
+def make_test_app(
+    tokens: dict | None = None,
+    admin_emails: frozenset[str] = frozenset({"admin@rvce.edu.in"}),
+    admin_require_totp: bool = False,
+):
+    del tokens  # Kept optional only for backward compatibility of helper signature.
     settings = Settings(
-        google_client_id="test-client-id",
         database_url="",
         redis_url="",
         public_origin="http://localhost:5173",
         admin_emails=admin_emails,
         cookie_secure=False,
+        admin_require_totp=admin_require_totp,
     )
     store = InMemoryAuthStore(admin_emails=admin_emails)
+    sent_otps: dict[tuple[str, str], str] = {}
 
-    def fake_verifier(token: str, client_id: str) -> dict:
-        if token not in tokens:
-            from fastapi import HTTPException
-            raise HTTPException(status_code=401, detail="Invalid token")
-        return tokens[token]
+    def fake_otp_sender(email: str, code: str, purpose: str, _cfg: Settings) -> dict[str, str]:
+        sent_otps[(email.lower(), purpose)] = code
+        return {"delivered": "console"}
 
-    return (
-        create_app(
-            settings=settings,
-            auth_store=store,
-            practice_store=PracticeStore([]),
-            token_verifier=fake_verifier,
-        ),
-        store,
+    app = create_app(
+        settings=settings,
+        auth_store=store,
+        otp_sender=fake_otp_sender,
+        practice_store=PracticeStore([]),
     )
+    app.state.test_sent_otps = sent_otps
+    return app, store
+
+
+def register_via_otp(
+    client: TestClient,
+    email: str,
+    name: str,
+    password: str = "RvcePass123!",
+):
+    otp_req = client.post("/api/auth/otp/request", json={"email": email, "purpose": "register"})
+    assert otp_req.status_code == 200, otp_req.text
+    code = client.app.state.test_sent_otps[(email.lower(), "register")]
+    res = client.post(
+        "/api/auth/register",
+        json={
+            "email": email,
+            "name": name,
+            "otp": code,
+            "password": password,
+            "dpdp_accepted": True,
+        },
+    )
+    assert res.status_code == 200, res.text
+    return res.json()
 
 
 class AuthSecurityTests(unittest.TestCase):
     def setUp(self):
-        self.tokens = {
-            "student-tok": {
-                "email": "student@rvce.edu.in",
-                "email_verified": True,
-                "hd": "rvce.edu.in",
-                "name": "Junior Student",
-            },
-            "faculty-tok": {
-                "email": "faculty@rvce.edu.in",
-                "email_verified": True,
-                "hd": "rvce.edu.in",
-                "name": "Faculty Member",
-            },
-            "admin-tok": {
-                "email": "admin@rvce.edu.in",
-                "email_verified": True,
-                "hd": "rvce.edu.in",
-                "name": "Site Admin",
-            },
-            "wrong-domain": {
-                "email": "user@gmail.com",
-                "email_verified": True,
-                "hd": "gmail.com",
-                "name": "Outsider",
-            },
-            "substring-domain": {
-                "email": "user@rvce.edu.in.evil.com",
-                "email_verified": True,
-                "hd": "rvce.edu.in",
-                "name": "Spoof",
-            },
-            "wrong-hd": {
-                "email": "user@rvce.edu.in",
-                "email_verified": True,
-                "hd": "other.edu",
-                "name": "Wrong HD",
-            },
-            "unverified": {
-                "email": "user@rvce.edu.in",
-                "email_verified": False,
-                "hd": "rvce.edu.in",
-                "name": "Unverified",
-            },
-        }
-        self.app, self.store = make_test_app(self.tokens)
+        self.app, self.store = make_test_app()
         self.client = TestClient(self.app)
 
-    def test_domain_and_claim_restrictions(self):
-        self.assertEqual(self.client.post("/api/auth/google", json={"id_token": "wrong-domain"}).status_code, 403)
-        self.assertEqual(self.client.post("/api/auth/google", json={"id_token": "substring-domain"}).status_code, 403)
-        self.assertEqual(self.client.post("/api/auth/google", json={"id_token": "wrong-hd"}).status_code, 403)
-        self.assertEqual(self.client.post("/api/auth/google", json={"id_token": "unverified"}).status_code, 401)
+    def test_domain_otp_and_password_restrictions(self):
+        for bad_email in ("user@gmail.com", "user@rvce.edu.in.evil.com"):
+            self.assertEqual(
+                self.client.post("/api/auth/otp/request", json={"email": bad_email, "purpose": "register"}).status_code,
+                403,
+            )
+            self.assertEqual(
+                self.client.post("/api/auth/login", json={"email": bad_email, "password": "Password123!"}).status_code,
+                403,
+            )
+
+        # Request OTP for valid RVCE email, test wrong OTP + lockout + weak password
+        self.assertEqual(
+            self.client.post("/api/auth/otp/request", json={"email": "student@rvce.edu.in", "purpose": "register"}).status_code,
+            200,
+        )
+        # Weak password rejected
+        self.assertEqual(
+            self.client.post(
+                "/api/auth/register",
+                json={
+                    "email": "student@rvce.edu.in",
+                    "name": "Junior",
+                    "otp": self.app.state.test_sent_otps[("student@rvce.edu.in", "register")],
+                    "password": "short",
+                    "dpdp_accepted": True,
+                },
+            ).status_code,
+            422,
+        )
+        # 5 wrong OTP attempts exhaust challenge even if real OTP entered afterwards
+        for _ in range(5):
+            r = self.client.post(
+                "/api/auth/register",
+                json={
+                    "email": "student@rvce.edu.in",
+                    "name": "Junior",
+                    "otp": "000000",
+                    "password": "RvcePassword123!",
+                    "dpdp_accepted": True,
+                },
+            )
+            self.assertEqual(r.status_code, 401)
+        real_code = self.app.state.test_sent_otps[("student@rvce.edu.in", "register")]
+        self.assertEqual(
+            self.client.post(
+                "/api/auth/register",
+                json={
+                    "email": "student@rvce.edu.in",
+                    "name": "Junior",
+                    "otp": real_code,
+                    "password": "RvcePassword123!",
+                    "dpdp_accepted": True,
+                },
+            ).status_code,
+            401,
+        )
 
     def test_student_rbac_and_csrf(self):
-        login = self.client.post("/api/auth/google", json={"id_token": "student-tok"})
-        self.assertEqual(login.status_code, 200)
-        body = login.json()
+        body = register_via_otp(self.client, "student@rvce.edu.in", "Junior Student")
         self.assertEqual(body["user"]["role"], "student")
         csrf = body["csrf_token"]
+
+        # Wrong password rejected on login
+        other = TestClient(self.app)
+        self.assertEqual(
+            other.post("/api/auth/login", json={"email": "student@rvce.edu.in", "password": "WrongPassword!"}).status_code,
+            401,
+        )
+        # Valid password login succeeds
+        ok_login = other.post("/api/auth/login", json={"email": "student@rvce.edu.in", "password": "RvcePass123!"})
+        self.assertEqual(ok_login.status_code, 200)
 
         # Student cannot call faculty or admin routes
         self.assertEqual(self.client.get("/api/faculty/health").status_code, 403)
@@ -111,57 +153,62 @@ class AuthSecurityTests(unittest.TestCase):
 
         # State-changing request without CSRF fails
         self.assertEqual(
-            self.client.post("/api/auth/onboarding", json={"section": "3A"}).status_code,
+            self.client.post("/api/auth/onboarding", json={"section": "CD"}).status_code,
             403,
         )
-        # With CSRF succeeds
         ok = self.client.post(
             "/api/auth/onboarding",
-            json={"section": "3A"},
+            json={"section": "CD"},
             headers={"X-CSRF-Token": csrf},
         )
         self.assertEqual(ok.status_code, 200)
-        self.assertEqual(ok.json()["section"], "3A")
+        self.assertEqual(ok.json()["section"], "CD")
 
-    def test_admin_totp_allowlist_audit_and_deactivation(self):
-        # Login as admin
-        login = self.client.post("/api/auth/google", json={"id_token": "admin-tok"})
-        self.assertEqual(login.status_code, 200)
-        csrf = login.json()["csrf_token"]
-        self.assertTrue(login.json()["user"]["needs_totp"])
+    def test_admin_allowlist_password_reset_and_deactivation(self):
+        # Register admin (Option 2: password + Email OTP at setup, no Authenticator app required on login)
+        admin_body = register_via_otp(self.client, "admin@rvce.edu.in", "Site Admin")
+        csrf = admin_body["csrf_token"]
+        self.assertFalse(admin_body["user"]["needs_totp"])
+        self.assertEqual(self.client.get("/api/admin/allowlist").status_code, 200)
 
-        # Admin endpoints blocked until TOTP verified
-        self.assertEqual(self.client.get("/api/admin/allowlist").status_code, 403)
+        # Student registers first, then Admin promotes them to faculty
+        faculty_client = TestClient(self.app)
+        fac_reg = register_via_otp(faculty_client, "faculty@rvce.edu.in", "Faculty Member")
+        self.assertEqual(fac_reg["user"]["role"], "student")
+        self.assertEqual(faculty_client.get("/api/faculty/health").status_code, 403)
 
-        admin_user = self.store.users_by_email["admin@rvce.edu.in"]
-        code = _totp_at(admin_user.totp_secret, int(time.time()) // 30)
-        totp_res = self.client.post(
-            "/api/auth/admin/totp",
-            json={"code": code},
-            headers={"X-CSRF-Token": csrf},
-        )
-        self.assertEqual(totp_res.status_code, 200)
-
-        # Promote faculty via allowlist and verify audit log
         add_res = self.client.post(
             "/api/admin/allowlist",
             json={"email": "faculty@rvce.edu.in", "role": "faculty"},
             headers={"X-CSRF-Token": csrf},
         )
         self.assertEqual(add_res.status_code, 200)
+        self.assertEqual(faculty_client.get("/api/faculty/health").status_code, 200)
 
         audit_res = self.client.get("/api/admin/audit-log")
         self.assertEqual(audit_res.status_code, 200)
-        self.assertEqual(audit_res.json()["entries"][0]["action"], "allowlist.set")
+        self.assertIn("allowlist.set", [e["action"] for e in audit_res.json()["entries"]])
 
-        # Faculty client logs in and accesses faculty endpoint
-        faculty_client = TestClient(self.app)
-        fac_login = faculty_client.post("/api/auth/google", json={"id_token": "faculty-tok"})
-        self.assertEqual(fac_login.json()["user"]["role"], "faculty")
-        self.assertEqual(faculty_client.get("/api/faculty/health").status_code, 200)
+        # Faculty resets password via Email OTP
+        reset_req = faculty_client.post("/api/auth/otp/request", json={"email": "faculty@rvce.edu.in", "purpose": "reset"})
+        self.assertEqual(reset_req.status_code, 200)
+        reset_code = self.app.state.test_sent_otps[("faculty@rvce.edu.in", "reset")]
+        reset_res = faculty_client.post(
+            "/api/auth/password/reset",
+            json={"email": "faculty@rvce.edu.in", "otp": reset_code, "new_password": "NewFacultyPass!99"},
+        )
+        self.assertEqual(reset_res.status_code, 200)
+        self.assertEqual(
+            TestClient(self.app).post("/api/auth/login", json={"email": "faculty@rvce.edu.in", "password": "RvcePass123!"}).status_code,
+            401,
+        )
+        self.assertEqual(
+            TestClient(self.app).post("/api/auth/login", json={"email": "faculty@rvce.edu.in", "password": "NewFacultyPass!99"}).status_code,
+            200,
+        )
 
         # Admin deactivates faculty -> faculty immediately loses access
-        fac_id = fac_login.json()["user"]["id"]
+        fac_id = fac_reg["user"]["id"]
         deact = self.client.post(
             f"/api/admin/users/{fac_id}/deactivate",
             headers={"X-CSRF-Token": csrf},
@@ -169,9 +216,23 @@ class AuthSecurityTests(unittest.TestCase):
         self.assertEqual(deact.status_code, 200)
         self.assertEqual(faculty_client.get("/api/faculty/health").status_code, 401)
         self.assertEqual(
-            faculty_client.post("/api/auth/google", json={"id_token": "faculty-tok"}).status_code,
+            faculty_client.post("/api/auth/login", json={"email": "faculty@rvce.edu.in", "password": "NewFacultyPass!99"}).status_code,
             403,
         )
+
+    def test_optional_admin_totp_flag(self):
+        app, store = make_test_app(admin_require_totp=True)
+        client = TestClient(app)
+        body = register_via_otp(client, "admin@rvce.edu.in", "Strict Admin")
+        self.assertTrue(body["user"]["needs_totp"])
+        self.assertEqual(client.get("/api/admin/allowlist").status_code, 403)
+        admin_user = store.users_by_email["admin@rvce.edu.in"]
+        code = _totp_at(admin_user.totp_secret, int(time.time()) // 30)
+        self.assertEqual(
+            client.post("/api/auth/admin/totp", json={"code": code}, headers={"X-CSRF-Token": body["csrf_token"]}).status_code,
+            200,
+        )
+        self.assertEqual(client.get("/api/admin/allowlist").status_code, 200)
 
 
 if __name__ == "__main__":

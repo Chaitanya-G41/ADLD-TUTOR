@@ -23,7 +23,7 @@ export async function fetchAnnouncements(): Promise<AnnouncementsFetchResult> {
         items: [],
         fromBackend: false,
         status: 'unauthenticated',
-        error: 'Sign in with your RVCE Google account to load announcements.',
+        error: 'Sign in with your RVCE account to load announcements.',
       };
     }
     if (res.status === 404 || res.status === 501) {

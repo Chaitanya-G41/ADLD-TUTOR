@@ -211,7 +211,7 @@ export async function fetchDoubtThreads(
         threads: [],
         fromBackend: false,
         status: 'unauthenticated',
-        error: 'Sign in with your RVCE Google account to load Doubt Hub threads.',
+        error: 'Sign in with your RVCE account to load Doubt Hub threads.',
       };
     }
     if (res.status === 404 || res.status === 501) {

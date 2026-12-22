@@ -30,8 +30,13 @@ class AuditRegressionTests(unittest.TestCase):
 
     def test_quarantine(self):
         questions = load_questions(ROOT / "content/seed/questions.json")
-        self.assertEqual(len(questions), 151)
-        self.assertEqual(PracticeStore(questions).list_published(), [])
+        self.assertEqual(len(questions), 209)
+        legacy_unreviewed = [q for q in questions if "-U0" not in q.id]
+        authored = [q for q in questions if "-U0" in q.id]
+        self.assertEqual(len(legacy_unreviewed), 151)
+        self.assertEqual(PracticeStore(legacy_unreviewed).list_published(), [])
+        self.assertEqual(len(authored), 58)
+        self.assertEqual(len(PracticeStore(authored).list_published()), 58)
         self.assertTrue(grade("choice", "True", "true")["correct"])
 
     def test_rotation_review_and_hint_reset(self):

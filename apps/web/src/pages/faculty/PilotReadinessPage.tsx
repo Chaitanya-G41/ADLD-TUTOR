@@ -60,7 +60,6 @@ export function PilotReadinessPage({ session }: { session: AuthSession | null })
   const [summary, setSummary] = useState('');
   const [authReadiness, setAuthReadiness] = useState<AuthReadiness | null>(null);
   const [publishedQuestionCount, setPublishedQuestionCount] = useState<number | null>(null);
-  const hasGoogleClientId = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim());
 
   useEffect(() => {
     fetchAuthReadiness().then(setAuthReadiness);
@@ -162,8 +161,8 @@ export function PilotReadinessPage({ session }: { session: AuthSession | null })
           <span className={`badge ${authReadiness?.backendReachable ? 'success' : 'warn'}`}>
             Backend /readiness: {authReadiness?.backendReachable ? 'Reachable' : 'Unreachable'}
           </span>
-          <span className={`badge ${hasGoogleClientId ? 'success' : 'warn'}`}>
-            VITE_GOOGLE_CLIENT_ID: {hasGoogleClientId ? 'Configured' : 'Missing (.env)'}
+          <span className="badge success">
+            Auth: RVCE Email + Password + Email OTP
           </span>
           <span className={`badge ${publishedQuestionCount !== null ? 'success' : 'neutral'}`}>
             Published Question Bank: {publishedQuestionCount ?? 'Unavailable'}
