@@ -234,6 +234,36 @@ class AuthSecurityTests(unittest.TestCase):
         )
         self.assertEqual(client.get("/api/admin/allowlist").status_code, 200)
 
+    def test_https_otp_delivery(self):
+        from unittest.mock import MagicMock, patch
+        from password_otp import send_otp_email
+
+        mock_resp = MagicMock(status_code=200)
+        mock_resp.json.return_value = {"ok": True}
+        with patch("password_otp.requests.post", return_value=mock_resp) as post:
+            cfg = Settings(
+                database_url="",
+                redis_url="",
+                public_origin="https://adld-tutor.vercel.app",
+                admin_emails=frozenset(),
+                cookie_secure=True,
+                email_webhook_url="https://script.google.com/macros/s/test/exec",
+                email_webhook_secret="sec",
+            )
+            self.assertEqual(send_otp_email("u@rvce.edu.in", "123456", "register", cfg)["delivered"], "webhook")
+            self.assertEqual(post.call_args.kwargs["json"]["secret"], "sec")
+
+            cfg_brevo = Settings(
+                database_url="",
+                redis_url="",
+                public_origin="https://adld-tutor.vercel.app",
+                admin_emails=frozenset(),
+                cookie_secure=True,
+                brevo_api_key="xkeysib-test",
+                smtp_from="ADLD Tutor <test@gmail.com>",
+            )
+            self.assertEqual(send_otp_email("u@rvce.edu.in", "123456", "reset", cfg_brevo)["delivered"], "brevo")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,13 @@
 """Password hashing (PBKDF2-HMAC-SHA256) and @rvce.edu.in Email OTP delivery."""
 from email.message import EmailMessage
+from email.utils import parseaddr
 import hashlib
 import hmac
+import logging
 import secrets
 import smtplib
 from fastapi import HTTPException
+import requests
 
 from config import ALLOWED_DOMAIN, Settings
 
@@ -76,6 +79,56 @@ def send_otp_email(email: str, code: str, purpose: str, settings: Settings) -> d
         "This code expires in 10 minutes. Do not share it with anyone."
     )
 
+    if settings.email_webhook_url:
+        try:
+            resp = requests.post(
+                settings.email_webhook_url,
+                json={
+                    "to": email,
+                    "subject": subject,
+                    "body": body,
+                    "secret": settings.email_webhook_secret,
+                },
+                timeout=12,
+                allow_redirects=True,
+            )
+            if resp.status_code >= 400:
+                raise RuntimeError(f"Webhook HTTP {resp.status_code}")
+            try:
+                payload = resp.json()
+                if isinstance(payload, dict) and payload.get("ok") is False:
+                    raise RuntimeError(payload.get("error") or "Webhook rejected email")
+            except ValueError:
+                pass
+        except Exception as exc:
+            logging.warning("Webhook OTP delivery failed: %s", exc)
+            raise HTTPException(status_code=502, detail="Could not deliver OTP email") from exc
+        return {"delivered": "webhook"}
+
+    if settings.brevo_api_key:
+        sender_name, sender_addr = parseaddr(settings.smtp_from or settings.smtp_user or f"no-reply@{ALLOWED_DOMAIN}")
+        try:
+            resp = requests.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={
+                    "api-key": settings.brevo_api_key,
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "sender": {"name": sender_name or "ADLD Tutor", "email": sender_addr},
+                    "to": [{"email": email}],
+                    "subject": subject,
+                    "textContent": body,
+                },
+                timeout=12,
+            )
+            if resp.status_code >= 400:
+                raise RuntimeError(f"Brevo HTTP {resp.status_code}: {resp.text[:200]}")
+        except Exception as exc:
+            logging.warning("Brevo OTP delivery failed: %s", exc)
+            raise HTTPException(status_code=502, detail="Could not deliver OTP email") from exc
+        return {"delivered": "brevo"}
+
     if settings.smtp_host:
         msg = EmailMessage()
         msg["Subject"] = subject
@@ -96,13 +149,14 @@ def send_otp_email(email: str, code: str, purpose: str, settings: Settings) -> d
                         client.login(settings.smtp_user, settings.smtp_password)
                     client.send_message(msg)
         except Exception as exc:
+            logging.warning("SMTP OTP delivery failed: %s", exc)
             raise HTTPException(status_code=502, detail="Could not deliver OTP email") from exc
         return {"delivered": "smtp"}
 
     if settings.public_origin.startswith("https://"):
         raise HTTPException(
             status_code=503,
-            detail="Email OTP delivery (SMTP_HOST) is not configured on this server",
+            detail="Email OTP delivery is not configured on this server",
         )
 
     print(f"[ADLD OTP] ({purpose}) {email} -> {code}", flush=True)

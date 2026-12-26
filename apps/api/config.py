@@ -32,6 +32,9 @@ class Settings:
     smtp_password: str = ""
     smtp_from: str = ""
     smtp_use_tls: bool = True
+    email_webhook_url: str = ""
+    email_webhook_secret: str = ""
+    brevo_api_key: str = ""
     session_ttl_seconds: int = 60 * 60 * 24 * 7  # 7 days absolute
     idle_timeout_seconds: int = 60 * 60 * 4      # 4 hours idle
 
@@ -57,4 +60,7 @@ def load_settings() -> Settings:
         smtp_password=os.getenv("SMTP_PASSWORD", ""),
         smtp_from=os.getenv("SMTP_FROM", "").strip(),
         smtp_use_tls=os.getenv("SMTP_USE_TLS", "true").strip().lower() != "false",
+        email_webhook_url=os.getenv("EMAIL_WEBHOOK_URL", "").strip(),
+        email_webhook_secret=os.getenv("EMAIL_WEBHOOK_SECRET", "").strip(),
+        brevo_api_key=os.getenv("BREVO_API_KEY", "").strip(),
     )

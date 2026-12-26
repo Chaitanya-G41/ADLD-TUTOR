@@ -739,7 +739,11 @@ def create_app(
         if principal.role == "admin":
             if resolved_settings.admin_require_totp and not principal.totp_verified:
                 raise HTTPException(status_code=403, detail="Verify administrator sign-in first")
-            services = {"smtpConfigured": bool(resolved_settings.smtp_host),
+            services = {"smtpConfigured": bool(
+                resolved_settings.smtp_host
+                or resolved_settings.email_webhook_url
+                or resolved_settings.brevo_api_key
+            ),
                         "postgres": False, "redis": False}
             if records.factory:
                 services["postgres"] = bool(records._execute("SELECT 1"))
