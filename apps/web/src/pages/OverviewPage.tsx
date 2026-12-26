@@ -23,9 +23,19 @@ export function OverviewPage({ session }: { session: AuthSession | null }) {
       </div>
     </section>
   );
-  if (result?.error) return <p role="alert">{result.error}</p>;
+  if (result?.error) return (
+    <section className="card">
+      <h1>Course overview</h1>
+      <p role="alert">{result.error}</p>
+    </section>
+  );
   const data = result?.data;
-  if (!data) return <p role="status">Loading your course data...</p>;
+  if (!data) return (
+    <section className="card">
+      <h1>Course overview</h1>
+      <p role="status">Loading your course data...</p>
+    </section>
+  );
   if (data.health) return (
     <section className="card">
       <h1>System health</h1>

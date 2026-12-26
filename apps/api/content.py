@@ -37,4 +37,11 @@ def load_questions(path: Path):
 
 
 def public_question(question: Question):
-    return question.model_dump(exclude={'expected', 'hints'})
+    data = question.model_dump(exclude={'expected', 'hints'})
+    if (
+        question.kind == 'choice'
+        and isinstance(question.expected, str)
+        and question.expected.strip().lower() in {'true', 'false'}
+    ):
+        data['choices'] = ['True', 'False']
+    return data

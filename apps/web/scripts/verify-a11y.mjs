@@ -55,6 +55,19 @@ function startServer() {
           return res.end(JSON.stringify(QUESTIONS));
         }
         if (url.pathname === '/api/notifications') return res.end(JSON.stringify({ notifications: [] }));
+        if (url.pathname === '/api/overview') {
+          return res.end(JSON.stringify({
+            status: {},
+            mastery: {},
+            due: [],
+            assignments: [],
+            announcements: [],
+            notebook: [],
+            prelabs: [],
+            queues: { questions: 0, videos: 0, moderation: 0, unanswered: 0 },
+            sections: ['3A'],
+          }));
+        }
         if (url.pathname === '/api/practice/mastery' || url.pathname === '/api/practice/reviews' || url.pathname === '/api/faculty/co-attainment') {
           return res.end(JSON.stringify([]));
         }

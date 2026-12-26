@@ -241,8 +241,29 @@ export function QuestionRenderer({
   if (format === 'mcq') {
     const selected = typeof value === 'string' ? value : '';
     const parsedFromStem = parseMcqFromStem(question.stem);
-    const options =
-      question.choices && question.choices.length > 0
+    const expectedIsTf =
+      typeof question.expected === 'string' &&
+      /^(true|false)$/i.test(question.expected.trim());
+    const stemAsksTf = /\btrue\s*(?:or|\/)\s*false\b|\(t\/f\)/i.test(question.stem);
+    const parsedIsTf =
+      parsedFromStem.options.length === 2 &&
+      parsedFromStem.options.every((o) => /^(true|false)$/i.test(o.label.trim()));
+    const choicesIsTf =
+      Boolean(question.choices) &&
+      question.choices!.length === 2 &&
+      question.choices!.every((c) => /^(true|false)$/i.test(c.trim()));
+
+    const isTrueFalse =
+      choicesIsTf ||
+      (expectedIsTf && (parsedFromStem.options.length === 0 || parsedIsTf)) ||
+      (parsedFromStem.options.length === 0 && stemAsksTf);
+
+    const options = isTrueFalse
+      ? [
+          { value: 'True', letter: '', label: 'True' },
+          { value: 'False', letter: '', label: 'False' },
+        ]
+      : question.choices && question.choices.length > 0
         ? question.choices.map((c, idx) => ({
             value: c,
             letter: String.fromCharCode(65 + idx),
@@ -256,33 +277,40 @@ export function QuestionRenderer({
 
     return (
       <fieldset className="choice-list" disabled={disabled}>
-        <legend className="sr-only">Choose one answer</legend>
+        <legend className="sr-only">
+          {isTrueFalse ? 'Choose True or False' : 'Choose one answer'}
+        </legend>
         {options.length === 0 ? (
           <label className="field">
-            Answer choice
+            Your answer
             <input
               type="text"
               value={selected}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="Enter choice (e.g. A, B, C, or D)"
+              placeholder="Enter your answer"
             />
           </label>
         ) : (
-          options.map((opt) => (
-            <label
-              key={opt.letter}
-              className={`choice-item ${selected === opt.value ? 'selected' : ''}`}
-            >
-              <input
-                type="radio"
-                name={`q-${question.id}`}
-                checked={selected === opt.value}
-                onChange={() => onChange(opt.value)}
-              />
-              <span className="badge neutral">{opt.letter}</span>
-              <span>{opt.label}</span>
-            </label>
-          ))
+          options.map((opt) => {
+            const checked = isTrueFalse
+              ? selected.trim().toLowerCase() === opt.value.toLowerCase()
+              : selected === opt.value;
+            return (
+              <label
+                key={opt.value}
+                className={`choice-item ${checked ? 'selected' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name={`q-${question.id}`}
+                  checked={checked}
+                  onChange={() => onChange(opt.value)}
+                />
+                {opt.letter && <span className="badge neutral">{opt.letter}</span>}
+                <span>{opt.label}</span>
+              </label>
+            );
+          })
         )}
       </fieldset>
     );

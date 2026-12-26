@@ -1777,3 +1777,25 @@ textarea {
     animation: none !important;
   }
 }
+
+.file-dropzone {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  padding: 20px 16px;
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  background: var(--surface-muted);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.file-dropzone:hover,
+.file-dropzone:focus-within,
+.file-dropzone.is-drag-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}

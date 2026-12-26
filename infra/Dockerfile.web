@@ -5,7 +5,6 @@ RUN npm ci
 COPY apps/web ./
 COPY packages/engines-ts /app/packages/engines-ts
 COPY content/seed /app/content/seed
-ARG VITE_GOOGLE_CLIENT_ID
 RUN npm run build
 
 FROM caddy:2-alpine

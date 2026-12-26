@@ -379,7 +379,7 @@ export function PracticeWorkspace({
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
   const stemPrompt = activeQuestion
-    ? activeQuestion.kind === 'choice' && (!activeQuestion.choices || activeQuestion.choices.length === 0)
+    ? activeQuestion.kind === 'choice'
       ? parseMcqFromStem(activeQuestion.stem).prompt
       : activeQuestion.stem
     : '';

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   fetchFacultyQuestions,
@@ -14,6 +14,7 @@ import {
 } from '../../components/practice/QuestionRenderer';
 import { allTopics, misconceptions } from '../../content';
 import { refreshNotifications } from '../../services/notifications';
+import { normalizeAnyCsvForBackend } from '../../utils/csvQuestionImport';
 import type {
   AuthSession,
   CourseOutcome,
@@ -73,8 +74,11 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
   const [previewAnswer, setPreviewAnswer] = useState<string | string[]>('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showExport, setShowExport] = useState(false);
+  const [showExport, setShowExport] = useState(true);
   const [csvText, setCsvText] = useState('');
+  const [dragActive, setDragActive] = useState(false);
+  const [bulkStatus, setBulkStatus] = useState<{ kind: 'success' | 'danger'; text: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function reloadQuestions() {
     setLoading(true);
@@ -260,23 +264,80 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
     setMessage(null);
   }
 
-  async function handleCsvImport() {
+  async function importCsvString(rawCsv: string, sourceLabel?: string) {
     setError(null);
     setMessage(null);
-    if (!csvText.trim()) {
-      setError('Paste CSV rows before importing.');
+    setBulkStatus(null);
+    const cleaned = rawCsv.replace(/^\uFEFF/, '').trim();
+    if (!cleaned) {
+      const msg = 'Paste or drop a non-empty CSV file before importing.';
+      setError(msg);
+      setBulkStatus({ kind: 'danger', text: msg });
+      return;
+    }
+    const normalized = normalizeAnyCsvForBackend(cleaned, questions);
+    if (!normalized.ok || !normalized.canonicalCsv) {
+      const msg = normalized.error ?? 'Could not understand this CSV format.';
+      setError(msg);
+      setBulkStatus({ kind: 'danger', text: msg });
       return;
     }
     setSaving(true);
-    const res = await importFacultyCsv(csvText);
+    const res = await importFacultyCsv(normalized.canonicalCsv);
     setSaving(false);
     if (!res.ok) {
-      setError(res.error ?? 'CSV import failed.');
+      const msg = res.error ?? 'CSV import failed.';
+      setError(msg);
+      setBulkStatus({ kind: 'danger', text: msg });
       return;
     }
     setCsvText('');
     await reloadQuestions();
-    setMessage(`Imported ${res.imported ?? 0} question(s) into the backend question bank.`);
+    const okMsg = `Imported ${res.imported ?? 0} question(s)${sourceLabel ? ` from ${sourceLabel}` : ''} into Backend Question Bank (as draft). Click Publish below to make them visible in Practice.`;
+    setMessage(okMsg);
+    setBulkStatus({ kind: 'success', text: okMsg });
+  }
+
+  async function handleCsvImport() {
+    await importCsvString(csvText);
+  }
+
+  async function handleBulkFile(file: File) {
+    setBulkStatus(null);
+    try {
+      const name = file.name.toLowerCase();
+      const raw = (await file.text()).replace(/^\uFEFF/, '');
+      if (name.endsWith('.json') || raw.trimStart().startsWith('[')) {
+        await handleImportJson(raw);
+        return;
+      }
+      if (name.endsWith('.csv') || file.type.includes('csv') || raw.includes(',') || raw.includes(';')) {
+        setCsvText(raw);
+        await importCsvString(raw, file.name);
+        return;
+      }
+      const msg = `Unsupported file "${file.name}". Please drop a .csv or .json question file.`;
+      setError(msg);
+      setBulkStatus({ kind: 'danger', text: msg });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to read uploaded file.';
+      setError(msg);
+      setBulkStatus({ kind: 'danger', text: msg });
+    }
+  }
+
+  function handleDownloadSampleCsv() {
+    const sample = [
+      'id,topic,stem,kind,expected,difficulty,co,hint1,hint2,hint3,hint4',
+      'U1-SIGNED-SAMPLE1,U1-SIGNED,"Convert +5 to 4-bit 2\'s complement binary.",binary,0101,1,CO1,"Write +5 in binary","Pad to 4 bits","Positive MSB is 0","Answer is 0101"',
+    ].join('\n') + '\n';
+    const blob = new Blob([sample], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'adld-question-template.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function handleImportJson(text: string) {
@@ -304,10 +365,14 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
       }
       setSaving(false);
       await reloadQuestions();
-      setMessage(`Upserted ${importedCount} / ${valid.length} question(s) to backend.`);
+      const okMsg = `Upserted ${importedCount} / ${valid.length} question(s) to backend.`;
+      setMessage(okMsg);
+      setBulkStatus({ kind: 'success', text: okMsg });
     } catch (err) {
       setSaving(false);
-      setError(err instanceof Error ? err.message : 'Invalid JSON file.');
+      const errMsg = err instanceof Error ? err.message : 'Invalid JSON file.';
+      setError(errMsg);
+      setBulkStatus({ kind: 'danger', text: errMsg });
     }
   }
 
@@ -694,14 +759,113 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
 
           {showExport && (
             <section className="card" style={{ margin: 0 }}>
-              <p className="eyebrow">BULK IMPORT &amp; JSON EXPORT</p>
-              <h3>Backend CSV Import + Seed JSON Validator</h3>
+              <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+                <div>
+                  <p className="eyebrow" style={{ marginBottom: 2 }}>BULK IMPORT &amp; JSON EXPORT</p>
+                  <h3 style={{ margin: 0 }}>Upload CSV or JSON to Backend Question Bank</h3>
+                </div>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={handleDownloadSampleCsv}
+                >
+                  Download sample CSV
+                </button>
+              </div>
               <p style={{ fontSize: 13 }}>
-                Paste CSV rows (<code>id,topic,stem,kind,expected,difficulty,co,hint1,hint2,hint3,hint4</code>)
-                or import/export strict <code>apps/api/content.py</code> JSON.
+                Drag &amp; drop a <code>.csv</code> (with columns{' '}
+                <code>id,topic,stem,kind,expected,difficulty,co,hint1,hint2,hint3,hint4</code>) or{' '}
+                <code>.json</code> file below—questions extract directly into{' '}
+                <strong>Backend Question Bank</strong> as drafts ready to publish.
               </p>
+
+              <div
+                className={`file-dropzone ${dragActive ? 'is-drag-active' : ''}`}
+                style={{ marginBottom: 14 }}
+                onClick={() => {
+                  if (!saving) fileInputRef.current?.click();
+                }}
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setDragActive(true);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+                  setDragActive(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setDragActive(false);
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setDragActive(false);
+                  const file = e.dataTransfer?.files?.[0];
+                  if (file) {
+                    void handleBulkFile(file);
+                  } else {
+                    setBulkStatus({
+                      kind: 'danger',
+                      text: 'No readable file detected in drop. Please drop a .csv or .json file from your computer or click Browse file.',
+                    });
+                  }
+                }}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="sr-only file-dropzone-input"
+                  aria-label="Upload CSV or JSON question file"
+                  accept=".csv,.json,text/csv,application/json,application/vnd.ms-excel"
+                  disabled={saving}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) void handleBulkFile(file);
+                  }}
+                />
+                <strong>
+                  {saving
+                    ? 'Extracting & uploading questions...'
+                    : dragActive
+                      ? 'Drop your CSV or JSON file here'
+                      : 'Drag & drop a .csv or .json file here'}
+                </strong>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={saving}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    fileInputRef.current?.click();
+                  }}
+                >
+                  Browse .csv / .json file
+                </button>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  Uploaded questions appear immediately in Backend Question Bank below
+                </span>
+              </div>
+
+              {bulkStatus && (
+                <div
+                  className={`notice ${bulkStatus.kind}`}
+                  role={bulkStatus.kind === 'danger' ? 'alert' : 'status'}
+                  style={{ marginBottom: 14 }}
+                >
+                  <p>{bulkStatus.text}</p>
+                </div>
+              )}
+
               <label className="field">
-                CSV rows
+                Or paste CSV rows manually
                 <textarea
                   rows={4}
                   className="mono"
@@ -721,22 +885,13 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
                 </button>
               </div>
 
-              <textarea
-                rows={5}
-                className="mono"
-                readOnly
-                value={serializeToBackendJson(questions.length ? questions : [previewQuestion])}
-              />
-              <label className="field" style={{ marginTop: 12 }}>
-                Import JSON file to backend
-                <input
-                  type="file"
-                  accept="application/json"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    file.text().then(handleImportJson);
-                  }}
+              <label className="field">
+                Seed JSON Export (read-only)
+                <textarea
+                  rows={5}
+                  className="mono"
+                  readOnly
+                  value={serializeToBackendJson(questions.length ? questions : [previewQuestion])}
                 />
               </label>
             </section>
