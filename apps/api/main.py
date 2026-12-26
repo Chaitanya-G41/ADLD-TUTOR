@@ -1,6 +1,7 @@
 """FastAPI application for ADLD Tutor and Virtual Lab."""
 import json
 import asyncio
+import logging
 import sys
 from pathlib import Path
 from typing import Callable, Literal
@@ -285,14 +286,15 @@ class AllowlistEntryRequest(BaseModel):
 
 
 def _enforce_rate_limit(request: Request, response: Response, name: str, key: str) -> None:
-    """Apply a named rate limiter to the current request (best-effort)."""
+    """Apply a named rate limiter to the current request (falls back to memory on transient Redis error)."""
     limiter = request.app.state.rate_limiters.get(name)
     if limiter is None:
         return
     try:
         allowed, remaining = limiter.is_allowed_sync(f"{name}:{key}", request.app.state.redis)
     except RedisError as exc:
-        raise HTTPException(status_code=503, detail="Rate limiter unavailable") from exc
+        logging.warning("Redis rate limiter error (%s); using in-memory fallback", exc)
+        allowed, remaining = limiter.is_allowed_sync(f"{name}:{key}", None)
     response.headers["X-RateLimit-Remaining"] = str(remaining)
     if not allowed:
         raise HTTPException(status_code=429, detail="Too many requests. Try again later.")
@@ -354,10 +356,18 @@ def create_app(
         app.state.auth_store = InMemoryAuthStore(resolved_settings.admin_emails)
 
     # --- Optional Redis (REDIS_URL) + rate limiters ---
-    app.state.redis = (
-        Redis.from_url(resolved_settings.redis_url, socket_timeout=2, socket_connect_timeout=2)
-        if resolved_settings.redis_url else None
-    )
+    app.state.redis = None
+    if resolved_settings.redis_url:
+        try:
+            app.state.redis = Redis.from_url(
+                resolved_settings.redis_url,
+                socket_timeout=5,
+                socket_connect_timeout=5,
+                health_check_interval=30,
+                retry_on_timeout=True,
+            )
+        except Exception as exc:
+            logging.warning("Could not initialize Redis client: %s", exc)
     app.state.rate_limiters = {
         "cpu_check": RateLimiter(limit=int(os.getenv("RATE_LIMIT_CPU_CHECK", "30")), window_seconds=60),
         "auth_login": RateLimiter(limit=int(os.getenv("RATE_LIMIT_AUTH_LOGIN", "20")), window_seconds=60),
@@ -734,7 +744,10 @@ def create_app(
             if records.factory:
                 services["postgres"] = bool(records._execute("SELECT 1"))
             if app.state.redis is not None:
-                services["redis"] = bool(app.state.redis.ping())
+                try:
+                    services["redis"] = bool(app.state.redis.ping())
+                except RedisError:
+                    services["redis"] = False
             return {"health": services}
         practice = app.state.practice_store
         hub = app.state.doubt_store

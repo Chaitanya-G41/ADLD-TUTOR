@@ -343,6 +343,12 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
               </div>
             )}
 
+            {error && (
+              <div className="notice danger" role="alert">
+                <p>{error}</p>
+              </div>
+            )}
+
             <label className="field">
               Full Name
               <input
@@ -446,6 +452,12 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
               </div>
             )}
 
+            {error && (
+              <div className="notice danger" role="alert">
+                <p>{error}</p>
+              </div>
+            )}
+
             <label className="field">
               6-Digit Reset OTP
               <input
@@ -501,7 +513,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
           </div>
         )}
 
-        {error && (
+        {error && mode === 'login' && (
           <div className="notice danger" role="alert" style={{ marginTop: 14 }}>
             <p>{error}</p>
           </div>

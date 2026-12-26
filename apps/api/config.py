@@ -1,8 +1,21 @@
 """Application configuration loaded from environment variables."""
 from dataclasses import dataclass
 import os
+import re
 
 ALLOWED_DOMAIN = "rvce.edu.in"
+
+
+def _clean_redis_url(raw: str) -> str:
+    url = raw.strip().strip('"').strip("'")
+    match = re.search(r"rediss?://\S+", url)
+    if match:
+        return match.group(0)
+    if url.startswith("rediss:") and not url.startswith("rediss://"):
+        return "rediss://" + url[len("rediss:"):].lstrip("/")
+    if url.startswith("redis:") and not url.startswith("redis://"):
+        return "redis://" + url[len("redis:"):].lstrip("/")
+    return url
 
 
 @dataclass(frozen=True)
@@ -32,8 +45,8 @@ def load_settings() -> Settings:
     )
     origin = os.getenv("PUBLIC_ORIGIN", "http://localhost:5173")
     return Settings(
-        database_url=os.getenv("DATABASE_URL", ""),
-        redis_url=os.getenv("REDIS_URL", ""),
+        database_url=os.getenv("DATABASE_URL", "").strip(),
+        redis_url=_clean_redis_url(os.getenv("REDIS_URL", "")),
         public_origin=origin,
         admin_emails=admins,
         cookie_secure=origin.startswith("https://"),
