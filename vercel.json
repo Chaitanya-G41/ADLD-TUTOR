@@ -4,6 +4,9 @@
   "buildCommand": "npm run build --prefix apps/web",
   "outputDirectory": "apps/web/dist",
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "https://adld-tutor-api.onrender.com/api/$1" },
+    { "source": "/readiness", "destination": "https://adld-tutor-api.onrender.com/readiness" },
+    { "source": "/health", "destination": "https://adld-tutor-api.onrender.com/health" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
