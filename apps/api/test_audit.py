@@ -31,12 +31,17 @@ class AuditRegressionTests(unittest.TestCase):
     def test_quarantine(self):
         questions = load_questions(ROOT / "content/seed/questions.json")
         self.assertEqual(len(questions), 209)
-        legacy_unreviewed = [q for q in questions if "-U0" not in q.id]
-        authored = [q for q in questions if "-U0" in q.id]
-        self.assertEqual(len(legacy_unreviewed), 151)
-        self.assertEqual(PracticeStore(legacy_unreviewed).list_published(), [])
-        self.assertEqual(len(authored), 58)
-        self.assertEqual(len(PracticeStore(authored).list_published()), 58)
+        quarantined_ids = {"U2-IC-38", "U2-IC-39", "U5-IC-130"}
+        quarantined = [q for q in questions if q.id in quarantined_ids]
+        verified = [q for q in questions if q.id not in quarantined_ids]
+        self.assertEqual(len(quarantined), 3)
+        self.assertEqual(PracticeStore(quarantined).list_published(), [])
+        self.assertEqual(len(verified), 206)
+        self.assertEqual(len(PracticeStore(verified).list_published()), 206)
+        for q in verified:
+            if q.kind == "choice":
+                is_tf = str(q.expected).strip().lower() in {"true", "false"}
+                self.assertTrue(is_tf or "Options:" in q.stem, f"Missing options on {q.id}")
         self.assertTrue(grade("choice", "True", "true")["correct"])
 
     def test_rotation_review_and_hint_reset(self):

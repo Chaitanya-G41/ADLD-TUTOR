@@ -8,29 +8,29 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "Multiply each bit by 2^position.",
-      "1*8 + 1*4 + 0*2 + 1*1.",
-      "8 + 4 + 0 + 1 = 13.",
-      "Result is 13."
+      "Multiply each bit by its positional weight 2^position (8, 4, 2, 1).",
+      "Compute 1\u00d78 + 1\u00d74 + 0\u00d72 + 1\u00d71.",
+      "Sum only the weights where the binary digit is 1.",
+      "8 + 4 + 0 + 1 = 13."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U1-BIN-02",
     "topic": "U1-SIGNED",
-    "stem": "Convert decimal 19 to 4-bit binary.",
+    "stem": "Convert decimal 19 to 5-bit unsigned binary.",
     "kind": "binary",
     "expected": "10011",
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "19 = 16 + 2 + 1.",
-      "Bits for 16, 2, 1 are set.",
-      "10011.",
-      "Verify: 16+2+1=19."
+      "Decompose 19 into powers of 2 starting from 16.",
+      "Identify which powers of 2 (16, 8, 4, 2, 1) are needed to sum to 19.",
+      "Write a 1 for each power included and a 0 for each power omitted.",
+      "19 = 16 + 2 + 1, so the 5-bit binary pattern is 10011."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -42,12 +42,12 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "2F = 2*16 + 15.",
-      "32 + 15 = 47.",
-      "F = 15.",
-      "Result 47."
+      "Multiply the tens-place hex digit by 16^1 and add the units digit (16^0).",
+      "Recall that hex digit F represents decimal 15.",
+      "Compute 2 \u00d7 16 + 15.",
+      "32 + 15 = 47."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -59,12 +59,12 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "255 = 15*16 + 15.",
-      "FF = 255.",
-      "Digits F and F.",
-      "Result 0xFF."
+      "Divide 255 by 16 to get the high hex nibble and remainder for the low nibble.",
+      "Recall that decimal 15 maps to hex digit F (written lowercase).",
+      "Check what 15 \u00d7 16 + 15 equals.",
+      "255 = 15 \u00d7 16 + 15, which is ff in hexadecimal."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -76,12 +76,12 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "Group into nibbles: 1010 1111.",
-      "1010 = A, 1111 = F.",
-      "Result AF.",
-      "A=10, F=15."
+      "Split the 8-bit binary string into two 4-bit nibbles from right to left.",
+      "Convert nibble 1010 and nibble 1111 separately to decimal (0\u201315).",
+      "Map 10\u201315 to lowercase hex letters a\u2013f.",
+      "1010 = a (10) and 1111 = f (15), giving af."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -93,12 +93,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "+5 = 00000101.",
-      "Invert bits: 11111010.",
-      "Add 1: 11111011.",
-      "Result 11111011."
+      "First write +5 in 8-bit unsigned binary.",
+      "Take the 1's complement by inverting all 8 bits.",
+      "Add 1 to the LSB to form the 8-bit 2's complement.",
+      "+5 = 00000101 -> invert 11111010 -> +1 gives 11111011."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -110,12 +110,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "+6 = 00000110.",
-      "Invert all bits: 11111001.",
-      "No add-1 step for 1's complement.",
-      "Result 11111001."
+      "First write +6 in 8-bit binary.",
+      "In 1's complement, invert every bit of the positive magnitude.",
+      "Do NOT add 1 (that extra step is only for 2's complement).",
+      "+6 = 00000110, so inverting all bits gives 11111001."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -127,12 +127,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "Sign bit 1 for negative.",
-      "12 = 00001100.",
-      "Combine: 1 0001100.",
-      "Result 10001100."
+      "In signed-magnitude, the MSB is the sign bit (1 for negative) and the lower 7 bits hold |N|.",
+      "Write decimal 12 as a 7-bit binary magnitude.",
+      "Prepend sign bit 1 to the 7-bit magnitude.",
+      "Sign 1 + 7-bit magnitude 0001100 gives 10001100."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -144,12 +144,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "9 = 1001, 3 = 0011.",
-      "Concatenate nibbles.",
-      "1001 0011.",
-      "Result 10010011."
+      "Encode each decimal digit independently as a 4-bit binary nibble (8421 BCD).",
+      "Find the 4-bit binary code for 9 and the 4-bit binary code for 3.",
+      "Concatenate the two 4-bit nibbles into an 8-bit BCD string.",
+      "9 = 1001 and 3 = 0011, so 93 in BCD is 10010011."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -161,12 +161,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "MSB stays: 1.",
-      "XOR adjacent: 1^0=1, 0^1=1, 1^0=1.",
-      "Result 1111.",
-      "g = b XOR (b>>1)."
+      "Keep the MSB of the binary input unchanged as the Gray MSB.",
+      "For each remaining bit i, compute G_i = B_{i+1} XOR B_i.",
+      "Evaluate the three adjacent XOR pairs across 1-0-1-0.",
+      "MSB=1, 1^0=1, 0^1=1, 1^0=1, giving Gray code 1111."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -178,12 +178,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "MSB b3 = g3 = 1.",
-      "b2 = b3 ^ g2 = 1^1 = 0.",
-      "b1 = b2 ^ g1 = 0^0 = 0.",
-      "b0 = b1 ^ g0 = 0^1 = 1 => 1001."
+      "Keep the MSB unchanged: B3 = G3.",
+      "Each next binary bit uses the previous binary bit: B_i = B_{i+1} XOR G_i.",
+      "Step sequentially from MSB to LSB using Gray bits 1, 1, 0, 1.",
+      "B3=1, B2=1^1=0, B1=0^0=0, B0=0^1=1 -> binary 1001."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -195,12 +195,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "5 + 3 = 8.",
-      "8 = 1000 binary.",
-      "Add 3 to each digit.",
-      "Result 1000."
+      "Excess-3 adds decimal 3 to the BCD digit before encoding in 4-bit binary.",
+      "Compute 5 + 3 in decimal.",
+      "Convert that sum to a 4-bit binary nibble.",
+      "5 + 3 = 8, which is 1000 in 4-bit binary."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -212,12 +212,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "Range is -128 to +127.",
-      "Min = -2^(8-1).",
-      "-2^7 = -128.",
-      "Result -128."
+      "An n-bit 2's complement representation is asymmetric around zero.",
+      "The most negative value has formula -2^(n-1).",
+      "Substitute n = 8 into -2^(n-1).",
+      "-2^(8-1) = -2^7 = -128 (bit pattern 10000000)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -229,12 +229,12 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "1A = 26, 2B = 43.",
-      "26 + 43 = 69.",
-      "69 = 0x45.",
-      "Result 45."
+      "Add the low hex digits A (10) + B (11) in base 16 (or convert both to decimal first).",
+      "In hex, 10 + 11 = 21 = 1\u00d716 + 5, leaving digit 5 and carry 1.",
+      "Add the high hex digits 1 + 2 plus the carry 1.",
+      "1A (26) + 2B (43) = 69 = 4\u00d716 + 5 = 45 in hex."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -246,12 +246,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "5 = 101, 7 = 111.",
-      "Concatenate: 101 111.",
-      "Result 101111.",
-      "Group by 3 bits."
+      "Replace each octal digit with its 3-bit binary equivalent.",
+      "Convert octal 5 and octal 7 separately to 3-bit binary.",
+      "Concatenate the two 3-bit groups in order.",
+      "5 = 101 and 7 = 111, giving 101111."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -263,29 +263,29 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "Group from right: 110 101.",
-      "110 = 6, 101 = 5.",
-      "Result 65.",
-      "Octal digits 6 and 5."
+      "Group the binary bits into triples from right to left.",
+      "Split 110101 into 110 and 101.",
+      "Convert each 3-bit group to its decimal/octal digit (0\u20137).",
+      "110 = 6 and 101 = 5, so binary 110101 is octal 65."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U1-BIN-17",
     "topic": "U1-SIGNED",
-    "stem": "8-bit unsigned 200 + 100 overflows?",
+    "stem": "Does 8-bit unsigned addition 200 + 100 overflow?\n\nOptions:\nA) Yes\nB) No",
     "kind": "choice",
-    "expected": "Yes",
+    "expected": "A",
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "Max unsigned 8-bit = 255.",
-      "200 + 100 = 300 > 255.",
-      "Overflow occurs.",
-      "Answer Yes."
+      "Find the maximum integer representable in 8-bit unsigned binary (2^8 - 1).",
+      "Add 200 and 100 in decimal and compare against that upper bound.",
+      "If the sum exceeds 255, an 8-bit unsigned register cannot hold it.",
+      "200 + 100 = 300 > 255, so overflow occurs (Option A: Yes)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -297,12 +297,12 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "'A' = 65 decimal.",
-      "0x41 hex.",
-      "01000001 binary.",
-      "Result 65."
+      "Uppercase ASCII letters begin at 'A' right after 0x40 (64 decimal).",
+      "In hexadecimal, 'A' is 0x41.",
+      "Convert 4 \u00d7 16 + 1 to decimal.",
+      "4 \u00d7 16 + 1 = 65."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -314,12 +314,12 @@
     "difficulty": 3,
     "co": "CO1",
     "hints": [
-      "5 + 8 = 13 decimal.",
-      "BCD 13 = 0001 0011.",
-      "Add correction since 8+5>9.",
-      "Result 00010011."
+      "Add the two decimal digits 5 + 8 first.",
+      "Because 13 > 9, invalid BCD 1101 needs +6 (0110) BCD correction, producing a carry to the tens nibble.",
+      "Encode the tens digit (1) and units digit (3) as two 4-bit BCD nibbles.",
+      "5 + 8 = 13 -> BCD nibbles 0001 and 0011 -> 00010011."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -331,12 +331,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "9 + 3 = 12.",
-      "12 = 1100 binary.",
-      "Digit 9 -> 1100.",
-      "Result 1100."
+      "Excess-3 adds decimal 3 to the decimal digit.",
+      "Compute 9 + 3.",
+      "Convert the resulting decimal value to 4-bit binary.",
+      "9 + 3 = 12 = 1100 in 4-bit binary."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -348,12 +348,12 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "0 = 00000000.",
-      "Invert all bits -> 11111111.",
-      "1's complement of zero is all ones.",
-      "Result 11111111."
+      "Write decimal 0 as an 8-bit binary number.",
+      "In 1's complement, invert every bit of the 8-bit pattern.",
+      "Notice that 1's complement has two representations of zero (+0 and -0).",
+      "Inverting 00000000 gives 11111111 (-0 in 1's complement)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -365,12 +365,12 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "0 = 00000000.",
-      "Invert + 1 stays 00000000 with carry out.",
-      "2's complement of zero is zero.",
-      "Result 00000000."
+      "Write decimal 0 as an 8-bit binary pattern.",
+      "Invert all bits and then add 1 to the LSB.",
+      "Discard any carry out beyond the 8th bit.",
+      "11111111 + 1 = (1)00000000 -> 00000000 (2's complement has a unique zero)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -382,12 +382,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "MSB is 1 (negative).",
-      "Fill upper bits with 1.",
-      "1111 1101.",
-      "Result 11111101."
+      "Check the MSB (sign bit) of the 4-bit signed value 1101.",
+      "Sign extension copies the MSB into all newly added upper bit positions.",
+      "Fill the upper 4 bits with copies of the MSB.",
+      "MSB is 1, so sign-extending 1101 to 8 bits produces 11111101 (-3)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -399,12 +399,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "Treat as unsigned.",
-      "Fill upper bits with 0.",
-      "0000 1101.",
-      "Result 00001101."
+      "Zero extension treats the value as unsigned.",
+      "Fill all newly added upper bit positions with zeros.",
+      "Keep the original 4 bits 1101 in the lower nibble.",
+      "Prepending four 0s to 1101 produces 00001101."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -416,12 +416,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "FF = 255, 0A = 10.",
-      "255 - 10 = 245.",
-      "245 = 0xF5.",
-      "Result f5."
+      "Convert FF and 0A to decimal, or subtract digit by digit in hex.",
+      "F (15) - 0 = F; F (15) - A (10) = 5.",
+      "Use lowercase hex letters for the answer.",
+      "255 - 10 = 245 = 0xf5 (written f5)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -433,12 +433,12 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "1111 = 8+4+2+1.",
-      "Sum = 15.",
-      "Max 4-bit unsigned.",
-      "Result 15."
+      "The largest 4-bit unsigned pattern has all 4 bits set to 1 (1111).",
+      "Sum the weights 8 + 4 + 2 + 1 (or compute 2^4 - 1).",
+      "Evaluate the total.",
+      "2^4 - 1 = 15."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -450,12 +450,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "Range -8 to +7.",
-      "Min = -2^(4-1) = -8.",
-      "1000 represents -8.",
-      "Result -8."
+      "For n-bit 2's complement, the minimum value is -2^(n-1).",
+      "Substitute n = 4 into -2^(n-1).",
+      "This corresponds to the 4-bit pattern 1000.",
+      "-2^(4-1) = -2^3 = -8."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -467,12 +467,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "AND output is 1 only if all inputs are 1.",
-      "1 AND 0 = 0.",
-      "Result 0.",
-      "AND truth table."
+      "An AND gate outputs 1 only when every input is 1.",
+      "Check whether both inputs 1 and 0 are high.",
+      "If either input is low, the AND output is low.",
+      "1 AND 0 = 0."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -484,12 +484,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "OR output is 0 only if all inputs are 0.",
-      "0 OR 0 = 0.",
-      "Result 0.",
-      "OR truth table."
+      "An OR gate outputs 1 if at least one input is 1.",
+      "Check whether either input in (0, 0) is high.",
+      "When all inputs are low, the OR output is low.",
+      "0 OR 0 = 0."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -501,12 +501,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "XOR is 1 when inputs differ.",
-      "1 XOR 1 = 0.",
-      "Result 0.",
-      "Odd parity detector."
+      "An XOR gate outputs 1 only when its two inputs differ.",
+      "Compare the two inputs: 1 and 1 are identical.",
+      "Equal inputs produce a low output on XOR.",
+      "1 XOR 1 = 0."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -518,46 +518,46 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "NAND = NOT(AND).",
-      "Inverted AND gate.",
-      "Statement is true.",
-      "Answer True."
+      "Expand the acronym NAND (NOT-AND).",
+      "Check the output of NAND vs AND for every input combination (00, 01, 10, 11).",
+      "The bubble on a NAND symbol denotes inversion at the AND output.",
+      "True: NAND = NOT(AND), so its output is the logical inverse of AND."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-BOOL-32",
     "topic": "U2-COMBINATIONAL",
-    "stem": "Simplify A + A'B.",
+    "stem": "Simplify the Boolean expression A + A'B:\n\nOptions:\nA) A + B\nB) A + B'\nC) A' + B\nD) AB",
     "kind": "choice",
-    "expected": "A + B",
+    "expected": "A",
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "A + A'B = (A+A')(A+B) = 1·(A+B).",
-      "= A + B.",
-      "Absorption/distributive law.",
-      "Result A + B."
+      "Apply the distributive law X + YZ = (X + Y)(X + Z) with X = A, Y = A', Z = B.",
+      "Simplify the first factor (A + A') using the complement law.",
+      "Anything ANDed with 1 leaves the remaining factor unchanged.",
+      "A + A'B = (A + A')(A + B) = 1 \u00b7 (A + B) = A + B (Option A)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-BOOL-33",
     "topic": "U2-COMBINATIONAL",
-    "stem": "De Morgan: (AB)' =",
+    "stem": "By De Morgan's theorem, (AB)' equals:\n\nOptions:\nA) A' + B'\nB) A'B'\nC) A + B\nD) (A + B)'",
     "kind": "choice",
-    "expected": "A' + B'",
+    "expected": "A",
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "Complement of product = sum of complements.",
-      "(AB)' = A' + B'.",
-      "Standard law.",
-      "Answer A' + B'."
+      "Recall De Morgan's rule for the complement of a product.",
+      "Break the bar over the product and flip the operator between A' and B'.",
+      "AND becomes OR when distributing the complement.",
+      "(AB)' = A' + B' (Option A)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -569,12 +569,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "Sum = A XOR B.",
-      "1 XOR 1 = 0.",
-      "Carry = 1.",
-      "Sum bit 0."
+      "A half adder's Sum output is A XOR B.",
+      "Evaluate XOR when A = 1 and B = 1.",
+      "Note that the Carry is A AND B = 1, while Sum is the parity bit.",
+      "1 XOR 1 = 0, so Sum = 0."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -586,12 +586,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "Carry = A AND B.",
-      "1 AND 1 = 1.",
-      "Result 1.",
-      "Carry out 1."
+      "A half adder's Carry output is A AND B.",
+      "Evaluate AND when A = 1 and B = 1.",
+      "When adding 1 + 1 in binary (= 10), Carry is the upper bit.",
+      "1 AND 1 = 1, so Carry = 1."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -603,12 +603,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "Sum = 1 XOR 1 XOR 1 = 1.",
-      "Three ones -> sum 1.",
-      "Result 1.",
-      "Odd parity of three bits."
+      "A full adder's Sum output is A XOR B XOR Cin.",
+      "Compute 1 + 1 + 1 in binary (which is 11, i.e., decimal 3).",
+      "Sum is the LSB (odd parity of the three inputs).",
+      "1 XOR 1 XOR 1 = 1, so Sum = 1."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -620,12 +620,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "Cout = majority of A,B,Cin.",
-      "Two ones -> carry 1.",
-      "Result 1.",
-      "Majority function."
+      "A full adder's Carry-out is 1 when at least two of (A, B, Cin) are 1.",
+      "Compute 1 + 1 + 0 in binary (which is 10, i.e., decimal 2).",
+      "Cout is the upper carry bit of that binary sum.",
+      "Two inputs are 1, so Cout = 1."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -637,10 +637,10 @@
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "7483 pin 15 is C4 (carry out).",
-      "Standard 7483 pinout.",
-      "Pin 15.",
-      "Answer 15."
+      "Check the carry-out pin label C4 on the 16-pin 7483 DIP package.",
+      "Compare the pinout in the Virtual IC Bench with your lab manual datasheet.",
+      "Locate C4 on the right-hand side of the 16-pin DIP.",
+      "In the Virtual IC Bench SN7483A model, C4 is pin 15 (TI datasheet revision uses pin 14)."
     ],
     "status": "draft",
     "ai_generated": false
@@ -654,10 +654,10 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "7483 Vcc at pin 5.",
-      "GND at pin 12.",
-      "Non-corner power pins.",
-      "Answer 5."
+      "The 7483 uses non-corner power supply pins unlike 7400-series corner-Vcc chips.",
+      "Check the Vcc (+5V) pin in your lab manual and compare with the Virtual IC Bench.",
+      "Power pins sit near the middle of the 16-pin DIP rather than pin 16.",
+      "Standard TI SN7483A datasheet puts Vcc at pin 5 (Virtual IC Bench uses pin 6)."
     ],
     "status": "draft",
     "ai_generated": false
@@ -671,12 +671,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "S=0 selects I0.",
-      "I0 = 7.",
-      "Result 7.",
-      "Select input steers data."
+      "A 2:1 MUX routes I0 when S = 0 and I1 when S = 1.",
+      "Check which data input corresponds to select S = 0.",
+      "Read the value assigned to that selected input.",
+      "With S = 0, the MUX selects I0 = 7."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -688,12 +688,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "S1S0=10 binary = decimal 2.",
-      "Selects input index 2.",
-      "Input[2] = 2.",
-      "Result 2."
+      "Convert the 2-bit select input S1S0 = 10 from binary to decimal.",
+      "That decimal index chooses between inputs [0, 1, 2, 3].",
+      "Look up the element at that index.",
+      "S1S0 = 10 (decimal 2) selects input[2] = 2."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -705,12 +705,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "Input 01 = decimal 1.",
-      "Output D1 goes active.",
-      "Result 1.",
-      "One-hot decoding."
+      "A 2:4 decoder activates the single output line matching the binary input index.",
+      "Convert binary input 01 to decimal.",
+      "That decimal index identifies the active output line D_i.",
+      "Input 01 equals decimal 1, activating output 1 (D1)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -722,29 +722,29 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "Input 4 = binary 100.",
-      "Encoder outputs input index.",
-      "Result 100.",
-      "Priority ignored (single hot)."
+      "An 8:3 encoder outputs the 3-bit binary index of the active input line.",
+      "Input D4 corresponds to index 4.",
+      "Convert decimal 4 into 3-bit binary.",
+      "Decimal 4 in 3-bit binary is 100."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-COMP-44",
     "topic": "U2-COMBINATIONAL",
-    "stem": "4-bit magnitude comparator: A=0101, B=0101, A=B?",
+    "stem": "For a 4-bit magnitude comparator with A = 0101 and B = 0101, is output A = B active?\n\nOptions:\nA) Yes\nB) No",
     "kind": "choice",
-    "expected": "Yes",
+    "expected": "A",
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "Equal inputs -> A=B active.",
-      "Both 0101.",
-      "Result Yes.",
-      "Comparator equality."
+      "Compare each pair of corresponding bits (A3 vs B3 down to A0 vs B0).",
+      "Output A = B is active when all four bit pairs match.",
+      "Both operands represent the same 4-bit pattern.",
+      "Since A and B are both 0101, A = B is active (Option A: Yes)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -756,12 +756,12 @@
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "Count ones in 1011001: four 1s (even).",
-      "Even parity: total ones including parity must be even.",
-      "Four is already even, so parity bit = 0.",
-      "Result 0."
+      "Count how many 1s appear in the data word 1011001.",
+      "There are four 1s in 1011001.",
+      "For even parity, the total count of 1s (data + parity bit) must be even.",
+      "Four 1s is already even, so the parity bit is 0."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -773,29 +773,29 @@
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "MSB 1.",
-      "1^1=0, 1^0=1, 0^0=0.",
-      "Result 1010.",
-      "g=b XOR (b>>1)."
+      "Keep the MSB of binary 1100 unchanged as the Gray MSB.",
+      "XOR each adjacent pair of bits: b3^b2, b2^b1, b1^b0.",
+      "Evaluate 1^1, 1^0, and 0^0 in order.",
+      "MSB=1, 1^1=0, 1^0=1, 0^0=0 -> Gray code 1010."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-MUX-47",
     "topic": "U2-MUX",
-    "stem": "NOT using 2:1 MUX: connect A to",
+    "stem": "To implement a NOT gate using a 2:1 MUX with data inputs I0 = 1 and I1 = 0, connect input A to:\n\nOptions:\nA) S (select line)\nB) I0\nC) I1\nD) Output Y",
     "kind": "choice",
-    "expected": "I0",
+    "expected": "A",
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "Set S=A, I0=1, I1=0.",
-      "Output = A'? With S=A: if A=0 -> I0.",
-      "Want output = NOT A: when A=0 output 1 -> I0=1.",
-      "Connect constant 1 to I0."
+      "Write the 2:1 MUX equation Y = S'\u00b7I0 + S\u00b7I1.",
+      "Substitute the given constants I0 = 1 and I1 = 0 into the equation.",
+      "Check which MUX terminal must be driven by A so that Y = A'.",
+      "With S = A, I0 = 1, and I1 = 0, Y = A'\u00b71 + A\u00b70 = A' (Option A)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -807,12 +807,12 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "S=1,R=0 sets Q to 1.",
-      "Set operation.",
-      "Result Q=1.",
-      "Set state."
+      "Recall the SR flip-flop function table for S=1, R=0.",
+      "S stands for Set and R stands for Reset.",
+      "With S asserted and R deasserted, the flip-flop is driven to the Set state.",
+      "S=1, R=0 sets the next state Q to 1."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -824,12 +824,12 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "J=K=1 is toggle mode.",
-      "Q_next = Q'.",
-      "Statement true.",
-      "Answer True."
+      "Recall the four operating modes of a JK flip-flop (00 Hold, 01 Reset, 10 Set, 11 ?).",
+      "Evaluate the JK characteristic equation Q_next = J\u00b7Q' + K'\u00b7Q when J = 1 and K = 1.",
+      "Simplify 1\u00b7Q' + 0\u00b7Q.",
+      "True: J=1, K=1 puts the JK flip-flop into toggle mode (Q_next = Q')."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -841,29 +841,29 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "D FF transfers D to Q on clock edge.",
-      "Q_next = D.",
-      "Fundamental property.",
-      "Answer True."
+      "Recall what 'D' stands for in a D (Data/Delay) flip-flop.",
+      "Check the D flip-flop characteristic table for D=0 and D=1.",
+      "On the active clock edge, the D input transfers directly to Q.",
+      "True: for a D flip-flop, Q_next = D."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U3-FF-51",
     "topic": "U2-LATCHES",
-    "stem": "T flip-flop toggles when T=1.",
+    "stem": "A T flip-flop holds its previous state whenever T = 1.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "T=1 toggles Q each clock.",
-      "T=0 holds Q.",
-      "Standard behavior.",
-      "Answer True."
+      "Recall what the letter 'T' in T flip-flop stands for.",
+      "Compare the characteristic equation Q_next = T XOR Q for T = 0 vs T = 1.",
+      "Check which value of T causes Q_next = Q' instead of Q_next = Q.",
+      "False: T = 1 toggles the flip-flop; T = 0 holds its state."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -875,12 +875,12 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "7476 = dual negative-edge J-K FF.",
-      "Has preset and clear.",
-      "Statement true.",
-      "Answer True."
+      "Inspect the SN7476 entry in the Virtual IC Bench (Experiment 5).",
+      "Count how many independent JK flip-flop units share the 16-pin DIP package.",
+      "Look at pins 1\u20137 and 9\u201315 on the 7476 package.",
+      "True: the SN7476 is a dual JK master-slave flip-flop IC."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -892,12 +892,12 @@
     "difficulty": 2,
     "co": "CO3",
     "hints": [
-      "Q0 feeds back to Q3.",
-      "Right shift: 1000 -> 0100.",
-      "Result 0100.",
-      "Single 1 circulates."
+      "In a ring counter, the LSB Q0 feeds directly back into the MSB Q3.",
+      "Shift the 4-bit pattern 1000 right by one position.",
+      "The rightmost 0 shifts around into the leftmost bit.",
+      "1000 shifted right with Q0 feedback becomes 0100."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -909,12 +909,12 @@
     "difficulty": 2,
     "co": "CO3",
     "hints": [
-      "Feedback = NOT Q0 = 1 into MSB.",
-      "Right shift with 1 at front: 1100.",
-      "Result 1100.",
-      "Johnson twist."
+      "In a Johnson (twisted-ring) counter, NOT(Q0) feeds back into the MSB Q3.",
+      "From 1000, the rightmost bit Q0 is 0, so NOT(Q0) = 1 enters at the left.",
+      "Shift the upper three bits 100 right by one position behind that inverted bit.",
+      "Inserting NOT(0)=1 in front of shifted 100 gives 1100."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -926,12 +926,12 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "Mod-N counter counts 0..N-1.",
-      "5 states for mod-5.",
-      "Statement true.",
-      "Answer True."
+      "Recall what the 'Mod-N' label indicates about a counter's cycle.",
+      "Count the states 0, 1, 2, 3, 4 before the sequence repeats.",
+      "Modulus equals the number of unique states in the main sequence.",
+      "True: a mod-5 counter cycles through 5 distinct states."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -943,29 +943,29 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "Unused states transition to valid states.",
-      "Lock-out avoided.",
-      "Statement true.",
-      "Answer True."
+      "Consider what happens if noise places a Mod-N counter into an unused binary state.",
+      "Contrast a lock-out condition with a self-correcting counter design.",
+      "Check the state transition arrows out of unused states in Experiment 7.",
+      "True: a self-correcting counter eventually transitions from any unused state back into the valid cycle."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U3-CNT-57",
     "topic": "U3-COUNTERS",
-    "stem": "4-bit ripple counter is mod-16.",
+    "stem": "A 4-bit binary ripple counter is a mod-8 counter.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "2^4 = 16 states.",
-      "Counts 0000..1111.",
-      "Statement true.",
-      "Answer True."
+      "An n-bit binary counter cycles through 2^n distinct states.",
+      "Substitute n = 4 flip-flops into 2^n.",
+      "Compare 2^4 against 8.",
+      "False: a 4-bit ripple counter has 2^4 = 16 states (mod-16)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -977,29 +977,29 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "Serial-in serial-out.",
-      "One bit per clock edge.",
-      "Statement true.",
-      "Answer True."
+      "Expand the acronym SISO (Serial-In, Serial-Out).",
+      "Trace how bits enter and exit a chain of D flip-flops on each clock pulse.",
+      "Only one input line and one output line carry data in SISO.",
+      "True: a SISO register shifts data in and out one bit per clock edge."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U3-REG-59",
     "topic": "U2-REGISTERS",
-    "stem": "PIPO register loads all bits in parallel.",
+    "stem": "A PIPO shift register loads bits in parallel and shifts them out one bit per clock serially.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "Parallel-in parallel-out.",
-      "All bits at once.",
-      "Statement true.",
-      "Answer True."
+      "Expand the acronym PIPO (Parallel-In, Parallel-Out).",
+      "Distinguish between PIPO and PISO (Parallel-In, Serial-Out).",
+      "Check how outputs leave a PIPO register.",
+      "False: PIPO both loads and outputs all bits in parallel (serial shifting out is PISO)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1011,12 +1011,12 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "74194 supports shift left/right and parallel load.",
-      "Universal register.",
-      "Statement true.",
-      "Answer True."
+      "Recall the standard 74xx universal shift register IC used in Experiment 6.",
+      "Check whether the 74194 supports hold, shift-right, shift-left, and parallel load via S1S0.",
+      "Four modes controlled by two mode-select inputs define a universal shift register.",
+      "True: the 74194 is a 4-bit bidirectional universal shift register."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1028,12 +1028,12 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "74192 = BCD decade up/down counter.",
-      "Mod-10.",
-      "Statement true.",
-      "Answer True."
+      "Check the SN74192 specification in the Virtual IC Bench (Experiment 6).",
+      "Verify whether it counts 0\u20139 (BCD/decade) and has separate UP and DOWN clocks.",
+      "All internal flip-flops advance synchronously on the clock.",
+      "True: the 74192 is a synchronous 4-bit up/down BCD decade counter."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1045,29 +1045,29 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "Decade counter = 10 states.",
-      "0000..1001.",
-      "Statement true.",
-      "Answer True."
+      "Identify the decimal range covered by 10 states starting at 0.",
+      "After state 9 (1001), a Mod-10 counter wraps back to 0 (0000).",
+      "Compare decade counting against full 4-bit binary counting (0..15).",
+      "True: a Mod-10 counter steps through states 0 through 9."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U3-CNT-63",
     "topic": "U2-LATCHES",
-    "stem": "Asynchronous clear resets FF regardless of clock.",
+    "stem": "An asynchronous clear input resets a flip-flop only on the next active clock edge.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "Async clear acts immediately.",
-      "Independent of CLK.",
-      "Statement true.",
-      "Answer True."
+      "Consider what the word 'asynchronous' means relative to the clock signal.",
+      "Compare synchronous reset (waits for CLK edge) vs asynchronous clear.",
+      "Think about how ~CLR behaves on a 7476 flip-flop when asserted between clock edges.",
+      "False: asynchronous clear resets the flip-flop immediately, independent of the clock."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1079,12 +1079,12 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "7476 = master-slave J-K.",
-      "Edge-triggered variants exist.",
-      "Statement true.",
-      "Answer True."
+      "Check how the SN7476 latches J and K internally across the clock pulse.",
+      "In a master-slave JK flip-flop, the master samples while CLK=1 and transfers to the slave on the falling edge.",
+      "Master-slave construction prevents race-around oscillation on narrow pulses.",
+      "True: the standard 7476 is a master-slave JK flip-flop."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1096,12 +1096,12 @@
     "difficulty": 2,
     "co": "CO3",
     "hints": [
-      "16 total 4-bit states, 4 used.",
-      "16 - 4 = 12 unused.",
-      "Result 12.",
-      "Unused state count."
+      "Find the total number of possible states in a 4-bit register (2^4).",
+      "A 4-bit ring counter cycles through 4 one-hot valid states (1000, 0100, 0010, 0001).",
+      "Subtract the valid states from the total 4-bit states.",
+      "16 total states - 4 valid ring states = 12 unused states."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1113,12 +1113,12 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "One FF per bit.",
-      "4 bits -> 4 FFs.",
-      "Result 4.",
-      "Stage count."
+      "Each flip-flop stores exactly 1 bit of state.",
+      "Count how many bits a 4-bit shift register must hold simultaneously.",
+      "One flip-flop stage is required per bit.",
+      "A 4-bit shift register requires 4 flip-flops."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1130,29 +1130,29 @@
     "difficulty": 1,
     "co": "CO4",
     "hints": [
-      "Output = f(state, input).",
-      "Moore: output = f(state) only.",
-      "Statement true.",
-      "Answer True."
+      "Contrast Mealy and Moore output dependencies.",
+      "In a Mealy state diagram, outputs are written next to the transition arrows (input / output).",
+      "Check whether both state and input determine the Mealy output.",
+      "True: a Mealy machine's output is a function of both current state and present input."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U4-FSM-68",
     "topic": "U3-SEQUENTIAL",
-    "stem": "Moore machine output depends only on current state.",
+    "stem": "In a Moore machine, the output depends on both the current state and the present external inputs.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO4",
     "hints": [
-      "Output = f(state).",
-      "Changes only on state transition.",
-      "Statement true.",
-      "Answer True."
+      "Contrast the two classic FSM models: Moore and Mealy.",
+      "Look at where the external inputs connect in a Moore output block.",
+      "Only one of the two models feeds present inputs directly into the output logic.",
+      "False: Moore outputs depend ONLY on the current state (Mealy depends on state and input)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1164,12 +1164,12 @@
     "difficulty": 1,
     "co": "CO4",
     "hints": [
-      "Detects a bit pattern over time.",
-      "Needs memory of past inputs.",
-      "Statement true.",
-      "Answer True."
+      "Think about how a circuit remembers the prefix of a serial bit pattern (e.g., '101').",
+      "Each prefix matched so far corresponds to a state.",
+      "Inputs advance the state machine along transitions until the target sequence completes.",
+      "True: a sequence detector is a classic finite state machine application."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1181,12 +1181,12 @@
     "difficulty": 1,
     "co": "CO4",
     "hints": [
-      "Equivalent states have same outputs/next states.",
-      "Reduces FF count.",
-      "Statement true.",
-      "Answer True."
+      "When two states produce identical outputs and transition to equivalent next states for every input, they are redundant.",
+      "Row-matching or implication-table reduction combines such states.",
+      "Reducing states minimizes the number of flip-flops or combinational gates required.",
+      "True: state reduction merges equivalent states without changing external I/O behavior."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1198,29 +1198,29 @@
     "difficulty": 1,
     "co": "CO4",
     "hints": [
-      "Binary encoding of states.",
-      "Affects logic complexity.",
-      "Statement true.",
-      "Answer True."
+      "Symbolic states like S0, S1, S2 cannot be stored directly in hardware flip-flops.",
+      "State assignment assigns a unique binary code to each symbolic state.",
+      "The choice of binary encoding affects the complexity of next-state logic.",
+      "True: state assignment maps symbolic states to binary codes."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U4-FSM-72",
     "topic": "U3-SEQUENTIAL",
-    "stem": "Mealy generally needs fewer states than Moore for same function.",
+    "stem": "For the same sequential behavior, a Moore machine generally requires fewer states than an equivalent Mealy machine.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 2,
     "co": "CO4",
     "hints": [
-      "Mealy outputs on transitions can merge states.",
-      "Moore often needs more states.",
-      "Generally true.",
-      "Answer True."
+      "In Mealy, outputs sit on transitions so one state can emit different outputs for different inputs.",
+      "In Moore, each distinct output value associated with a state requires its own state.",
+      "Compare typical state counts when designing sequence detectors in both models.",
+      "False: a Mealy machine generally needs fewer or equal states than an equivalent Moore machine."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1232,29 +1232,29 @@
     "difficulty": 1,
     "co": "CO4",
     "hints": [
-      "Mealy and Moore are the classic models.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Think about the two standard ways synchronous FSM outputs are structured.",
+      "One associates outputs with states; the other associates outputs with transitions.",
+      "Recall their names from Unit III.",
+      "True: Mealy and Moore are the two fundamental FSM models."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U4-FSM-74",
     "topic": "U3-SEQUENTIAL",
-    "stem": "Next-state logic is combinational.",
+    "stem": "The next-state logic block of a synchronous FSM is sequential rather than combinational.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO4",
     "hints": [
-      "Computed from state + input via gates.",
-      "Stored in FFs.",
-      "Statement true.",
-      "Answer True."
+      "Break an FSM into two blocks: state memory (flip-flops) and next-state logic.",
+      "What feeds the D/JK inputs of the state flip-flops?",
+      "Next-state values are computed directly from current state and present input without internal clock storage.",
+      "False: the flip-flops provide sequential memory, while next-state logic is purely combinational."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1266,46 +1266,46 @@
     "difficulty": 2,
     "co": "CO4",
     "hints": [
-      "Output depends on input (not just clock).",
-      "Can glitch with input.",
-      "Statement true.",
-      "Answer True."
+      "In a Mealy machine, the present input feeds directly into the output combinational logic.",
+      "Trace what happens if the input toggles between two clock edges.",
+      "Because combinational output logic has no flip-flop barrier on the input path, the output reacts immediately.",
+      "True: Mealy outputs can change asynchronously as soon as an input changes."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U4-FSM-76",
     "topic": "U3-SEQUENTIAL",
-    "stem": "Moore output changes only after clock edge.",
+    "stem": "A Moore machine output can change asynchronously mid-cycle whenever the external input changes.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 2,
     "co": "CO4",
     "hints": [
-      "Output tied to state register.",
-      "Changes on state transition.",
-      "Statement true.",
-      "Answer True."
+      "Moore outputs depend solely on the current state stored in the flip-flops.",
+      "When do edge-triggered state flip-flops update their Q outputs?",
+      "Check whether an external input change affects Q before the clock edge.",
+      "False: Moore outputs change only after a clock edge updates the state (Mealy can change with input)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U5-MEM-77",
     "topic": "U5-RAM-ROM",
-    "stem": "RAM is volatile memory.",
+    "stem": "RAM is non-volatile memory that retains stored data after power is removed.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Loses content when power removed.",
-      "Non-volatile = ROM/Flash.",
-      "Statement true.",
-      "Answer True."
+      "Contrast RAM (main working memory) with ROM/Flash.",
+      "Think about what happens to data in SRAM or DRAM when Vcc is turned off.",
+      "Volatile vs non-volatile describes whether power is needed to hold contents.",
+      "False: RAM is volatile memory and loses its contents when power is removed."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1317,12 +1317,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Read-only, factory/mask programmed.",
-      "Retains data.",
-      "Statement true.",
-      "Answer True."
+      "Expand the acronym ROM (Read-Only Memory).",
+      "Think about where boot firmware/BIOS resides when a system is powered off.",
+      "Non-volatile storage preserves bit patterns without continuous power.",
+      "True: ROM is non-volatile and retains data without power."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1334,12 +1334,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Electrically Erasable Programmable ROM.",
-      "Byte-level erase.",
-      "Statement true.",
-      "Answer True."
+      "Expand the acronym EEPROM (Electrically Erasable Programmable Read-Only Memory).",
+      "Contrast UV-erased EPROM with electrically erased EEPROM.",
+      "EEPROM can be erased and rewritten in-circuit using electrical signals.",
+      "True: EEPROM is both erased and reprogrammed electrically."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1351,12 +1351,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Programmable AND and OR planes.",
-      "Statement true.",
-      "PLD family.",
-      "Answer True."
+      "Consider standard programmable logic device acronyms: PLA, PAL, CPLD, FPGA.",
+      "In a PLA, both the AND plane and the OR plane are programmable.",
+      "Check the expansion of the letters P-L-A.",
+      "True: PLA stands for Programmable Logic Array."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1368,12 +1368,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Programmable AND, fixed OR array.",
-      "Statement true.",
-      "PLD family.",
-      "Answer True."
+      "Consider standard programmable logic device acronyms: PLA and PAL.",
+      "In a PAL, the AND array is programmable while the OR array is fixed.",
+      "Check the expansion of the letters P-A-L.",
+      "True: PAL stands for Programmable Array Logic."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1385,29 +1385,29 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Two 4:1 MUXes in one package.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Recall the Virtual IC Bench chips used in Experiment 2.",
+      "Two independent 4-to-1 multiplexers share select lines A and B inside this 16-pin chip.",
+      "Check the function of the SN74153.",
+      "True: the 74153 is a dual 4-to-1 multiplexer."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U5-IC-83",
     "topic": "U2-COMBINATIONAL",
-    "stem": "7447 is a BCD-to-7-segment decoder/driver.",
+    "stem": "The 7447 BCD-to-7-segment decoder drives common-cathode displays with active-high segment outputs.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Drives 7-segment display from BCD.",
-      "Common anode version.",
-      "Statement true.",
-      "Answer True."
+      "Check the output polarity of the SN7447 in the Virtual IC Bench (Experiment 4).",
+      "Recall which 7-segment display type (common-anode vs common-cathode) pairs with active-low outputs.",
+      "On a 7447, a segment lights up when its decoder pin outputs logic 0.",
+      "False: the 7447 has active-low outputs designed for common-anode 7-segment displays."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1419,12 +1419,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Presettable BCD decade counter.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Check the SN74192 specification in Experiment 6.",
+      "Confirm whether it counts in BCD (0\u20139) and supports both up and down counting.",
+      "All flip-flops trigger synchronously.",
+      "True: the 74192 is a synchronous BCD up/down counter."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1436,12 +1436,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Three 3-input NAND gates.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Recall the 74xx gate family numbering around 7400/7410/7420.",
+      "On a 14-pin DIP (with 2 power pins), three 3-input gates require 3\u00d7(3+1) = 12 signal pins.",
+      "7410 is the 3-input counterpart to the quad 2-input 7400 NAND.",
+      "True: the 7410 is a triple 3-input NAND gate IC."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1453,12 +1453,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Three 3-input AND gates.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Compare 7408 (quad 2-input AND) and 7411.",
+      "Three 3-input gates fit cleanly into the 12 signal pins of a 14-pin DIP.",
+      "Check whether 7411 is AND vs NAND (7410 is NAND).",
+      "True: the 7411 is a triple 3-input AND gate IC."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1470,12 +1470,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Two 4-input NAND gates.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Two 4-input gates take 2\u00d7(4+1) = 10 signal pins on a 14-pin DIP (leaving 2 NC pins).",
+      "Compare 7420 (dual 4-input NAND) with 7421 (dual 4-input AND).",
+      "7400/7410/7420 follow the NAND series.",
+      "True: the 7420 is a dual 4-input NAND gate IC."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1487,12 +1487,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Two 4-input AND gates.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Compare 7420 (NAND) and 7421 (AND).",
+      "Two 4-input gates reside in the 14-pin DIP package.",
+      "Check the logic function of the 7421 in the Virtual IC Bench.",
+      "True: the 7421 is a dual 4-input AND gate IC."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1504,12 +1504,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Four 2-input OR gates.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Recall the basic 14-pin quad 2-input gate ICs: 7400 (NAND), 7402 (NOR), 7408 (AND), 7432 (OR), 7486 (XOR).",
+      "Check which logic function corresponds to 7432.",
+      "Four 2-input gates share the 12 signal pins on a 14-pin DIP.",
+      "True: the 7432 is a quad 2-input OR gate IC."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1521,12 +1521,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "7476 Vcc at pin 5, GND at pin 13.",
-      "Non-corner power pins.",
-      "Answer 5.",
-      "Review the relevant lesson slide and retry."
+      "Unlike corner-Vcc 14/16-pin chips, the SN7476 has non-corner power pins.",
+      "Inspect the 7476 DIP-16 pinout in the Virtual IC Bench (left column, pin 1\u20138).",
+      "GND is at pin 13 on the right side; Vcc is on the left side.",
+      "SN7476 Vcc is pin 5 (with GND at pin 13)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1538,12 +1538,12 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "7476 GND at pin 13.",
-      "Vcc at pin 5.",
-      "Answer 13.",
-      "Review the relevant lesson slide and retry."
+      "Unlike corner-GND 14/16-pin chips, the SN7476 has non-corner power pins.",
+      "Inspect the 7476 DIP-16 pinout in the Virtual IC Bench (right column, pins 9\u201316).",
+      "Vcc is at pin 5 on the left side; GND is on the right side.",
+      "SN7476 GND is pin 13 (with Vcc at pin 5)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1555,12 +1555,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "1K = 1024 = 2^10.",
-      "10 address lines select 1024 locations.",
-      "Result 10.",
-      "Address line count."
+      "Recall that 1K memory locations means 1024 = 2^10 locations.",
+      "With k address lines, a memory addresses 2^k locations.",
+      "Solve 2^k = 1024 for k.",
+      "2^10 = 1024, so 10 address lines are needed."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1572,29 +1572,29 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "256 = 2^8.",
-      "8 address lines.",
-      "Result 8.",
-      "2^8=256."
+      "Express 256 as a power of 2.",
+      "With k address lines, a memory addresses 2^k locations.",
+      "Solve 2^k = 256 for k.",
+      "2^8 = 256, so 8 address lines are needed."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U5-TRI-94",
     "topic": "U5-EXECUTION",
-    "stem": "Tri-state buffer output is high-Z when disabled.",
+    "stem": "A tri-state buffer drives its output to logic 0 whenever its enable input is inactive.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "High-impedance when output enable inactive.",
-      "Effectively disconnected.",
-      "Statement true.",
-      "Answer True."
+      "Why is it called a 'tri-state' buffer rather than a 2-state buffer?",
+      "Consider what happens on a shared bus when multiple devices must stay disconnected.",
+      "Driving logic 0 onto a shared bus would cause contention with another driver outputting 1.",
+      "False: when disabled, a tri-state buffer enters high-impedance (High-Z) state, effectively disconnecting."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1606,29 +1606,29 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "Two 2:4 decoders.",
-      "Active-low outputs typically.",
-      "Statement true.",
-      "Answer True."
+      "Check the Virtual IC Bench entry for the SN74139 (Experiment 4).",
+      "Two independent 2-to-4 decoders with active-low enables share the 16-pin DIP.",
+      "Note that 74139 outputs are active-low.",
+      "True: the 74139 is a dual 2-to-4 decoder/demultiplexer."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U5-MEM-96",
     "topic": "U5-RAM-ROM",
-    "stem": "SRAM uses flip-flops, DRAM uses capacitors.",
+    "stem": "DRAM stores each bit using a multi-transistor flip-flop, whereas SRAM stores each bit as charge on a capacitor.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "SRAM = faster, costlier, no refresh.",
-      "DRAM = denser, needs refresh.",
-      "Statement true.",
-      "Answer True."
+      "Compare SRAM (Static RAM) and DRAM (Dynamic RAM) cell structures.",
+      "Which cell leaks charge and therefore requires periodic refresh?",
+      "Check whether 'static' (latch/flip-flop) and 'dynamic' (capacitor) were swapped.",
+      "False: SRAM uses flip-flops (6T cell) and DRAM uses a capacitor + transistor (1T1C)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1640,29 +1640,29 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "A + (-A) = 0 mod 2^N.",
-      "Negation via complement+1.",
-      "Standard representation.",
-      "Answer True."
+      "In n-bit 2's complement, -X is congruent to 2^n - X (mod 2^n).",
+      "Adding X + (2^n - X) yields 2^n \u2261 0 (mod 2^n) when the carry-out is discarded.",
+      "That matches the definition of an additive inverse in modular arithmetic.",
+      "True: 2's complement encodes -X as the modular additive inverse of X."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U1-NUM-98",
     "topic": "U1-SIGNED",
-    "stem": "1's complement addition uses end-around carry.",
+    "stem": "2's complement addition requires adding any carry-out from the MSB back into the LSB (end-around carry).",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "Add carry-out back into sum.",
-      "1's complement arithmetic rule.",
-      "Statement true.",
-      "Answer True."
+      "Distinguish between 1's complement and 2's complement addition rules.",
+      "Test (-1) + (+2) in 4-bit 2's complement: 1111 + 0010 = 1 0001.",
+      "In 2's complement, adding the carry-out back would turn +1 into +2.",
+      "False: 1's complement uses end-around carry; 2's complement discards the final carry-out."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1674,29 +1674,29 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "Carry out of MSB is discarded.",
-      "No end-around carry needed.",
-      "Statement true.",
-      "Answer True."
+      "Test (-2) + (+5) in 4-bit 2's complement: 1110 + 0101 = 1 0011.",
+      "Notice that 0011 equals +3, which is the exact result without adding the carry-out.",
+      "Discarding the carry-out realizes modulo-2^n arithmetic.",
+      "True: 2's complement addition discards the final carry-out."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U1-GRAY-100",
     "topic": "U1-SIGNED",
-    "stem": "Gray code adjacent values differ by one bit.",
+    "stem": "Adjacent codes in a Gray code sequence differ in exactly two bit positions.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "Unit-distance property.",
-      "Only one bit changes between consecutive codes.",
-      "Statement true.",
-      "Answer True."
+      "Check a 2-bit Gray sequence: 00, 01, 11, 10.",
+      "Count how many bits change between consecutive entries.",
+      "Why are Gray codes used to eliminate transition glitches in encoders and K-maps?",
+      "False: adjacent Gray codes differ in exactly ONE bit position (unit-distance code)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1708,12 +1708,12 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "Prevents multiple bits changing simultaneously.",
-      "Reduces transition errors.",
-      "Statement true.",
-      "Answer True."
+      "Mechanical shaft encoders read multiple tracks simultaneously as a disc rotates.",
+      "If multiple bits changed at once (as in standard binary 0111 -> 1000), slight misalignment produces bogus intermediate readings.",
+      "A unit-distance code ensures at most one sensor bit transitions between adjacent sectors.",
+      "True: Gray code prevents ambiguous intermediate readings in shaft encoders."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1725,29 +1725,29 @@
     "difficulty": 2,
     "co": "CO1",
     "hints": [
-      "16 total - 10 valid BCD digits.",
-      "1010 through 1111 are invalid.",
-      "Result 6.",
-      "Invalid state count."
+      "Count the total 4-bit combinations (2^4 = 16).",
+      "Valid BCD digits represent decimal 0 through 9 (10 codes).",
+      "Subtract the valid codes from the 16 total combinations (codes 1010\u20131111 are unused).",
+      "16 - 10 = 6 invalid 4-bit BCD states."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U1-NUM-103",
     "topic": "U1-SIGNED",
-    "stem": "Excess-3 is a self-complementing code.",
+    "stem": "Standard 8421 BCD is a self-complementing weighted code.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 3,
     "co": "CO1",
     "hints": [
-      "9's complement obtained by inverting bits.",
-      "Property of excess-3 code.",
-      "Statement true.",
-      "Answer True."
+      "A self-complementing code produces the 9's complement of a digit when all 4 bits are inverted.",
+      "Invert the 8421 BCD code for 0 (0000 -> 1111): is 1111 the BCD code for 9?",
+      "Compare 8421 BCD with Excess-3 (where 0 = 0011 and ~0011 = 1100 = 9).",
+      "False: Excess-3 (and 2421) are self-complementing, whereas standard 8421 BCD is not."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1759,12 +1759,12 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "7447 decodes BCD to segment drive.",
-      "Decoder required.",
-      "Statement true.",
-      "Answer True."
+      "BCD encodes decimal digits 0\u20139 as 4-bit binary numbers.",
+      "A 7-segment display needs 7 individual segment control lines (a through g).",
+      "Combinational decoding logic (such as the 7447) maps the 4 BCD inputs to the 7 segment lines.",
+      "True: driving a 7-segment display from BCD requires a BCD-to-7-segment decoder."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1776,12 +1776,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "NOR = NOT(OR).",
-      "1 OR 0 = 1, NOT -> 0.",
-      "Result 0.",
-      "NOR truth table."
+      "NOR is the inversion of OR: NOT(A OR B).",
+      "First evaluate 1 OR 0.",
+      "Invert that intermediate result.",
+      "1 OR 0 = 1, and NOT(1) = 0."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1793,12 +1793,12 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "XNOR = NOT(XOR) = equality.",
-      "1 XNOR 0 = 0.",
-      "Result 0.",
-      "Equality gate."
+      "XNOR outputs 1 only when both inputs are equal (equivalence gate).",
+      "Compare the two inputs: 1 and 0 differ.",
+      "Equivalently, evaluate NOT(1 XOR 0).",
+      "1 XOR 0 = 1, so 1 XNOR 0 = 0."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1810,12 +1810,12 @@
     "difficulty": 3,
     "co": "CO2",
     "hints": [
-      "Consensus term YZ is redundant.",
-      "XY + X'Z + YZ = XY + X'Z.",
-      "Boolean theorem.",
-      "Answer True."
+      "Look at the terms XY + X'Z + YZ: X appears uncomplemented in XY and complemented in X'Z.",
+      "The third term YZ contains the remaining literals from the first two terms.",
+      "Multiply YZ by (X + X') = 1 to absorb YZ into XY + X'Z.",
+      "True: by the consensus theorem, YZ is redundant and XY + X'Z + YZ = XY + X'Z."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1827,46 +1827,46 @@
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "7483 = 4-bit adder IC.",
-      "Carry lookahead internally.",
-      "Statement true.",
-      "Answer True."
+      "Recall the Virtual IC Bench Experiment 1 chip.",
+      "The 7483 computes a 4-bit sum A + B + C0 with internal lookahead carry across all 4 bits.",
+      "Fast internal carry avoids full 4-stage ripple delay.",
+      "True: the 7483 is a 4-bit binary full adder with fast carry."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-ADDER-109",
     "topic": "U2-ADDERS",
-    "stem": "Carry propagate P = A XOR B.",
+    "stem": "In a Carry-Lookahead Adder, the carry propagate signal is defined as P = A AND B.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "P indicates carry will propagate.",
-      "P = A xor B.",
-      "Carry lookahead term.",
-      "Answer True."
+      "Separate the two CLA stage signals: Generate (G) and Propagate (P).",
+      "A stage propagates an incoming carry C_in to C_out when A and B differ (A XOR B, or A OR B).",
+      "A stage generates a carry independently of C_in only when both A and B are 1.",
+      "False: P = A XOR B (or A OR B), whereas A AND B defines carry generate G."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-ADDER-110",
     "topic": "U2-ADDERS",
-    "stem": "Carry generate G = A AND B.",
+    "stem": "In a Carry-Lookahead Adder, the carry generate signal is defined as G = A XOR B.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "G indicates carry generated locally.",
-      "G = A and B.",
-      "Carry lookahead term.",
-      "Answer True."
+      "When does an adder stage produce a carry-out regardless of whether C_in is 0 or 1?",
+      "Test A = 1, B = 0, C_in = 0: does that stage generate a carry?",
+      "Carry generation requires both operand bits to be 1.",
+      "False: G = A AND B (A XOR B is carry propagate P / half-adder sum)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1878,46 +1878,46 @@
     "difficulty": 3,
     "co": "CO2",
     "hints": [
-      "Shannon expansion via select lines.",
-      "Universal combinational block.",
-      "Statement true.",
-      "Answer True."
+      "An n-variable truth table has 2^n minterms.",
+      "A 2^n:1 MUX routes constant 0 or 1 from each data input according to the select lines.",
+      "Even a 2^(n-1):1 MUX can realize any n-variable function using the nth variable on the data inputs.",
+      "True: a multiplexer is functionally complete and can implement any Boolean function."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-DEC-112",
     "topic": "U2-COMBINATIONAL",
-    "stem": "2:4 decoder outputs are minterms of inputs.",
+    "stem": "In an enabled active-high 2:4 binary decoder, all four outputs go high simultaneously for every input.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "Each output = one minterm.",
-      "Decoder generates minterms.",
-      "Statement true.",
-      "Answer True."
+      "Each output of an n:2^n decoder corresponds to a single minterm of the inputs.",
+      "For any fixed binary input, how many minterms evaluate to 1?",
+      "Decoders produce a one-hot activation pattern.",
+      "False: exactly one output (the selected minterm) goes high at a time."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-ENC-113",
     "topic": "U2-COMBINATIONAL",
-    "stem": "Priority encoder outputs highest-priority active input.",
+    "stem": "When multiple inputs are active simultaneously, a priority encoder outputs the index of the lowest-priority active input.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "Resolves multiple active inputs.",
-      "Outputs index of highest priority.",
-      "Statement true.",
-      "Answer True."
+      "Consider why a priority encoder resolves simultaneous requests.",
+      "Think about an interrupt controller or the 74147 priority encoder.",
+      "Higher-numbered lines typically override lower-numbered ones.",
+      "False: a priority encoder outputs the code of the highest-priority active input."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1929,12 +1929,12 @@
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "Cascading inputs/outputs link chips.",
-      "Compare 8, 12, 16 bits.",
-      "Statement true.",
-      "Answer True."
+      "Recall the cascading inputs (A>B_in, A=B_in, A<B_in) on a 4-bit comparator like the 7485.",
+      "Connecting the outputs of the lower 4-bit stage to the cascading inputs of the upper stage extends width.",
+      "Multiple 4-bit comparators combine cleanly for 8-bit, 12-bit, or 16-bit comparisons.",
+      "True: 4-bit magnitude comparators cascade to compare wider words."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1946,12 +1946,12 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "Defines FF behavior completely.",
-      "Basis for excitation table.",
-      "Statement true.",
-      "Answer True."
+      "Recall the difference between a characteristic table and an excitation table.",
+      "In a characteristic table, the inputs (e.g., J, K) and current state Q(t) are given.",
+      "The table predicts the resulting next state Q(t+1).",
+      "True: a characteristic table defines Q(t+1) from present inputs and current state Q(t)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1963,29 +1963,29 @@
     "difficulty": 2,
     "co": "CO3",
     "hints": [
-      "Reverse of characteristic table.",
-      "Used in FSM design.",
-      "Statement true.",
-      "Answer True."
+      "Recall how synchronous counter design selects flip-flop inputs.",
+      "You know the desired transition Q(t) -> Q(t+1) from the state table.",
+      "You look up what control inputs (J/K, D, or T) cause that transition.",
+      "True: an excitation table specifies the required flip-flop inputs for a desired state transition."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U3-CNT-117",
     "topic": "U3-COUNTERS",
-    "stem": "Mod-N counter needs ceil(log2 N) flip-flops.",
+    "stem": "How many flip-flops are required for a Mod-10 counter using ceil(log2 N)?",
     "kind": "numeric",
     "expected": "4",
     "difficulty": 3,
     "co": "CO3",
     "hints": [
-      "Mod-10 needs 4 FFs since 2^3=8<10<=16=2^4.",
-      "ceil(log2 10) = 4.",
-      "Result 4.",
-      "FF count formula."
+      "Find the smallest integer n such that 2^n >= 10.",
+      "Check powers of 2: compare 2^3 = 8 and 2^4 = 16 against N = 10.",
+      "Three flip-flops can encode at most 8 states, which is fewer than 10.",
+      "Since 2^3 < 10 <= 2^4, ceil(log2 10) = 4 flip-flops are required."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -1997,29 +1997,29 @@
     "difficulty": 2,
     "co": "CO3",
     "hints": [
-      "Parallel load inputs set count.",
-      "74192 has preset pins.",
-      "Statement true.",
-      "Answer True."
+      "Check the control pins of the SN74192 in Experiment 6.",
+      "Look at parallel data inputs P0\u2013P3 (A\u2013D) and the active-low ~LOAD pin.",
+      "Asserting ~LOAD initializes the counter to an arbitrary starting BCD value.",
+      "True: the 74192 counter is presettable via its parallel load inputs."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U3-CNT-119",
     "topic": "U3-COUNTERS",
-    "stem": "Synchronous counter: all FFs clocked together.",
+    "stem": "In a synchronous counter, only the LSB flip-flop receives the external clock directly while later stages are clocked by previous Q outputs.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "Common clock to all FFs.",
-      "Faster than ripple.",
-      "Statement true.",
-      "Answer True."
+      "Distinguish between synchronous counters and asynchronous (ripple) counters.",
+      "Look at the clock wiring in each type.",
+      "The description in the statement describes a ripple carry propagation chain.",
+      "False: in a synchronous counter, all flip-flops are clocked together by the common clock."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2031,29 +2031,29 @@
     "difficulty": 2,
     "co": "CO3",
     "hints": [
-      "Each FF waits for previous.",
-      "Delay adds up.",
-      "Statement true.",
-      "Answer True."
+      "In a ripple (asynchronous) counter, stage i clocks stage i+1 from its output Q_i.",
+      "Each flip-flop adds its own clock-to-Q propagation delay t_pd.",
+      "Total settling delay grows linearly as n \u00d7 t_pd across n stages.",
+      "True: ripple counters accumulate flip-flop propagation delay from stage to stage."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U3-REG-121",
     "topic": "U2-REGISTERS",
-    "stem": "Shift left register multiplies by 2 per shift (unsigned).",
+    "stem": "Shifting an unsigned binary integer left by one bit position divides its value by 2.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 2,
     "co": "CO3",
     "hints": [
-      "Left shift = multiply by 2.",
-      "Binary arithmetic property.",
-      "Statement true.",
-      "Answer True."
+      "Test with a small example: shift 0011 (decimal 3) left by 1 bit -> 0110.",
+      "Compare 0110 (decimal 6) with 3.",
+      "Each bit moves to a position with twice the power-of-2 weight.",
+      "False: shifting left by 1 bit multiplies by 2; shifting right divides by 2."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2065,12 +2065,12 @@
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "One bit out per clock.",
-      "Matches input rate.",
-      "Statement true.",
-      "Answer True."
+      "In a SISO shift register, one new bit enters on every active clock edge.",
+      "Once filled (after N latency cycles), one bit exits the serial output on every clock edge.",
+      "Input bit rate and steady-state output bit rate both match the clock frequency.",
+      "True: SISO steady-state output bit rate equals the input clock rate."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2082,12 +2082,12 @@
     "difficulty": 2,
     "co": "CO4",
     "hints": [
-      "Output registered with state.",
-      "Glitch-free outputs.",
-      "Statement true.",
-      "Answer True."
+      "Moore outputs depend only on the flip-flop state Q.",
+      "Q changes only at the active clock edge.",
+      "Therefore Moore outputs transition synchronously with the clock.",
+      "True: Moore machine outputs are synchronous with state updates."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2099,12 +2099,12 @@
     "difficulty": 2,
     "co": "CO4",
     "hints": [
-      "Output combinationally depends on input.",
-      "Can change between clock edges.",
-      "Statement true.",
-      "Answer True."
+      "Mealy outputs depend on both state and current external inputs.",
+      "If an external input changes between clock edges, the combinational output logic reacts right away.",
+      "This can even create brief glitches if inputs switch near transitions.",
+      "True: Mealy outputs can change asynchronously whenever an input changes."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2116,12 +2116,12 @@
     "difficulty": 1,
     "co": "CO4",
     "hints": [
-      "Standard FSM notation.",
-      "Edges labeled input/output.",
-      "Statement true.",
-      "Answer True."
+      "Look at any Mealy or Moore state transition diagram.",
+      "Circles represent states, and arrows connect present states to next states.",
+      "Each arrow is labelled with the input condition (and output in Mealy).",
+      "True: in a state diagram, nodes are states and directed edges are transitions."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2133,29 +2133,29 @@
     "difficulty": 1,
     "co": "CO4",
     "hints": [
-      "Tabular FSM representation.",
-      "Basis for logic design.",
-      "Statement true.",
-      "Answer True."
+      "Recall the four columns of a tabular FSM description.",
+      "Each row specifies what happens from a given present state under a given input.",
+      "It records both where the machine goes next and what output it produces.",
+      "True: a state table lists present state, input, next state, and output."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U4-FSM-127",
     "topic": "U3-SEQUENTIAL",
-    "stem": "Overlapping sequence detector allows reusing suffix bits.",
+    "stem": "An overlapping sequence detector always resets to the initial state after a match and cannot reuse suffix bits.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 3,
     "co": "CO4",
     "hints": [
-      "E.g. detect 1011 in 11011 detects twice.",
-      "Suffix can start next match.",
-      "Statement true.",
-      "Answer True."
+      "Compare overlapping vs non-overlapping sequence detectors (e.g., detecting 1011 in 1011011).",
+      "What does 'overlapping' allow at the end of a matched sequence?",
+      "Think about where the transition arrow goes upon detecting the final bit.",
+      "False: overlapping detectors transition to a state that reuses valid suffix bits; non-overlapping ones reset."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2167,12 +2167,12 @@
     "difficulty": 2,
     "co": "CO4",
     "hints": [
-      "Timed state transitions.",
-      "Red->green->yellow cycle.",
-      "Statement true.",
-      "Answer True."
+      "Traffic controllers step through timed phases (Green, Yellow, Red) based on timers and sensor inputs.",
+      "The active light phase represents a finite state.",
+      "Transitions occur deterministically based on current phase and inputs.",
+      "True: a traffic light controller is a classic FSM application."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2184,12 +2184,12 @@
     "difficulty": 3,
     "co": "CO4",
     "hints": [
-      "Register between stages.",
-      "Trade-off area/speed.",
-      "Statement true.",
-      "Answer True."
+      "Pipelining inserts registers between combinational stages, shortening the critical path.",
+      "A shorter critical path allows a higher clock frequency (throughput).",
+      "However, each input takes more clock cycles to travel through the added stages (latency).",
+      "True: pipelining increases throughput at the expense of higher latency."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2201,10 +2201,10 @@
     "difficulty": 1,
     "co": "CO5",
     "hints": [
-      "7483 pin 12 is GND.",
-      "Vcc at pin 5.",
-      "Answer 12.",
-      "Review the relevant lesson slide and retry."
+      "The 7483 uses non-corner ground and supply pins.",
+      "Check the GND pin in your lab manual and compare with the Virtual IC Bench.",
+      "Ground sits opposite the Vcc side near the middle of the 16-pin DIP.",
+      "Standard TI SN7483A datasheet puts GND at pin 12 (Virtual IC Bench uses pin 9)."
     ],
     "status": "draft",
     "ai_generated": false
@@ -2218,12 +2218,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "74153 Vcc at pin 16.",
-      "GND at pin 8.",
-      "Answer 16.",
-      "Review the relevant lesson slide and retry."
+      "The SN74153 dual 4:1 MUX uses standard corner power pins on a 16-pin DIP.",
+      "Corner Vcc on a standard 16-pin DIP sits at the top-right pin.",
+      "Check the 74153 pinout in the Virtual IC Bench (GND is pin 8).",
+      "SN74153 Vcc is pin 16."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2235,12 +2235,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "74153 GND at pin 8.",
-      "Vcc at pin 16.",
-      "Answer 8.",
-      "Review the relevant lesson slide and retry."
+      "The SN74153 dual 4:1 MUX uses standard corner power pins on a 16-pin DIP.",
+      "Corner GND on a standard 16-pin DIP sits at the bottom-left pin.",
+      "Check the 74153 pinout in the Virtual IC Bench (Vcc is pin 16).",
+      "SN74153 GND is pin 8."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2252,12 +2252,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "Dual 2:4 decoder with individual enables.",
-      "G1/G2 controls.",
-      "Statement true.",
-      "Answer True."
+      "Inspect the SN74139 dual 2-to-4 decoder pinout in the Virtual IC Bench.",
+      "Notice pin ~1G (pin 1) for decoder 1 and pin ~2G (pin 15) for decoder 2.",
+      "Each half can be enabled or disabled independently.",
+      "True: the 74139 provides a separate active-low enable pin for each decoder."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2269,12 +2269,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "Parallel load overrides count.",
-      "Preset inputs.",
-      "Statement true.",
-      "Answer True."
+      "Inspect the SN74192 parallel load pin (~LOAD / ~PL) in Experiment 6.",
+      "Check whether ~LOAD asynchronously loads P0\u2013P3 into Q0\u2013Q3 when active (low).",
+      "This lets you preset the counter to any BCD digit.",
+      "True: the 74192 loads parallel data when its active-low load input is asserted."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2286,12 +2286,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "PROM is one-time programmable (not reprogrammable).",
-      "Only EPROM/EEPROM are erasable.",
-      "Statement false.",
-      "Answer False."
+      "Examine each acronym: PROM (Programmable), EPROM (Erasable Programmable), EEPROM (Electrically Erasable).",
+      "Consider whether standard fuse-link PROM can be erased and reprogrammed after burning.",
+      "One of the three listed variants is write-once (OTP).",
+      "False: PROM is one-time programmable; only EPROM and EEPROM are reprogrammable."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2303,29 +2303,29 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "Windowed package exposes die to UV.",
-      "EEPROM uses electrical erase.",
-      "Statement true.",
-      "Answer True."
+      "Look at the transparent quartz window on a classic ceramic EPROM package.",
+      "Compare how EPROM is erased versus EEPROM.",
+      "Short-wavelength ultraviolet light clears the floating-gate charges in an EPROM.",
+      "True: standard EPROM chips are erased by exposure to ultraviolet light."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U5-MEM-137",
     "topic": "U5-RAM-ROM",
-    "stem": "DRAM requires periodic refresh to retain data.",
+    "stem": "SRAM requires periodic refresh cycles every few milliseconds to avoid losing stored data.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "Capacitors leak charge.",
-      "Refresh circuitry needed.",
-      "Statement true.",
-      "Answer True."
+      "Distinguish between Static RAM (SRAM) and Dynamic RAM (DRAM).",
+      "Why does capacitor-based memory lose charge over time while flip-flop memory does not?",
+      "Remember which memory type is 'dynamic'.",
+      "False: DRAM requires periodic refresh; SRAM holds its state as long as power is supplied."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2337,12 +2337,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "Flip-flop cells hold state statically.",
-      "No refresh cycles.",
-      "Statement true.",
-      "Answer True."
+      "SRAM stores each bit in a bistable flip-flop cell rather than a leaky capacitor.",
+      "Because the flip-flop regenerates its state continuously while powered, charge does not decay.",
+      "Contrast this with DRAM's 1T1C capacitor cell.",
+      "True: SRAM retains its stored bits without refresh cycles as long as power is applied."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2354,12 +2354,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "Class of PLD larger than PAL/PLA.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Recall the hierarchy of programmable logic devices: PAL/PLA -> CPLD -> FPGA.",
+      "CPLD extends PAL-like macrocells with a programmable interconnect matrix.",
+      "Expand the acronym C-P-L-D.",
+      "True: CPLD stands for Complex Programmable Logic Device."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2371,12 +2371,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "Reconfigurable logic fabric.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Recall the acronym for SRAM/LUT-based reconfigurable logic devices.",
+      "These devices contain an array of configurable logic blocks and routing switches.",
+      "Used in Unit V / Lab Exp 11 for implementing the 4-bit CLA in Verilog.",
+      "True: FPGA stands for Field-Programmable Gate Array."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2388,12 +2388,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "Only one driver enabled at a time.",
-      "Prevents bus contention.",
-      "Statement true.",
-      "Answer True."
+      "When two standard push-pull outputs connect to one wire and drive opposite levels, a short occurs.",
+      "Tri-state buffers allow inactive devices to enter High-Z so only one device drives the wire at a time.",
+      "Common CPU/memory buses rely on tri-state or muxed drivers.",
+      "True: tri-state buffers let multiple devices safely share a single bus."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2405,12 +2405,12 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "2^4 = 16.",
-      "10000 binary = 16.",
-      "Result 16.",
-      "Power of two."
+      "Only the bit at position 4 (weight 2^4) is set in 10000.",
+      "Compute 2^4.",
+      "Convert 1\u00d716 + 0\u00d78 + 0\u00d74 + 0\u00d72 + 0\u00d71.",
+      "2^4 = 16."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2422,131 +2422,131 @@
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "Hex B = 11 decimal.",
-      "Digits A-F = 10-15.",
-      "Result 11.",
-      "Hex digit B."
+      "Hex digits A through F correspond to decimals 10 through 15.",
+      "Count up from A = 10.",
+      "B is the second letter digit in hexadecimal.",
+      "A = 10, so hex B = 11."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U1-NUM-144",
     "topic": "U1-SIGNED",
-    "stem": "In signed binary, MSB is the sign bit.",
+    "stem": "In signed binary representations (such as 2's complement and sign-magnitude), the LSB is the sign bit.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO1",
     "hints": [
-      "MSB = 0 positive, 1 negative.",
-      "Sign-magnitude and 2's complement.",
-      "Statement true.",
-      "Answer True."
+      "Check the weight/role of the leftmost bit vs the rightmost bit in signed representations.",
+      "LSB stands for Least Significant Bit (weight 2^0 = 1).",
+      "In 4-bit 2's complement, -1 is 1111 and +2 is 0010.",
+      "False: the MSB (Most Significant Bit) is the sign bit, not the LSB."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-BOOL-145",
     "topic": "U2-COMBINATIONAL",
-    "stem": "A + A = A and A * A = A.",
+    "stem": "In Boolean algebra, the idempotent laws state that A + A = 2A and A \u00b7 A = 0.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "Idempotent laws of Boolean algebra.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Boolean variables only take values 0 and 1\u2014there is no coefficient 2.",
+      "Check both laws with A = 0 and A = 1: what is 1 + 1 (OR) and 1 \u00b7 1 (AND)?",
+      "Idempotence means combining a value with itself yields the same value.",
+      "False: Boolean idempotence states A + A = A and A \u00b7 A = A."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-BOOL-146",
     "topic": "U2-COMBINATIONAL",
-    "stem": "A + A' = 1 and A * A' = 0.",
+    "stem": "In Boolean algebra, the complement laws state that A + A' = 0 and A \u00b7 A' = 1.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO2",
     "hints": [
-      "Complement laws.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Substitute A = 1 (so A' = 0) and evaluate A + A' (OR) and A \u00b7 A' (AND).",
+      "One of A and A' is always 1, and the other is always 0.",
+      "Check whether ORing (1, 0) gives 1 or 0.",
+      "False: the complement laws are A + A' = 1 and A \u00b7 A' = 0."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U2-ADDER-147",
     "topic": "U2-ADDERS",
-    "stem": "Half adder uses one XOR and one AND gate.",
+    "stem": "A half adder is constructed using one XOR gate for Sum and one OR gate for Carry.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 2,
     "co": "CO2",
     "hints": [
-      "Sum = XOR, Carry = AND.",
-      "Statement true.",
-      "Answer True.",
-      "Review the relevant lesson slide and retry."
+      "Test A = 1, B = 0 on a half adder: Sum = 1, Carry = 0.",
+      "What would an OR gate output for A = 1, B = 0?",
+      "Carry should only be 1 when BOTH inputs are 1.",
+      "False: a half adder uses one XOR gate (Sum = A \u2295 B) and one AND gate (Carry = A \u00b7 B)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U3-FF-148",
     "topic": "U2-LATCHES",
-    "stem": "Flip-flops change state on clock edge (edge-triggered).",
+    "stem": "Edge-triggered flip-flops are transparent throughout the entire duration of the high clock level.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "Edge-triggered devices.",
-      "Level-triggered latches differ.",
-      "Statement true.",
-      "Answer True."
+      "Contrast level-sensitive latches with edge-triggered flip-flops.",
+      "What does 'edge-triggered' restrict about when inputs are sampled?",
+      "Only a gated latch stays transparent during the active clock level.",
+      "False: flip-flops update only on a rising or falling clock edge; latches are level-transparent."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U3-CNT-149",
     "topic": "U3-COUNTERS",
-    "stem": "Modulus = number of unique states in counting sequence.",
+    "stem": "How many unique states are in a Mod-5 counting sequence?",
     "kind": "numeric",
     "expected": "5",
     "difficulty": 1,
     "co": "CO3",
     "hints": [
-      "Mod-5 = 5 states.",
-      "Definition of modulus.",
-      "Result 5.",
-      "Modulus definition."
+      "Recall the definition of the modulus of a counter.",
+      "Count the distinct states from 0 up to N - 1 for N = 5.",
+      "A Mod-N counter cycles through N valid states before repeating.",
+      "A Mod-5 counter has 5 unique states (0 through 4)."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
     "id": "U4-FSM-150",
     "topic": "U3-SEQUENTIAL",
-    "stem": "An FSM requires memory to store current state.",
+    "stem": "A finite state machine can remember its current state using purely combinational gates with no memory elements.",
     "kind": "choice",
-    "expected": "True",
+    "expected": "False",
     "difficulty": 1,
     "co": "CO4",
     "hints": [
-      "State stored in flip-flops.",
-      "Memory distinguishes FSM from combinational logic.",
-      "Statement true.",
-      "Answer True."
+      "Combinational outputs depend solely on current inputs and have no state retention.",
+      "What hardware components hold the present-state vector between clock cycles?",
+      "Recall the definition of sequential vs combinational circuits.",
+      "False: an FSM requires memory elements (flip-flops/registers) to store its current state."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
@@ -2558,12 +2558,12 @@
     "difficulty": 2,
     "co": "CO5",
     "hints": [
-      "2^10 = 1024.",
-      "Addressable locations.",
-      "Result 1024.",
-      "Address space size."
+      "Each address line doubles the number of selectable locations: 2^k.",
+      "Substitute k = 10 into 2^k.",
+      "Recall that 2^10 equals 1K in binary addressing.",
+      "2^10 = 1024 addressable locations."
     ],
-    "status": "draft",
+    "status": "published",
     "ai_generated": false
   },
   {
