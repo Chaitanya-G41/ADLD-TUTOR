@@ -25,6 +25,34 @@ async function check() {
       page.on('console', message => {
         if (message.type() === 'error') errors.push(message.text());
       });
+      await page.route('**/api/**', async route => {
+        const url = new URL(route.request().url());
+        if (url.pathname === '/api/auth/me') {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              id: 'roadmap-check',
+              email: 'roadmap@rvce.edu.in',
+              name: 'Roadmap Check',
+              role: 'student',
+              section: '3A',
+              totp_verified: true,
+              csrf_token: 'csrf-roadmap',
+            }),
+          });
+        }
+        if (url.pathname === '/api/notifications') {
+          return route.fulfill({ status: 200, contentType: 'application/json', body: '{"notifications":[]}' });
+        }
+        if (url.pathname === '/api/videos') {
+          return route.fulfill({ status: 200, contentType: 'application/json', body: '{"items":[]}' });
+        }
+        if (url.pathname === '/api/questions' || url.pathname === '/api/practice/questions' || url.pathname === '/api/practice/mastery' || url.pathname === '/api/practice/reviews') {
+          return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+        }
+        return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"items":[]}' });
+      });
       await page.goto('http://127.0.0.1:4193/syllabus?unit=U2');
       const first = page.locator('.map-topic-node').first();
       await first.waitFor();
