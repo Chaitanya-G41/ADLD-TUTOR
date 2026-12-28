@@ -82,6 +82,34 @@ export async function triggerYouTubeRssSync(): Promise<{
   }
 }
 
+export async function createFacultyVideoItem(payload: {
+  urlOrId: string;
+  title: string;
+  assignedTopicIds?: string[];
+  publish?: boolean;
+}): Promise<VideoMutationResult> {
+  try {
+    const res = await apiFetch('/api/faculty/videos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: await readApiError(res, 'Failed to add YouTube video to queue.'),
+      };
+    }
+    const item = (await res.json()) as VideoQueueItem;
+    return { ok: true, item };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to reach backend video endpoint.',
+    };
+  }
+}
+
 export async function updateFacultyVideoItem(
   videoId: string,
   patch: Partial<Pick<VideoQueueItem, 'assignedTopicId' | 'assignedTopicIds' | 'chapters' | 'status'>>,

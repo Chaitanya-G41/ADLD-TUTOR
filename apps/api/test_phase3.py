@@ -243,6 +243,27 @@ class Phase3Tests(unittest.TestCase):
         self.ta.patch(route, json={"status": "rejected"}, headers=headers).raise_for_status()
         self.assertEqual(self.c1.get("/api/videos").json()["items"], [])
 
+        manual = self.ta.post(
+            "/api/faculty/videos",
+            json={
+                "urlOrId": "https://youtu.be/dQw4w9WgXcQ",
+                "title": "Manual Shift Register Lecture",
+                "assignedTopicIds": [topics[0]],
+                "publish": True,
+            },
+            headers=headers,
+        )
+        self.assertEqual(manual.status_code, 200)
+        self.assertEqual(manual.json()["id"], "dQw4w9WgXcQ")
+        self.assertEqual(manual.json()["status"], "published")
+        self.assertEqual(len(self.c1.get("/api/videos", params={"topic": topics[0]}).json()["items"]), 1)
+        dup = self.ta.post(
+            "/api/faculty/videos",
+            json={"urlOrId": "dQw4w9WgXcQ", "title": "Duplicate"},
+            headers=headers,
+        )
+        self.assertEqual(dup.status_code, 409)
+
     def test_prelab_passport_and_faculty_readiness(self):
         sub = self.c1.post(
             "/api/lab/prelab/1",

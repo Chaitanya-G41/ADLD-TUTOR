@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  createFacultyVideoItem,
   fetchVideoQueue,
   triggerYouTubeRssSync,
   updateFacultyVideoItem,
@@ -18,6 +19,13 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
   const [saving, setSaving] = useState(false);
   const [loadStatus, setLoadStatus] = useState<VideoQueueFetchResult['status']>('api');
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [manualUrl, setManualUrl] = useState('');
+  const [manualTitle, setManualTitle] = useState('');
+  const [manualTopicId, setManualTopicId] = useState(allTopics[0]?.id ?? '');
+  const [manualPublish, setManualPublish] = useState(true);
+  const [addingManual, setAddingManual] = useState(false);
+
   const [newTime, setNewTime] = useState('04:15');
   const [newLabel, setNewLabel] = useState('');
   const [chapterError, setChapterError] = useState<string | null>(null);
@@ -53,8 +61,35 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
       setLoadError(res.error ?? 'YouTube RSS sync failed.');
       return;
     }
-    setNotice(`YouTube RSS sync completed (${res.imported ?? 0} feed item(s) imported).`);
+    setNotice(`YouTube RSS sync completed (${res.imported ?? 0} new feed item(s) imported).`);
     await reloadQueue();
+  }
+
+  async function handleAddManualVideo(event: FormEvent) {
+    event.preventDefault();
+    setNotice(null);
+    setLoadError(null);
+    setAddingManual(true);
+    const res = await createFacultyVideoItem({
+      urlOrId: manualUrl.trim(),
+      title: manualTitle.trim(),
+      assignedTopicIds: manualTopicId ? [manualTopicId] : [],
+      publish: manualPublish,
+    });
+    setAddingManual(false);
+    if (!res.ok || !res.item) {
+      setLoadError(res.error ?? 'Could not add video.');
+      return;
+    }
+    setManualUrl('');
+    setManualTitle('');
+    setItems((prev) => [res.item!, ...prev.filter((item) => item.id !== res.item!.id)]);
+    setSelectedId(res.item.id);
+    setNotice(
+      res.item.status === 'published'
+        ? `Added & published "${res.item.title}" to ${res.item.assignedTopicId}.`
+        : `Added "${res.item.title}" to the review queue.`,
+    );
   }
 
   async function persistPatch(
@@ -74,6 +109,46 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
       setItems((prev) => prev.map((item) => (item.id === id ? res.item! : item)));
     }
     setNotice(message);
+  }
+
+  function effectiveTopics(item: VideoQueueItem): string[] {
+    if (item.assignedTopicIds.length > 0) return item.assignedTopicIds;
+    if (item.assignedTopicId) return [item.assignedTopicId];
+    if (item.suggestedTopicId) return [item.suggestedTopicId];
+    return [];
+  }
+
+  function handleToggleTopic(topicId: string) {
+    if (!selected) return;
+    const current = effectiveTopics(selected);
+    const exists = current.includes(topicId);
+    const next = exists ? current.filter((id) => id !== topicId) : [...current, topicId];
+    if (next.length === 0) {
+      setChapterError('At least one syllabus topic must stay selected.');
+      return;
+    }
+    void persistPatch(selected.id, { assignedTopicIds: next }, 'Topic mapping updated.');
+  }
+
+  function handlePrimaryTopicChange(topicId: string) {
+    if (!selected || !topicId) return;
+    const current = effectiveTopics(selected).filter((id) => id !== topicId);
+    const next = [topicId, ...current];
+    void persistPatch(selected.id, { assignedTopicIds: next }, `Mapped to ${next.join(', ')}.`);
+  }
+
+  function handlePublishSelected() {
+    if (!selected) return;
+    const topics = effectiveTopics(selected);
+    if (topics.length === 0) {
+      setChapterError('Select a syllabus topic above before publishing.');
+      return;
+    }
+    void persistPatch(
+      selected.id,
+      { assignedTopicIds: topics, status: 'published' },
+      `Published "${selected.title}" to ${topics.join(', ')}.`,
+    );
   }
 
   function handleAddChapter() {
@@ -114,8 +189,9 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
       </div>
       <h1 style={{ marginTop: 10 }}>Video Queue &amp; Topic Review</h1>
       <p>
-        Faculty moderation queue for incoming YouTube RSS video drafts. Videos remain hidden from
-        students until an instructor verifies the topic mapping and chapter timestamps.
+        Faculty moderation queue for incoming YouTube RSS video drafts and direct lecture links.
+        Videos remain hidden from students until an instructor confirms the topic mapping and
+        publishes them.
       </p>
 
       <section className="card">
@@ -146,17 +222,61 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
           <span className="badge neutral">{items.length} item(s) loaded</span>
         </div>
 
+        <hr style={{ margin: '18px 0', border: 0, borderTop: '1px solid var(--border)' }} />
+
+        <form onSubmit={handleAddManualVideo} className="table-list">
+          <p className="eyebrow">ADD ANY YOUTUBE VIDEO DIRECTLY</p>
+          <div className="controls">
+            <label className="field" style={{ flex: 1, minWidth: 220 }}>
+              YouTube URL or Video ID
+              <input
+                type="text"
+                required
+                placeholder="https://www.youtube.com/watch?v=... or 11-char ID"
+                value={manualUrl}
+                onChange={(e) => setManualUrl(e.target.value)}
+              />
+            </label>
+            <label className="field" style={{ flex: 1, minWidth: 200 }}>
+              Lecture Title
+              <input
+                type="text"
+                required
+                placeholder="e.g. Booth Multiplication Walkthrough"
+                value={manualTitle}
+                onChange={(e) => setManualTitle(e.target.value)}
+              />
+            </label>
+            <label className="field" style={{ minWidth: 220 }}>
+              Syllabus Topic
+              <select value={manualTopicId} onChange={(e) => setManualTopicId(e.target.value)}>
+                {allTopics.map((topic) => (
+                  <option key={topic.id} value={topic.id}>
+                    {topic.id} — {topic.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="controls">
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={manualPublish}
+                onChange={(e) => setManualPublish(e.target.checked)}
+              />
+              <span>Publish immediately to topic Learn tab</span>
+            </label>
+            <button type="submit" disabled={addingManual}>
+              {addingManual ? 'Adding video...' : 'Add Video'}
+            </button>
+          </div>
+        </form>
+
         {loadStatus === 'unavailable' && (
           <div className="notice warn" role="status" style={{ marginTop: 12 }}>
             <p>
               <strong>Backend endpoint not deployed:</strong> {loadError}
-            </p>
-            <p style={{ marginTop: 6, fontSize: 13 }}>
-              Required backend &amp; faculty dependencies: verify official YouTube channel IDs in{' '}
-              <code>content/seed/youtube-sources.json</code> and deploy{' '}
-              <code>GET /api/faculty/videos</code>, <code>POST /api/faculty/videos/sync</code>,{' '}
-              <code>PATCH /api/faculty/videos/&#123;id&#125;</code>, and{' '}
-              <code>GET /api/videos?topic=</code> in <code>apps/api</code>.
             </p>
           </div>
         )}
@@ -182,9 +302,8 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
         <section className="card">
           <h2>Queue Empty</h2>
           <p>
-            {loadStatus === 'api'
-              ? 'No YouTube RSS video drafts are currently queued in the backend database.'
-              : 'No queue items could be loaded from the backend API. Local preview drafts have been disabled so only real backend records appear here.'}
+            No YouTube RSS video drafts are currently queued. Click <strong>Sync YouTube RSS Feeds</strong>{' '}
+            above or paste a YouTube video link in <strong>Add Any YouTube Video Directly</strong>.
           </p>
         </section>
       ) : (
@@ -192,34 +311,39 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
           <section className="card" style={{ margin: 0 }}>
             <p className="eyebrow">INCOMING &amp; REVIEWED VIDEOS ({items.length})</p>
             <div className="table-list">
-              {items.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`chapter-btn ${selectedId === item.id ? 'active' : ''}`}
-                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}
-                  onClick={() => setSelectedId(item.id)}
-                >
-                  <div className="topic-meta">
-                    <span
-                      className={`badge ${
-                        item.status === 'published'
-                          ? 'success'
-                          : item.status === 'rejected'
-                            ? 'warn'
-                            : 'neutral'
-                      }`}
-                    >
-                      {item.status}
-                    </span>
-                    <span className="badge neutral">{item.assignedTopicId}</span>
-                  </div>
-                  <strong>{item.title}</strong>
-                  <small>
-                    {item.chapters.length} chapters · {item.publishedAt}
-                  </small>
-                </button>
-              ))}
+              {items.map((item) => {
+                const badgeTopics = effectiveTopics(item);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`chapter-btn ${selectedId === item.id ? 'active' : ''}`}
+                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}
+                    onClick={() => setSelectedId(item.id)}
+                  >
+                    <div className="topic-meta">
+                      <span
+                        className={`badge ${
+                          item.status === 'published'
+                            ? 'success'
+                            : item.status === 'rejected'
+                              ? 'warn'
+                              : 'neutral'
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                      <span className="badge neutral">
+                        {badgeTopics.length > 0 ? badgeTopics.join(', ') : 'Unassigned'}
+                      </span>
+                    </div>
+                    <strong>{item.title}</strong>
+                    <small>
+                      {item.chapters.length} chapters · {item.publishedAt}
+                    </small>
+                  </button>
+                );
+              })}
             </div>
           </section>
 
@@ -230,18 +354,14 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
 
               <div className="table-list">
                 <label className="field">
-                  Syllabus topics (suggestion: {selected.suggestedTopicId || 'none'}, title match {Math.round(selected.confidence * 100)}%)
+                  Primary syllabus topic (suggestion: {selected.suggestedTopicId || 'none'}, title match{' '}
+                  {Math.round(selected.confidence * 100)}%)
                   <select
                     disabled={saving}
-                    multiple size={7} value={selected.assignedTopicIds}
-                    onChange={(e) =>
-                      void persistPatch(
-                        selected.id,
-                        { assignedTopicIds: Array.from(e.target.selectedOptions, option => option.value) },
-                        'Topic mapping updated on backend.',
-                      )
-                    }
+                    value={effectiveTopics(selected)[0] ?? ''}
+                    onChange={(e) => handlePrimaryTopicChange(e.target.value)}
                   >
+                    <option value="">Select a syllabus topic...</option>
                     {allTopics.map((topic) => (
                       <option key={topic.id} value={topic.id}>
                         {topic.id} — {topic.title}
@@ -249,6 +369,29 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
                     ))}
                   </select>
                 </label>
+
+                <details>
+                  <summary style={{ cursor: 'pointer', fontSize: 14 }}>
+                    Assign to additional topics ({effectiveTopics(selected).length} selected)
+                  </summary>
+                  <div className="controls" style={{ flexWrap: 'wrap', marginTop: 10, gap: 6 }}>
+                    {allTopics.map((topic) => {
+                      const active = effectiveTopics(selected).includes(topic.id);
+                      return (
+                        <button
+                          key={topic.id}
+                          type="button"
+                          disabled={saving}
+                          className={active ? '' : 'secondary'}
+                          style={{ padding: '4px 10px', fontSize: 12 }}
+                          onClick={() => handleToggleTopic(topic.id)}
+                        >
+                          {topic.id}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </details>
 
                 <div>
                   <h3 style={{ marginBottom: 8 }}>Chapter Timestamps</h3>
@@ -307,26 +450,16 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
                       Add chapter
                     </button>
                   </div>
-
-                  {chapterError && (
-                    <div className="notice danger" role="alert">
-                      <p>{chapterError}</p>
-                    </div>
-                  )}
                 </div>
 
+                {chapterError && (
+                  <div className="notice danger" role="alert">
+                    <p>{chapterError}</p>
+                  </div>
+                )}
+
                 <div className="controls" style={{ marginTop: 8 }}>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() =>
-                      void persistPatch(
-                        selected.id,
-                        { status: 'published' },
-                        `Published to ${selected.assignedTopicIds.join(', ')}.`,
-                      )
-                    }
-                  >
+                  <button type="button" disabled={saving} onClick={handlePublishSelected}>
                     Approve &amp; Publish
                   </button>
                   <button
@@ -343,7 +476,7 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
                   >
                     Reject
                   </button>
-                  {selected.status === 'published' && (
+                  {selected.status === 'published' && selected.assignedTopicId && (
                     <Link className="button ghost" to={`/topic/${selected.assignedTopicId}?step=learn`}>
                       Preview on Topic Page
                     </Link>

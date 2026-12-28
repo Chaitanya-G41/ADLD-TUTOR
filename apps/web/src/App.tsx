@@ -3,6 +3,7 @@ import {
   BrowserRouter,
   Link,
   NavLink,
+  Navigate,
   Route,
   Routes,
   useLocation,
@@ -145,13 +146,16 @@ function AppShell() {
     window.matchMedia('(prefers-color-scheme: dark)').matches,
   );
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [sessionChecked, setSessionChecked] = useState<boolean>(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(
     readStoredSidebarOpen,
   );
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
 
   useEffect(() => {
-    fetchSession().then(setSession);
+    fetchSession()
+      .then(setSession)
+      .finally(() => setSessionChecked(true));
   }, []);
 
   // Close mobile overlay drawer on navigation or switch back to desktop.
@@ -284,7 +288,7 @@ function AppShell() {
         </div>
 
         <div className="topbar-actions">
-          <NotificationBell />
+          {session && <NotificationBell />}
 
           <button
             type="button"
@@ -317,35 +321,43 @@ function AppShell() {
         aria-hidden={!isPanelOpen}
       >
         <p className="eyebrow">RVCE · CS234AI</p>
-        <nav aria-label="Student navigation">
-          <NavLink end to="/" onClick={handleNavLinkClick}>
-            Overview
-          </NavLink>
-          <NavLink to="/syllabus" onClick={handleNavLinkClick}>
-            Syllabus
-          </NavLink>
-          <NavLink to="/lab" onClick={handleNavLinkClick}>
-            Virtual lab
-          </NavLink>
-          <NavLink to="/practice" onClick={handleNavLinkClick}>
-            Practice
-          </NavLink>
-          <NavLink to="/assignments" onClick={handleNavLinkClick}>
-            Assignments
-          </NavLink>
-          <NavLink to="/announcements" onClick={handleNavLinkClick}>
-            Announcements
-          </NavLink>
-          <NavLink to="/doubts" onClick={handleNavLinkClick}>
-            Doubt Hub
-          </NavLink>
-          <NavLink to="/prelab" onClick={handleNavLinkClick}>
-            Pre-Lab
-          </NavLink>
-          <NavLink to="/lab-notebook" onClick={handleNavLinkClick}>
-            Lab Notebook
-          </NavLink>
-        </nav>
+        {session ? (
+          <nav aria-label="Student navigation">
+            <NavLink end to="/" onClick={handleNavLinkClick}>
+              Overview
+            </NavLink>
+            <NavLink to="/syllabus" onClick={handleNavLinkClick}>
+              Syllabus
+            </NavLink>
+            <NavLink to="/lab" onClick={handleNavLinkClick}>
+              Virtual lab
+            </NavLink>
+            <NavLink to="/practice" onClick={handleNavLinkClick}>
+              Practice
+            </NavLink>
+            <NavLink to="/assignments" onClick={handleNavLinkClick}>
+              Assignments
+            </NavLink>
+            <NavLink to="/announcements" onClick={handleNavLinkClick}>
+              Announcements
+            </NavLink>
+            <NavLink to="/doubts" onClick={handleNavLinkClick}>
+              Doubt Hub
+            </NavLink>
+            <NavLink to="/prelab" onClick={handleNavLinkClick}>
+              Pre-Lab
+            </NavLink>
+            <NavLink to="/lab-notebook" onClick={handleNavLinkClick}>
+              Lab Notebook
+            </NavLink>
+          </nav>
+        ) : (
+          <nav aria-label="Sign-in navigation">
+            <NavLink to="/login" onClick={handleNavLinkClick}>
+              Sign in with RVCE
+            </NavLink>
+          </nav>
+        )}
 
         {session && (session.role === 'faculty' || session.role === 'ta' || session.role === 'admin') && (
         <div className="rail-divider">
@@ -393,6 +405,18 @@ function AppShell() {
       </aside>
 
       <main className="main-content">
+        {!sessionChecked && location.pathname !== '/login' ? (
+          <section className="card">
+            <p className="eyebrow">RVCE · CS234AI</p>
+            <h1>Checking your RVCE session</h1>
+            <p role="status">Verifying sign-in before opening course materials...</p>
+          </section>
+        ) : !session ? (
+          <Routes>
+            <Route path="/login" element={<LoginPage onSignedIn={setSession} />} />
+            <Route path="*" element={<Navigate to="/login" replace />} />
+          </Routes>
+        ) : (
         <Routes>
           <Route path="/" element={<OverviewPage session={session} />} />
           <Route path="/login" element={<LoginPage onSignedIn={setSession} />} />
@@ -466,6 +490,7 @@ function AppShell() {
             }
           />
         </Routes>
+        )}
       </main>
     </div>
   );

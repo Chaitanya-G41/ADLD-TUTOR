@@ -1564,7 +1564,41 @@ def create_app(
     # ==================================================================
     @app.get("/api/faculty/videos")
     def faculty_videos(principal: Principal = Depends(require_roles("faculty", "admin", "ta"))):
-        return {"items": records.list("videos")}
+        items = records.list("videos")
+        if not items:
+            try:
+                if videos.sync(records):
+                    items = records.list("videos")
+            except Exception:
+                pass
+        return {"items": items}
+
+    @app.post("/api/faculty/videos")
+    def faculty_video_create(
+        body: videos.VideoCreate,
+        request: Request,
+        response: Response,
+        principal: Principal = Depends(require_roles("faculty", "admin", "ta")),
+        _: Principal = Depends(require_csrf),
+    ):
+        _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        try:
+            item = videos.create_manual_video(body)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        existing = records.get("videos", item["id"])
+        if existing:
+            raise HTTPException(status_code=409, detail="This YouTube video is already in the queue")
+        records.put("videos", item)
+        get_store(request).record_audit(
+            principal.user_id,
+            "youtube.add",
+            "video",
+            item["id"],
+            None,
+            item,
+        )
+        return item
 
     @app.post("/api/faculty/videos/sync")
     def faculty_videos_sync(

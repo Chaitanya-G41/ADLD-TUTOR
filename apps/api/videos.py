@@ -1,9 +1,11 @@
 """Course video metadata. Only the configured public feed is contacted."""
+from datetime import datetime, timezone
 from pathlib import Path
 import json
 import logging
 import re
 import time
+from urllib.parse import parse_qs, urlparse
 import xml.etree.ElementTree as ET
 
 import requests
@@ -26,6 +28,74 @@ class VideoEdit(BaseModel):
     assignedTopicIds: list[str] | None = None
     status: Literal["pending_review", "published", "rejected"] | None = None
     chapters: list[Chapter] | None = None
+
+
+class VideoCreate(BaseModel):
+    urlOrId: str = Field(min_length=5, max_length=500)
+    title: str = Field(min_length=2, max_length=250)
+    assignedTopicIds: list[str] | None = None
+    assignedTopicId: str | None = None
+    publish: bool = False
+
+
+_VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+
+
+def parse_youtube_video_id(raw: str) -> str:
+    """Extract a validated 11-character YouTube video ID from a URL or raw ID."""
+    value = raw.strip()
+    if _VIDEO_ID_RE.fullmatch(value):
+        return value
+    parsed = urlparse(value)
+    host = parsed.netloc.lower()
+    if host.startswith("www."):
+        host = host[4:]
+    candidate = ""
+    if host == "youtu.be":
+        candidate = parsed.path.strip("/").split("/")[0]
+    elif host in {"youtube.com", "m.youtube.com", "youtube-nocookie.com"}:
+        if parsed.path == "/watch":
+            candidate = parse_qs(parsed.query).get("v", [""])[0]
+        else:
+            parts = [p for p in parsed.path.split("/") if p]
+            if len(parts) >= 2 and parts[0] in {"embed", "shorts", "live", "v"}:
+                candidate = parts[1]
+    if not _VIDEO_ID_RE.fullmatch(candidate):
+        raise ValueError("Enter a valid YouTube video URL or 11-character video ID")
+    return candidate
+
+
+def create_manual_video(payload: VideoCreate) -> dict:
+    """Build a normalized VideoQueueItem record from a faculty-submitted YouTube URL or ID."""
+    key = parse_youtube_video_id(payload.urlOrId)
+    title = payload.title.strip()
+    if len(title) < 2:
+        raise ValueError("Enter a video title")
+    suggested, score = suggest(title)
+    topics = payload.assignedTopicIds
+    if topics is None and payload.assignedTopicId:
+        topics = [payload.assignedTopicId]
+    if topics is not None:
+        topics = [t for t in dict.fromkeys(topics) if t]
+        if any(t not in TOPICS for t in topics):
+            raise ValueError("Select valid syllabus topic IDs")
+    else:
+        topics = []
+    if payload.publish and not topics:
+        raise ValueError("Select at least one syllabus topic before publishing")
+    return {
+        "id": key,
+        "sourceId": SOURCE["id"],
+        "youtubeVideoId": key,
+        "title": title,
+        "publishedAt": datetime.now(timezone.utc).isoformat(),
+        "status": "published" if payload.publish else "pending_review",
+        "suggestedTopicId": suggested,
+        "confidence": score,
+        "assignedTopicId": topics[0] if topics else "",
+        "assignedTopicIds": topics,
+        "chapters": [],
+    }
 
 
 def update_mapping(item, patch):
