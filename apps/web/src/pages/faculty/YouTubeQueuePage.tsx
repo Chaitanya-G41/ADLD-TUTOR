@@ -30,6 +30,8 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
   const [newLabel, setNewLabel] = useState('');
   const [chapterError, setChapterError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending_review' | 'published'>('all');
 
   async function reloadQueue() {
     setLoading(true);
@@ -50,6 +52,19 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
   }, []);
 
   const selected = items.find((item) => item.id === selectedId) ?? items[0] ?? null;
+
+  const pendingCount = items.filter((item) => item.status === 'pending_review').length;
+  const publishedCount = items.filter((item) => item.status === 'published').length;
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredItems = items.filter((item) => {
+    if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+    if (!normalizedSearch) return true;
+    const topicsText = effectiveTopics(item).join(' ').toLowerCase();
+    return (
+      item.title.toLowerCase().includes(normalizedSearch) ||
+      topicsText.includes(normalizedSearch)
+    );
+  });
 
   async function handleRssSync() {
     setSyncing(true);
@@ -185,7 +200,6 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
     <FacultyRoleGate session={session}>
       <div className="topic-meta">
         <span className="role-chip">Faculty Portal</span>
-        <span className="badge">YouTube RSS Review Queue</span>
       </div>
       <h1 style={{ marginTop: 10 }}>Video Queue &amp; Topic Review</h1>
       <p>
@@ -195,39 +209,49 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
       </p>
 
       <section className="card">
-        <p className="eyebrow">CONFIGURED SEEDED SOURCES (content/seed/youtube-sources.json)</p>
-        <div className="table-list">
-          {youtubeSources.map((src) => (
-            <div className="topic-item" key={src.id}>
-              <div>
-                <strong>{src.handle}</strong>{' '}
-                <span className={`badge ${src.channel_id ? 'success' : 'warn'}`}>
-                  {src.channel_id ? `channel_id: ${src.channel_id}` : 'channel_id pending verification'}
-                </span>
-                <p style={{ margin: '4px 0 0', fontSize: 13 }}>
-                  Policy: {src.publication_policy} · Source URL: <span className="mono">{src.url}</span>
-                </p>
-              </div>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <p className="eyebrow" style={{ margin: '0 0 6px' }}>YOUTUBE CHANNEL SYNC</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              {youtubeSources.map((src) => (
+                <a
+                  key={src.id}
+                  href={src.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }}
+                >
+                  {src.handle}
+                </a>
+              ))}
+              <span className="badge neutral">{items.length} item(s) loaded</span>
             </div>
-          ))}
-        </div>
+          </div>
 
-        <div className="controls" style={{ marginTop: 14 }}>
-          <button type="button" onClick={handleRssSync} disabled={syncing || loading}>
-            {syncing ? 'Syncing RSS feeds...' : 'Sync YouTube RSS Feeds'}
-          </button>
-          <button type="button" className="secondary" onClick={reloadQueue} disabled={loading}>
-            {loading ? 'Refreshing...' : 'Refresh Queue'}
-          </button>
-          <span className="badge neutral">{items.length} item(s) loaded</span>
+          <div className="controls" style={{ margin: 0 }}>
+            <button type="button" onClick={handleRssSync} disabled={syncing || loading}>
+              {syncing ? 'Syncing RSS feeds...' : 'Sync YouTube RSS Feeds'}
+            </button>
+            <button type="button" className="secondary" onClick={reloadQueue} disabled={loading}>
+              {loading ? 'Refreshing...' : 'Refresh Queue'}
+            </button>
+          </div>
         </div>
 
         <hr style={{ margin: '18px 0', border: 0, borderTop: '1px solid var(--border)' }} />
 
         <form onSubmit={handleAddManualVideo} className="table-list">
-          <p className="eyebrow">ADD ANY YOUTUBE VIDEO DIRECTLY</p>
-          <div className="controls">
-            <label className="field" style={{ flex: 1, minWidth: 220 }}>
+          <p className="eyebrow" style={{ margin: 0 }}>ADD ANY YOUTUBE VIDEO DIRECTLY</p>
+          <div className="queue-direct-add-grid">
+            <label className="field">
               YouTube URL or Video ID
               <input
                 type="text"
@@ -237,7 +261,7 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
                 onChange={(e) => setManualUrl(e.target.value)}
               />
             </label>
-            <label className="field" style={{ flex: 1, minWidth: 200 }}>
+            <label className="field">
               Lecture Title
               <input
                 type="text"
@@ -247,7 +271,7 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
                 onChange={(e) => setManualTitle(e.target.value)}
               />
             </label>
-            <label className="field" style={{ minWidth: 220 }}>
+            <label className="field">
               Syllabus Topic
               <select value={manualTopicId} onChange={(e) => setManualTopicId(e.target.value)}>
                 {allTopics.map((topic) => (
@@ -257,20 +281,18 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
                 ))}
               </select>
             </label>
-          </div>
-          <div className="controls">
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={manualPublish}
-                onChange={(e) => setManualPublish(e.target.checked)}
-              />
-              <span>Publish immediately to topic Learn tab</span>
-            </label>
             <button type="submit" disabled={addingManual}>
               {addingManual ? 'Adding video...' : 'Add Video'}
             </button>
           </div>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={manualPublish}
+              onChange={(e) => setManualPublish(e.target.checked)}
+            />
+            <span>Publish immediately to topic Learn tab</span>
+          </label>
         </form>
 
         {loadStatus === 'unavailable' && (
@@ -307,48 +329,87 @@ export function YouTubeQueuePage({ session = null }: { session?: AuthSession | n
           </p>
         </section>
       ) : (
-        <div className="split-grid">
+        <div className="queue-split-grid">
           <section className="card" style={{ margin: 0 }}>
-            <p className="eyebrow">INCOMING &amp; REVIEWED VIDEOS ({items.length})</p>
-            <div className="table-list">
-              {items.map((item) => {
-                const badgeTopics = effectiveTopics(item);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`chapter-btn ${selectedId === item.id ? 'active' : ''}`}
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}
-                    onClick={() => setSelectedId(item.id)}
-                  >
-                    <div className="topic-meta">
-                      <span
-                        className={`badge ${
-                          item.status === 'published'
-                            ? 'success'
-                            : item.status === 'rejected'
-                              ? 'warn'
-                              : 'neutral'
-                        }`}
-                      >
-                        {item.status}
-                      </span>
-                      <span className="badge neutral">
-                        {badgeTopics.length > 0 ? badgeTopics.join(', ') : 'Unassigned'}
-                      </span>
-                    </div>
-                    <strong>{item.title}</strong>
-                    <small>
-                      {item.chapters.length} chapters · {item.publishedAt}
-                    </small>
-                  </button>
-                );
-              })}
+            <p className="eyebrow">INCOMING &amp; REVIEWED VIDEOS ({filteredItems.length})</p>
+
+            <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+              <input
+                type="search"
+                aria-label="Search videos by title or topic code"
+                placeholder="Search videos by title or topic code..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className={`filter-pill ${statusFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setStatusFilter('all')}
+                >
+                  All ({items.length})
+                </button>
+                <button
+                  type="button"
+                  className={`filter-pill ${statusFilter === 'pending_review' ? 'active' : ''}`}
+                  onClick={() => setStatusFilter('pending_review')}
+                >
+                  Pending review ({pendingCount})
+                </button>
+                <button
+                  type="button"
+                  className={`filter-pill ${statusFilter === 'published' ? 'active' : ''}`}
+                  onClick={() => setStatusFilter('published')}
+                >
+                  Published ({publishedCount})
+                </button>
+              </div>
             </div>
+
+            {filteredItems.length === 0 ? (
+              <p style={{ margin: '8px 0 0', fontSize: 14 }}>
+                No videos match the current filter.
+              </p>
+            ) : (
+              <div className="queue-scroll-list">
+                {filteredItems.map((item) => {
+                  const badgeTopics = effectiveTopics(item);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`chapter-btn queue-item-btn ${selected?.id === item.id ? 'active' : ''}`}
+                      onClick={() => setSelectedId(item.id)}
+                    >
+                      <div className="topic-meta">
+                        <span
+                          className={`badge ${
+                            item.status === 'published'
+                              ? 'success'
+                              : item.status === 'rejected'
+                                ? 'warn'
+                                : 'neutral'
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                        <span className="badge neutral">
+                          {badgeTopics.length > 0 ? badgeTopics.join(', ') : 'Unassigned'}
+                        </span>
+                      </div>
+                      <strong>{item.title}</strong>
+                      <small>
+                        {item.chapters.length} chapters · {item.publishedAt}
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </section>
 
           {selected && (
-            <section className="card" style={{ margin: 0 }}>
+            <section className="card queue-review-sticky" style={{ margin: 0 }}>
               <p className="eyebrow">REVIEW ITEM</p>
               <h2>{selected.title}</h2>
 

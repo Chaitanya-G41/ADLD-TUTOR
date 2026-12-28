@@ -144,8 +144,9 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
       )}
       {activeStep === 'learn' && (
         <div className="split-grid">
-          <section className="card" style={{ margin: 0 }}>
-            <p className="eyebrow">LECTURE VIDEO & CHAPTERS</p>
+          <div className="table-list">
+            <section className="card" style={{ margin: 0 }}>
+              <p className="eyebrow">LECTURE VIDEO & CHAPTERS</p>
             {activeVideo ? (
               <>
                 <h2>{activeVideo.title}</h2>
@@ -207,7 +208,14 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
                 </p>
               </>
             )}
-          </section>
+            </section>
+
+            <Explainer
+              simulatorId={topic.simulatorId}
+              topicTitle={topic.title}
+              collapsedByDefault
+            />
+          </div>
 
           <div className="table-list">
             <section className="card" style={{ margin: 0 }}>
@@ -244,12 +252,6 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
                 </div>
               )}
             </section>
-
-            <Explainer
-              simulatorId={topic.simulatorId}
-              topicTitle={topic.title}
-              collapsedByDefault
-            />
 
             <AITutorPanel
               context={{
