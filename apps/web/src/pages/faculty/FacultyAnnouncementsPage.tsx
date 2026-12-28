@@ -23,7 +23,6 @@ function makeBlankAnnouncement(session: AuthSession | null): AnnouncementItem {
 
 export function FacultyAnnouncementsPage({ session }: { session: AuthSession | null }) {
   const [items, setItems] = useState<AnnouncementItem[]>([]);
-  const [fromBackend, setFromBackend] = useState(false);
   const [draft, setDraft] = useState<AnnouncementItem>(() =>
     makeBlankAnnouncement(session),
   );
@@ -32,7 +31,6 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
   useEffect(() => {
     fetchAnnouncements().then((res) => {
       setItems(res.items);
-      setFromBackend(res.fromBackend);
       if (res.error) setMessage(res.error);
     });
   }, []);
@@ -62,11 +60,6 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
     <FacultyRoleGate session={session}>
       <div className="topic-meta">
         <span className="role-chip">Faculty Portal</span>
-        <span className={`badge ${fromBackend ? 'success' : 'warn'}`}>
-          {fromBackend
-            ? 'Backend /api/announcements'
-            : 'Backend /api/announcements unavailable'}
-        </span>
       </div>
       <h1 style={{ marginTop: 10 }}>Announcements Manager</h1>
       <p>

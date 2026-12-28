@@ -31,8 +31,8 @@ export function FacultyOverviewPage({ session }: FacultyOverviewPageProps) {
           <p>
             <strong>Role Protection Active:</strong> Student and guest preview sessions
             are blocked from analytics, EL batch grading, and pilot tools. Sign in with a
-            Faculty or TA account on <Link to="/login">/login</Link> (and in production
-            Chaitanya&apos;s API enforces server-side <code>403</code> checks).
+            Faculty or TA account on <Link to="/login">/login</Link> (server-side{' '}
+            <code>403</code> checks are enforced for restricted routes).
           </p>
         </div>
       )}
@@ -66,16 +66,13 @@ export function FacultyOverviewPage({ session }: FacultyOverviewPageProps) {
         <Link to="/faculty/announcements">
           <span className="eyebrow">PHASE 4 · ACTIVE</span>
           <h3>Announcements &amp; Pilot</h3>
-          <p>Send priority announcements and track the 30–50 student pilot &amp; AI audit.</p>
+          <p>Send priority announcements and track the 30–50 student pilot.</p>
         </Link>
       </div>
 
       <div className="controls">
         <Link className="button" to="/faculty/pilot">
           Open Pilot Readiness
-        </Link>
-        <Link className="button secondary" to="/faculty/ai-review">
-          Open 100-Response AI Review
         </Link>
         {session?.role === 'admin' && (
           <Link className="button secondary" to="/faculty/admin">

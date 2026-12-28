@@ -123,15 +123,9 @@ export function PilotReadinessPage({ session }: { session: AuthSession | null })
         <div>
           <div className="topic-meta">
             <span className="role-chip">Faculty Portal</span>
-            <span className={`badge ${metricsStatus === 'api' ? 'success' : 'warn'}`}>
-              {metricsStatus === 'loading'
-                ? 'Loading Pilot Metrics...'
-                : metricsStatus === 'api'
-                  ? 'Live Backend Pilot Metrics'
-                  : metricsStatus === 'unavailable'
-                    ? 'Backend /api/faculty/pilot-metrics unavailable'
-                    : 'Pilot Metrics Unavailable'}
-            </span>
+            {metricsStatus !== 'loading' && metricsStatus !== 'api' && (
+              <span className="badge warn">Pilot Metrics Unavailable</span>
+            )}
           </div>
           <h1 style={{ marginTop: 10 }}>Pilot Readiness (30–50 Junior Students)</h1>
           <p>
@@ -149,9 +143,6 @@ export function PilotReadinessPage({ session }: { session: AuthSession | null })
           >
             Export Live Metrics JSON
           </button>
-          <Link className="button" to="/faculty/ai-review">
-            Open 100-Response AI Review
-          </Link>
         </div>
       </div>
 

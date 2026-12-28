@@ -71,13 +71,9 @@ export function FacultyInsightsPage({ session }: { session: AuthSession | null }
         <div>
           <div className="topic-meta">
             <span className="role-chip">Faculty Portal</span>
-            <span className={`badge ${data.source === 'api' ? 'success' : 'warn'}`}>
-              {loading
-                ? 'Loading Analytics...'
-                : data.source === 'api'
-                  ? 'Live API Data'
-                  : 'Backend Analytics Unavailable'}
-            </span>
+            {!loading && data.source !== 'api' && (
+              <span className="badge warn">Analytics Unavailable</span>
+            )}
           </div>
           <h1 style={{ marginTop: 10 }}>Class Insights Dashboard</h1>
           <p>
@@ -95,9 +91,6 @@ export function FacultyInsightsPage({ session }: { session: AuthSession | null }
           >
             {loading ? 'Refreshing...' : 'Refresh live data'}
           </button>
-          <Link className="button ghost" to="/faculty/ai-review">
-            AI Tutor 100-Reply Review
-          </Link>
         </div>
       </div>
 

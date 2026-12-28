@@ -41,7 +41,6 @@ function makeBlankAssignment(): AssignmentItem {
 export function FacultyAssignmentsPage({ session }: { session: AuthSession | null }) {
   const [items, setItems] = useState<AssignmentItem[]>([]);
   const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([]);
-  const [fromBackend, setFromBackend] = useState(false);
   const [draft, setDraft] = useState<AssignmentItem>(() => makeBlankAssignment());
   const [questionIdsText, setQuestionIdsText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +49,6 @@ export function FacultyAssignmentsPage({ session }: { session: AuthSession | nul
   useEffect(() => {
     fetchAssignments().then((res) => {
       setItems(res.items);
-      setFromBackend(res.fromBackend);
       if (res.error) setError(res.error);
     });
     fetchAssignmentSubmissions().then((res) => {
@@ -145,9 +143,6 @@ export function FacultyAssignmentsPage({ session }: { session: AuthSession | nul
         <div>
           <div className="topic-meta">
             <span className="role-chip">Faculty Portal</span>
-            <span className={`badge ${fromBackend ? 'success' : 'warn'}`}>
-              {fromBackend ? 'Backend /api/assignments' : 'Backend /api/assignments unavailable'}
-            </span>
           </div>
           <h1 style={{ marginTop: 10 }}>Assignments Manager</h1>
           <p>

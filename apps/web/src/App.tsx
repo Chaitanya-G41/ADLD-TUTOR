@@ -29,7 +29,6 @@ import { StudentAnnouncementsPage } from './pages/StudentAnnouncementsPage';
 import { StudentAssignmentsPage } from './pages/StudentAssignmentsPage';
 import { SyllabusPage } from './pages/SyllabusPage';
 import { TopicPage } from './pages/TopicPage';
-import { AITutorReviewPage } from './pages/faculty/AITutorReviewPage';
 import { AdminConsolePage } from './pages/faculty/AdminConsolePage';
 import { ELProjectsPage } from './pages/faculty/ELProjectsPage';
 import { FacultyAnnouncementsPage } from './pages/faculty/FacultyAnnouncementsPage';
@@ -387,9 +386,6 @@ function AppShell() {
             <NavLink to="/faculty/pilot" onClick={handleNavLinkClick}>
               Pilot Readiness
             </NavLink>
-            <NavLink to="/faculty/ai-review" onClick={handleNavLinkClick}>
-              AI Tutor Review
-            </NavLink>
             <NavLink to="/faculty/admin" onClick={handleNavLinkClick}>
               Admin Console
             </NavLink>
@@ -469,10 +465,6 @@ function AppShell() {
           <Route
             path="/faculty/pilot"
             element={<PilotReadinessPage session={session} />}
-          />
-          <Route
-            path="/faculty/ai-review"
-            element={<AITutorReviewPage session={session} />}
           />
           <Route
             path="/faculty/admin"

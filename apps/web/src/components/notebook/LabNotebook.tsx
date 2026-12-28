@@ -10,7 +10,6 @@ import { ExperimentEntry } from './ExperimentEntry';
 
 export function LabNotebook() {
   const [entries, setEntries] = useState<LabNotebookEntry[]>([]);
-  const [fromBackend, setFromBackend] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<LabNotebookEntry | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -19,7 +18,6 @@ export function LabNotebook() {
   useEffect(() => {
     fetchNotebookEntries().then((res) => {
       setEntries(res.entries);
-      setFromBackend(res.fromBackend);
       if (res.error) setError(res.error);
       setLoading(false);
     });
@@ -61,9 +59,6 @@ export function LabNotebook() {
           </p>
         </div>
         <div className="controls" style={{ gap: 8 }}>
-          <span className={`badge ${fromBackend ? 'success' : 'warn'}`}>
-            {fromBackend ? 'Backend /api/lab-notebook connected' : 'Backend /api/lab-notebook unavailable'}
-          </span>
           <button type="button" className="secondary" onClick={() => window.print()}>
             Print all records
           </button>

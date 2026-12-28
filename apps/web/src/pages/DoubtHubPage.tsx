@@ -49,7 +49,6 @@ export function DoubtHubWorkspace({
   const escalated = (location.state as DoubtEscalationState | null) ?? null;
 
   const [threads, setThreads] = useState<DoubtThread[]>([]);
-  const [fromBackend, setFromBackend] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -88,7 +87,6 @@ export function DoubtHubWorkspace({
     try {
       const res = await fetchDoubtThreads(highlightedThreadId);
       setThreads(res.threads);
-      setFromBackend(res.fromBackend);
       if (res.error) setLoadError(res.error);
       if (isModerator) {
         setModQueue(await fetchModerationQueue());
@@ -142,19 +140,12 @@ export function DoubtHubWorkspace({
       {!compactHeader && (
         <>
           <p className="eyebrow">COMMUNITY &amp; PEER Q&amp;A · PHASE 3</p>
-          <div className="controls" style={{ justifyContent: 'space-between' }}>
-            <div>
-              <h1>Doubt Hub</h1>
-              <p>
-                Ask structured ADLD questions, attach simulator snapshots, and review
-                TA/faculty-verified solutions.
-              </p>
-            </div>
-            <span className={`badge ${fromBackend ? 'success' : 'warn'}`}>
-              {fromBackend
-                ? 'Backend /api/doubts connected'
-                : 'Feed list unavailable (thread API active)'}
-            </span>
+          <div>
+            <h1>Doubt Hub</h1>
+            <p>
+              Ask structured ADLD questions, attach simulator snapshots, and review
+              TA/faculty-verified solutions.
+            </p>
           </div>
         </>
       )}

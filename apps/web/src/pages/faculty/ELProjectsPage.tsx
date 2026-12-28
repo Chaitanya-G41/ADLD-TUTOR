@@ -50,7 +50,6 @@ function isBatchAwaitingReview(batch: ELProjectBatch): boolean {
 
 export function ELProjectsPage({ session }: { session: AuthSession | null }) {
   const [batches, setBatches] = useState<ELProjectBatch[]>([]);
-  const [fromBackend, setFromBackend] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -76,7 +75,6 @@ export function ELProjectsPage({ session }: { session: AuthSession | null }) {
   useEffect(() => {
     fetchProjectBatches().then((res) => {
       setBatches(res.batches);
-      setFromBackend(res.fromBackend);
       if (res.batches.length > 0) setSelectedBatchId(res.batches[0].id);
       setLoading(false);
     });
@@ -239,11 +237,6 @@ export function ELProjectsPage({ session }: { session: AuthSession | null }) {
         <div>
           <div className="topic-meta">
             <span className="role-chip">Faculty Portal</span>
-            <span className={`badge ${fromBackend ? 'success' : 'warn'}`}>
-              {fromBackend
-                ? 'Backend /api/faculty/projects'
-                : 'Backend /api/faculty/projects unavailable'}
-            </span>
           </div>
           <h1 style={{ marginTop: 10 }}>EL Project Tracker</h1>
           <p>

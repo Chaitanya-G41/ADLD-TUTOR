@@ -23,8 +23,7 @@ export function FacultyRoleGate({ session, children }: FacultyRoleGateProps) {
         <h1 style={{ marginTop: 10 }}>Faculty or TA sign-in required</h1>
         <p>
           Student and guest sessions cannot access class analytics, EL batch grading, or
-          publishing tools. In production, Chaitanya&apos;s backend also enforces{' '}
-          <code>403 Forbidden</code> on all <code>/api/faculty/*</code> endpoints.
+          publishing tools. Access to all faculty operations is enforced on the server.
         </p>
         <div className="controls">
           <Link className="button" to="/login">

@@ -180,7 +180,7 @@ export function AdminConsolePage({ session }: { session: AuthSession | null }) {
       );
       if (response.status === 404 || response.status === 405 || response.status === 501) {
         setError(
-          'Removing an allowlist entry requires DELETE /api/admin/allowlist/{email} on apps/api (not yet deployed by Chaitanya). To block an account immediately, use User Deactivation below.',
+          'Could not remove allowlist entry. To block an account immediately, use User Deactivation below.',
         );
         return;
       }

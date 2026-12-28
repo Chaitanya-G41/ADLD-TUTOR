@@ -170,7 +170,7 @@ export function TopicPage({ session = null }: { session?: AuthSession | null }) 
                     <strong>{activeVideo.title}</strong>
                     <p style={{ marginTop: 8 }}>
                       Published via Faculty Review Queue preview. Live YouTube playback embeds
-                      once a verified video ID is attached by Chaitanya's RSS sync.
+                      once a verified video ID is attached in the faculty video queue.
                     </p>
                   </div>
                 )}
