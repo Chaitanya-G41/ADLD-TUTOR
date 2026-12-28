@@ -443,15 +443,12 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
     <FacultyRoleGate session={session}>
       <div className="topic-meta">
         <span className="role-chip">Faculty Portal</span>
-        <span className="badge">Authoritative Question Bank</span>
-        <span className="badge neutral">{questions.length} in backend</span>
+        <span className="badge neutral">{questions.length} questions</span>
       </div>
       <h1 style={{ marginTop: 10 }}>Faculty Question Editor</h1>
       <p>
-        Author, review, and publish CS234AI questions directly to{' '}
-        <code>/api/faculty/questions</code> matching <code>apps/api/content.py</code>.
-        Drafts and unreviewed <code>ai_generated</code> questions remain hidden from
-        students until explicitly published.
+        Author, review, and publish CS234AI questions. Drafts and unreviewed AI-generated questions
+        remain hidden from students until explicitly published.
       </p>
 
       <div className="split-grid">
@@ -705,10 +702,10 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
             <div className="controls">
               <button type="submit" disabled={saving}>
                 {saving
-                  ? 'Saving to backend...'
+                  ? 'Saving...'
                   : draft.status === 'published'
-                    ? 'Save & Publish to Backend'
-                    : 'Save Draft to Backend'}
+                    ? 'Save & Publish'
+                    : 'Save Draft'}
               </button>
               <button
                 type="button"
@@ -881,7 +878,7 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
                   disabled={saving}
                   onClick={handleCsvImport}
                 >
-                  Import CSV to Backend
+                  Import CSV
                 </button>
               </div>
 
@@ -900,7 +897,7 @@ export function QuestionEditorPage({ session }: QuestionEditorPageProps) {
           <section className="card" style={{ margin: 0 }}>
             <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
               <p className="eyebrow" style={{ margin: 0 }}>
-                BACKEND QUESTION BANK ({visibleQuestions.length} / {questions.length})
+                QUESTION BANK ({visibleQuestions.length} / {questions.length})
               </p>
               <button type="button" className="ghost" onClick={reloadQuestions} disabled={loading}>
                 Refresh

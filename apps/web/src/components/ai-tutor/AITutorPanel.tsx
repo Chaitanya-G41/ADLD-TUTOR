@@ -19,11 +19,6 @@ export function AITutorPanel({ context }: AITutorPanelProps) {
         {context.questionId && (
           <span className="badge neutral">Question: {context.questionId}</span>
         )}
-        {context.snapshot && (
-          <span className="badge success">
-            Snapshot: {context.snapshot.simulatorId}
-          </span>
-        )}
       </div>
 
       <AINotice compact mode="ai-assisted" />

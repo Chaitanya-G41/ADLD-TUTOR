@@ -273,7 +273,7 @@ export function FacultyInsightsPage({ session }: { session: AuthSession | null }
 
       {(data.weakestTopics?.length || data.hintUsageByTopic?.length) ? (
         <section className="card">
-          <p className="eyebrow">TOPIC ROLLUPS (LIVE BACKEND)</p>
+          <p className="eyebrow">TOPIC PERFORMANCE SUMMARY</p>
           <h2>Accuracy, Hint Usage &amp; Doubt Volume</h2>
           <div className="table-list">
             {(data.weakestTopics ?? []).map((item) => {

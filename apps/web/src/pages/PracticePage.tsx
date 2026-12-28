@@ -415,14 +415,6 @@ export function PracticeWorkspace({
             <span className="badge">
               {displayQuestions.length} question{displayQuestions.length === 1 ? '' : 's'}
             </span>
-            <span className={`badge ${apiStatus.connected ? 'success' : 'warn'}`}>
-              {apiStatus.connected
-                ? `Backend live (${questions.length} published)`
-                : 'Backend API unreachable'}
-            </span>
-            <span className={`badge ${apiStatus.authenticated ? 'success' : 'neutral'}`}>
-              {apiStatus.authenticated ? 'Signed-in grading active' : 'Guest read-only'}
-            </span>
             {!examMode && selectedTopicId !== 'ALL' && (
               <span className="badge neutral">Topic: {selectedTopicId}</span>
             )}

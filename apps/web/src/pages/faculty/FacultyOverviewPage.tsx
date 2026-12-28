@@ -82,23 +82,16 @@ export function FacultyOverviewPage({ session }: FacultyOverviewPageProps) {
       </div>
 
       <section className="card">
-        <p className="eyebrow">CONFIGURED VIDEO SOURCES</p>
-        <h2>YouTube Channel Policy</h2>
+        <p className="eyebrow">YOUTUBE CHANNEL SOURCE</p>
+        <h2>Faculty-Curated Video Channel</h2>
         <div className="table-list">
           {youtubeSources.map((source) => (
             <div className="topic-item" key={source.id}>
-              <div className="topic-meta">
-                <span className="badge">{source.handle}</span>
-                <span className="badge warn">{source.status}</span>
-                <span className="badge neutral">{source.publication_policy}</span>
-              </div>
-              <p style={{ margin: 0 }}>
-                Channel URL:{' '}
+              <strong>{source.handle}</strong>
+              <p style={{ margin: '4px 0 0' }}>
                 <a href={source.url} target="_blank" rel="noreferrer">
                   {source.url}
-                </a>{' '}
-                · Canonical channel ID:{' '}
-                <code>{source.channel_id ?? 'unverified'}</code>
+                </a>
               </p>
             </div>
           ))}

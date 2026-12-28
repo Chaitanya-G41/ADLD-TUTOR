@@ -55,10 +55,13 @@ export function NotificationPanel({
     >
       <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
         <div>
-          <strong>Notifications</strong>{' '}
-          <span className="badge neutral">
-            {fromBackend ? 'Live API' : 'Unavailable'}
-          </span>
+          <strong>Notifications</strong>
+          {!fromBackend && (
+            <>
+              {' '}
+              <span className="badge neutral">Unavailable</span>
+            </>
+          )}
         </div>
         <div className="controls" style={{ gap: 6 }}>
           {unreadCount > 0 && (

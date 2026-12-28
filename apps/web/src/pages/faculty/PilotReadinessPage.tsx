@@ -146,23 +146,11 @@ export function PilotReadinessPage({ session }: { session: AuthSession | null })
         </div>
       </div>
 
-      <section className="card" aria-label="Live pre-pilot system checks">
-        <p className="eyebrow">SYSTEM PRE-FLIGHT READINESS CHECKS</p>
-        <div className="topic-meta">
-          <span className={`badge ${authReadiness?.backendReachable ? 'success' : 'warn'}`}>
-            Backend /readiness: {authReadiness?.backendReachable ? 'Reachable' : 'Unreachable'}
-          </span>
-          <span className="badge success">
-            Auth: RVCE Email + Password + Email OTP
-          </span>
-          <span className={`badge ${publishedQuestionCount !== null ? 'success' : 'neutral'}`}>
-            Published Question Bank: {publishedQuestionCount ?? 'Unavailable'}
-          </span>
-          <span className={`badge ${metricsStatus === 'api' ? 'success' : 'warn'}`}>
-            Pilot Metrics API: {metricsStatus === 'api' ? 'Connected' : 'Unavailable'}
-          </span>
+      {authReadiness && !authReadiness.backendReachable && (
+        <div className="notice warn" role="status">
+          <p>Some live readiness services are currently unreachable.</p>
         </div>
-      </section>
+      )}
 
       {metricsError && (
         <div className="notice warn" role="status">

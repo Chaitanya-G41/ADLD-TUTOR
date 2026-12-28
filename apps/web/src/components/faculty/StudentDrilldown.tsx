@@ -46,7 +46,7 @@ export function StudentDrilldown({
 
       <form onSubmit={handleLookup} className="controls" style={{ marginBottom: 14 }}>
         <label className="field" style={{ flex: 1 }}>
-          Lookup student by user ID (live backend drill-down)
+          Lookup student by user ID
           <input
             type="text"
             placeholder="e.g. stu-123"
