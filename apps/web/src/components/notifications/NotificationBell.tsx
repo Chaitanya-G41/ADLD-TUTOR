@@ -22,9 +22,17 @@ export function NotificationBell() {
 
   useEffect(() => {
     refresh();
-    return subscribeNotifications(() => {
+    const onFocus = () => {
+      void refresh();
+    };
+    window.addEventListener('focus', onFocus);
+    const unsubscribe = subscribeNotifications(() => {
       refresh();
     });
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -64,7 +72,13 @@ export function NotificationBell() {
         className="secondary notif-bell-btn"
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          setOpen((prev) => {
+            const next = !prev;
+            if (next) void refresh();
+            return next;
+          });
+        }}
       >
         <svg
           width="16"

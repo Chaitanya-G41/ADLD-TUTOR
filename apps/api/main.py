@@ -1177,11 +1177,44 @@ def create_app(
         except ValueError as err:
             raise HTTPException(status_code=400, detail=str(err))
 
+    def _parse_iso_utc(raw: str) -> datetime | None:
+        text = str(raw or "").strip()
+        if not text:
+            return None
+        try:
+            dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+
+    def _announcement_timestamp(item: dict) -> str:
+        dt = _parse_iso_utc(item.get("publishAt", "")) or _parse_iso_utc(item.get("createdAt", ""))
+        return (dt or datetime.now(timezone.utc)).isoformat()
+
+    def _is_announcement_live(item: dict, now: datetime) -> bool:
+        status = item.get("status")
+        if status == "published":
+            return True
+        if status == "scheduled":
+            dt = _parse_iso_utc(item.get("publishAt", ""))
+            return dt is not None and dt <= now
+        return False
+
+    def _announcement_read_ids(user_id: str) -> set[str]:
+        return {
+            r["id"]
+            for r in records.list("announcement_reads", user_id)
+            if isinstance(r, dict) and r.get("id")
+        }
+
     @app.get("/api/notifications")
     def list_notifications(
         request: Request,
         principal: Principal = Depends(current_principal),
     ):
+        now = datetime.now(timezone.utc)
         items = [
             {
                 "id": n.id,
@@ -1194,6 +1227,30 @@ def create_app(
             for n in request.app.state.doubt_store.notifications_for(principal.user_id)
             if n.user_id == principal.user_id
         ]
+        read_ann_ids = _announcement_read_ids(principal.user_id)
+        for ann in records.list("announcements"):
+            if not _is_announcement_live(ann, now):
+                continue
+            ann_id = ann.get("id", "")
+            if not ann_id:
+                continue
+            items.append(
+                {
+                    "id": f"ann:{ann_id}",
+                    "kind": "announcement",
+                    "payload": {
+                        "announcement_id": ann_id,
+                        "priority": ann.get("priority", "normal"),
+                    },
+                    "target_id": ann_id,
+                    "target_route": "/announcements",
+                    "title": ann.get("title") or "Course Announcement",
+                    "message": (ann.get("message") or "")[:140],
+                    "read": ann_id in read_ann_ids,
+                    "created_at": _announcement_timestamp(ann),
+                }
+            )
+        items.sort(key=lambda x: x.get("created_at", ""), reverse=True)
         return {"notifications": items}
 
     # --- Phase 3: AI Tutor ---
@@ -1674,6 +1731,13 @@ def create_app(
         request: Request,
         principal: Principal = Depends(require_csrf),
     ):
+        if notification_id.startswith("ann:"):
+            ann_id = notification_id[4:]
+            item = records.get("announcements", ann_id)
+            if not item or not _is_announcement_live(item, datetime.now(timezone.utc)):
+                raise HTTPException(status_code=404, detail="Notification not found")
+            records.put("announcement_reads", {"id": ann_id}, principal.user_id)
+            return {"ok": True}
         if not request.app.state.doubt_store.mark_read(principal.user_id, notification_id):
             raise HTTPException(status_code=404, detail="Notification not found")
         return {"ok": True}
@@ -1683,7 +1747,11 @@ def create_app(
         request: Request,
         principal: Principal = Depends(require_csrf),
     ):
+        now = datetime.now(timezone.utc)
         request.app.state.doubt_store.mark_read(principal.user_id)
+        for ann in records.list("announcements"):
+            if _is_announcement_live(ann, now) and ann.get("id"):
+                records.put("announcement_reads", {"id": ann["id"]}, principal.user_id)
         return {"ok": True}
 
     # ==================================================================
@@ -1869,12 +1937,17 @@ def create_app(
         request: Request,
         principal: Principal = Depends(current_principal),
     ):
+        now = datetime.now(timezone.utc)
+        read_ids = _announcement_read_ids(principal.user_id)
         items = []
         for a in records.list("announcements"):
-            if principal.role == "student" and a["status"] != "published":
+            if principal.role == "student" and not _is_announcement_live(a, now):
                 continue
-            items.append(a)
-        items.sort(key=lambda x: x.get("createdAt", ""), reverse=True)
+            entry = dict(a)
+            entry["publishAt"] = _announcement_timestamp(a)
+            entry["readByMe"] = a["id"] in read_ids
+            items.append(entry)
+        items.sort(key=lambda x: x.get("publishAt", x.get("createdAt", "")), reverse=True)
         return {"items": items}
 
     @app.post("/api/announcements")
@@ -1886,16 +1959,18 @@ def create_app(
         __: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
+        now_iso = datetime.now(timezone.utc).isoformat()
+        raw_publish_at = _parse_iso_utc(body.get("publishAt", ""))
         item = {
             "id": body.get("id") or _new_uuid(),
             "title": body.get("title", ""),
             "message": body.get("message", ""),
             "targetAudience": body.get("targetAudience", "all"),
             "priority": body.get("priority", "normal"),
-            "publishAt": body.get("publishAt", ""),
+            "publishAt": raw_publish_at.isoformat() if raw_publish_at else now_iso,
             "status": body.get("status", "published"),
             "createdBy": principal.user_id,
-            "createdAt": body.get("createdAt", ""),
+            "createdAt": (_parse_iso_utc(body.get("createdAt", "")) or datetime.now(timezone.utc)).isoformat(),
         }
         records.put("announcements", item)
         return item
@@ -1907,7 +1982,7 @@ def create_app(
         principal: Principal = Depends(require_csrf),
     ):
         item = records.get("announcements", announcement_id)
-        if not item or item["status"] != "published":
+        if not item or not _is_announcement_live(item, datetime.now(timezone.utc)):
             raise HTTPException(status_code=404, detail="Announcement not found")
         records.put("announcement_reads", {"id": announcement_id}, principal.user_id)
         return {"ok": True}

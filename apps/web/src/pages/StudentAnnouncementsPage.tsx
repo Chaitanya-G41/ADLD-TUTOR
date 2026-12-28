@@ -4,6 +4,7 @@ import {
   markAnnouncementRead,
 } from '../services/announcements';
 import type { AnnouncementItem } from '../types/domain';
+import { formatLocalDateTime, parseTimestamp } from '../utils/dateTime';
 
 export function StudentAnnouncementsPage() {
   const [items, setItems] = useState<AnnouncementItem[]>([]);
@@ -13,11 +14,14 @@ export function StudentAnnouncementsPage() {
   useEffect(() => {
     fetchAnnouncements().then((res) => {
       const now = Date.now();
-      const visible = res.items.filter(
-        (a) =>
-          a.status === 'published' ||
-          (a.status === 'scheduled' && new Date(a.publishAt).getTime() <= now),
-      );
+      const visible = res.items.filter((a) => {
+        if (a.status === 'published') return true;
+        if (a.status === 'scheduled') {
+          const dt = parseTimestamp(a.publishAt, a.createdAt);
+          return dt !== null && dt.getTime() <= now;
+        }
+        return false;
+      });
       setItems(visible);
       if (res.error) setError(res.error);
       setLoading(false);
@@ -82,7 +86,7 @@ export function StudentAnnouncementsPage() {
                     {item.readByMe ? 'Read' : 'Unread'}
                   </span>
                 </div>
-                <small>{new Date(item.publishAt).toLocaleString()}</small>
+                <small>{formatLocalDateTime(item.publishAt, item.createdAt)}</small>
               </div>
               <h2 style={{ marginTop: 10 }}>{item.title}</h2>
               <p style={{ whiteSpace: 'pre-wrap' }}>{item.message}</p>

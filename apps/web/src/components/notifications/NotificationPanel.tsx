@@ -10,6 +10,7 @@ interface NotificationPanelProps {
 }
 
 const KIND_LABELS: Record<NotificationKind, string> = {
+  announcement: 'Announcement',
   'doubt-reply': 'Doubt reply',
   'faculty-verified': 'Verified',
   'question-published': 'Question',
@@ -77,8 +78,8 @@ export function NotificationPanel({
 
       {items.length === 0 ? (
         <p style={{ margin: 0, fontSize: 13 }}>
-          No notifications yet. Doubt Hub replies, verified answers, question releases, and
-          lab updates appear here.
+          No notifications yet. Announcements, Doubt Hub replies, verified answers, question
+          releases, and lab updates appear here.
         </p>
       ) : (
         <div className="table-list" style={{ gap: 8 }}>

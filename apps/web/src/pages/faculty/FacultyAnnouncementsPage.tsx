@@ -6,18 +6,25 @@ import type {
   AnnouncementPriority,
   AuthSession,
 } from '../../types/domain';
+import {
+  formatLocalDateTime,
+  localInputToIso,
+  parseTimestamp,
+  toLocalDateTimeInput,
+} from '../../utils/dateTime';
 
 function makeBlankAnnouncement(session: AuthSession | null): AnnouncementItem {
+  const now = new Date();
   return {
     id: `ann-${Date.now()}`,
     title: '',
     message: '',
     targetAudience: 'All CS234AI',
     priority: 'normal',
-    publishAt: new Date().toISOString().slice(0, 16),
+    publishAt: toLocalDateTimeInput(now),
     status: 'published',
     createdBy: session?.name ?? 'Faculty',
-    createdAt: new Date().toISOString(),
+    createdAt: now.toISOString(),
   };
 }
 
@@ -26,6 +33,7 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
   const [draft, setDraft] = useState<AnnouncementItem>(() =>
     makeBlankAnnouncement(session),
   );
+  const [publishAtEdited, setPublishAtEdited] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,11 +47,18 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
     e.preventDefault();
     setMessage(null);
     if (!draft.title.trim() || !draft.message.trim()) return;
+    const nowIso = new Date().toISOString();
+    const publishAtIso =
+      draft.status === 'published' && !publishAtEdited
+        ? nowIso
+        : localInputToIso(draft.publishAt);
     const res = await saveAnnouncement(
       {
         ...draft,
         title: draft.title.trim(),
         message: draft.message.trim(),
+        publishAt: publishAtIso,
+        createdAt: draft.createdAt || nowIso,
       },
       items,
     );
@@ -54,6 +69,7 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
     setItems(res.items);
     setMessage(`Announcement "${draft.title}" saved (${draft.status}).`);
     setDraft(makeBlankAnnouncement(session));
+    setPublishAtEdited(false);
   }
 
   return (
@@ -136,7 +152,10 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
                 <input
                   type="datetime-local"
                   value={draft.publishAt}
-                  onChange={(e) => setDraft({ ...draft, publishAt: e.target.value })}
+                  onChange={(e) => {
+                    setPublishAtEdited(true);
+                    setDraft({ ...draft, publishAt: e.target.value });
+                  }}
                 />
               </label>
 
@@ -169,7 +188,10 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
               <button
                 type="button"
                 className="secondary"
-                onClick={() => setDraft(makeBlankAnnouncement(session))}
+                onClick={() => {
+                  setPublishAtEdited(false);
+                  setDraft(makeBlankAnnouncement(session));
+                }}
               >
                 Reset
               </button>
@@ -201,7 +223,7 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
                       <span className="badge neutral">{item.status}</span>
                       <span className="badge neutral">{item.targetAudience}</span>
                     </div>
-                    <small>{new Date(item.publishAt).toLocaleString()}</small>
+                    <small>{formatLocalDateTime(item.publishAt, item.createdAt)}</small>
                   </div>
                   <strong style={{ marginTop: 6 }}>{item.title}</strong>
                   <p style={{ margin: '4px 0 8px' }}>{item.message}</p>
@@ -209,7 +231,14 @@ export function FacultyAnnouncementsPage({ session }: { session: AuthSession | n
                     <button
                       type="button"
                       className="secondary"
-                      onClick={() => setDraft(item)}
+                      onClick={() => {
+                        setPublishAtEdited(true);
+                        const parsed = parseTimestamp(item.publishAt, item.createdAt);
+                        setDraft({
+                          ...item,
+                          publishAt: toLocalDateTimeInput(parsed ?? item.publishAt),
+                        });
+                      }}
                     >
                       Edit
                     </button>

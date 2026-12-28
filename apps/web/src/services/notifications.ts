@@ -26,6 +26,7 @@ interface RawBackendNotification {
 }
 
 function mapKind(kind: string): AppNotification['kind'] {
+  if (kind === 'announcement') return 'announcement';
   if (kind === 'thread_reply' || kind === 'doubt_reply' || kind === 'doubt-reply') return 'doubt-reply';
   if (kind === 'faculty_verified' || kind === 'faculty-verified') return 'faculty-verified';
   if (kind === 'question_published' || kind === 'question-published') return 'question-published';
@@ -36,6 +37,9 @@ function mapKind(kind: string): AppNotification['kind'] {
 }
 
 function mapTargetRoute(kind: string, targetId: string): string {
+  if (kind === 'announcement') {
+    return '/announcements';
+  }
   if (kind === 'thread_reply' || kind === 'doubt_reply' || kind === 'doubt-reply' || kind === 'faculty_verified') {
     return targetId ? `/doubts?thread=${encodeURIComponent(targetId)}` : '/doubts';
   }

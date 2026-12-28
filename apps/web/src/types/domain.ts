@@ -294,6 +294,7 @@ export interface LabNotebookEntry {
 }
 
 export type NotificationKind =
+  | 'announcement'
   | 'doubt-reply'
   | 'faculty-verified'
   | 'question-published'

@@ -282,6 +282,77 @@ class Phase3Tests(unittest.TestCase):
         # Student cannot view class readiness
         self.assertEqual(self.c1.get("/api/faculty/lab/prelab/1").status_code, 403)
 
+    def test_announcement_notifications_and_utc_timestamps(self):
+        # Publish two announcements (one naive legacy UTC, one explicit Z) + one future scheduled
+        pub1 = self.admin.post(
+            "/api/announcements",
+            json={
+                "id": "ann-live-1",
+                "title": "Lab 4 Schedule",
+                "message": "Bring lab observation notebooks.",
+                "status": "published",
+                "publishAt": "2026-12-28T07:08",
+            },
+            headers={"X-CSRF-Token": self.admin_csrf},
+        )
+        self.assertEqual(pub1.status_code, 200)
+        self.assertIn("+00:00", pub1.json()["publishAt"])
+
+        pub2 = self.admin.post(
+            "/api/announcements",
+            json={
+                "id": "ann-live-2",
+                "title": "Quiz Reminder",
+                "message": "Unit 2 quiz opens at 5 PM IST.",
+                "status": "published",
+                "publishAt": "2026-12-28T07:40:00Z",
+            },
+            headers={"X-CSRF-Token": self.admin_csrf},
+        )
+        self.assertEqual(pub2.status_code, 200)
+
+        future = self.admin.post(
+            "/api/announcements",
+            json={
+                "id": "ann-future",
+                "title": "Future Notice",
+                "message": "Should stay hidden until publishAt.",
+                "status": "scheduled",
+                "publishAt": "2099-01-01T00:00:00Z",
+            },
+            headers={"X-CSRF-Token": self.admin_csrf},
+        )
+        self.assertEqual(future.status_code, 200)
+
+        # Student sees only live announcements in bell notifications, newest first, unread
+        notifs = self.c1.get("/api/notifications").json()["notifications"]
+        ann_notifs = [n for n in notifs if n["kind"] == "announcement"]
+        self.assertEqual([n["target_id"] for n in ann_notifs], ["ann-live-2", "ann-live-1"])
+        self.assertTrue(all(not n["read"] for n in ann_notifs))
+        self.assertTrue(all(n["target_route"] == "/announcements" for n in ann_notifs))
+
+        # Mark one announcement notification read -> reflects in both /api/notifications and /api/announcements
+        mark1 = self.c1.post(
+            "/api/notifications/ann:ann-live-1/read",
+            headers={"X-CSRF-Token": self.csrf1},
+        )
+        self.assertEqual(mark1.status_code, 200)
+
+        anns = self.c1.get("/api/announcements").json()["items"]
+        self.assertEqual([a["id"] for a in anns], ["ann-live-2", "ann-live-1"])
+        by_id = {a["id"]: a for a in anns}
+        self.assertTrue(by_id["ann-live-1"]["readByMe"])
+        self.assertFalse(by_id["ann-live-2"]["readByMe"])
+
+        # Mark all read -> marks ann-live-2 read as well
+        mark_all = self.c1.post(
+            "/api/notifications/read-all",
+            headers={"X-CSRF-Token": self.csrf1},
+        )
+        self.assertEqual(mark_all.status_code, 200)
+        notifs_after = self.c1.get("/api/notifications").json()["notifications"]
+        self.assertTrue(all(n["read"] for n in notifs_after))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -83,7 +83,7 @@ export async function saveAnnouncement(
       };
     }
     const reloaded = await fetchAnnouncements();
-    if (item.status === 'published') {
+    if (item.status === 'published' || item.status === 'scheduled') {
       refreshNotifications();
     }
     return { ok: true, items: reloaded.items };
@@ -116,6 +116,7 @@ export async function markAnnouncementRead(
         error: await readApiError(res, `Failed to mark announcement read (${res.status}).`),
       };
     }
+    refreshNotifications();
     return { ok: true };
   } catch (err) {
     return {
