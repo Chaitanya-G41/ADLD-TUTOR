@@ -88,8 +88,9 @@ function KmapGrid({
                   <td
                     key={cb}
                     style={{
-                      border: inGroup ? '2px solid var(--sim-mark, #bb780b)' : '1px solid var(--sim-rule, #d5ddd9)',
-                      background: inGroup ? '#fff6e0' : isOne ? '#e8f5e9' : dSet.has(idx) ? '#fff3e0' : '#fff',
+                      border: inGroup ? '2px solid var(--focus-ring, #bb780b)' : '1px solid var(--border, #d5ddd9)',
+                      background: inGroup ? 'var(--warn-bg)' : isOne ? 'var(--success-bg)' : dSet.has(idx) ? 'var(--info-bg)' : 'var(--surface)',
+                      color: inGroup ? 'var(--warn-text)' : isOne ? 'var(--success-text)' : 'var(--text)',
                       padding: '8px 14px',
                       textAlign: 'center',
                       fontFamily: 'ui-monospace, Consolas, monospace',
@@ -104,7 +105,7 @@ function KmapGrid({
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onCellClick(idx); } }}
                   >
                     <div>{cell}</div>
-                    <small style={{ fontSize: 11, color: '#6b7a78' }}>m{idx}</small>
+                    <small style={{ fontSize: 11, color: 'var(--text-muted)' }}>m{idx}</small>
                   </td>
                 );
               })}
@@ -252,7 +253,7 @@ function KmapSimulator() {
               <button
                 key={idx}
                 type="button"
-                style={{ padding: '2px 8px', fontSize: '0.8rem', borderRadius: 4, border: '1px solid #999', background: '#fff', cursor: 'pointer' }}
+                style={{ padding: '4px 10px', fontSize: '0.8rem', borderRadius: 4, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer' }}
                 onClick={() => removeGroup(idx)}
               >
                 Group {idx + 1} ({group.length}) ←
@@ -320,8 +321,9 @@ function KmapSimulator() {
               {checkResult && (
                 <span style={{
                   padding: '4px 10px', borderRadius: 4,
-                  background: checkResult.ok ? 'var(--color-success-bg, #dcfce7)' : 'var(--color-error-bg, #fee2e2)',
-                  color: checkResult.ok ? '#166534' : '#991b1b',
+                  background: checkResult.ok ? 'var(--success-bg)' : 'var(--danger-bg)',
+                  color: checkResult.ok ? 'var(--success-text)' : 'var(--danger-text)',
+                  border: `1px solid ${checkResult.ok ? 'var(--success-border)' : 'var(--danger-border)'}`,
                   fontSize: '0.85rem',
                 }}>
                   {checkResult.ok ? '✓ ' : '✗ '}{checkResult.message}

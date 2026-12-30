@@ -43,7 +43,7 @@ export function DebugCircuitSimulator() {
 
       <section className="card">
         <div className="controls" style={{ gap: 16 }}>
-          <label>
+          <label className="field">
             Input A
             <select
               value={String(inputA)}
@@ -53,7 +53,7 @@ export function DebugCircuitSimulator() {
               <option value="1">1</option>
             </select>
           </label>
-          <label>
+          <label className="field">
             Input B
             <select
               value={String(inputB)}
@@ -66,27 +66,26 @@ export function DebugCircuitSimulator() {
         </div>
 
         <div className="controls" style={{ marginTop: 12, gap: 16 }}>
-          <label>
+          <label className="field">
             Actual output
             <select
               value={String(actualOutput)}
               disabled
-              style={{ background: '#f0f3ed' }}
             >
               <option value="0">0</option>
               <option value="1">1</option>
             </select>
           </label>
-          <label>
+          <label className="field">
             Expected output
-            <select value={String(expectedOutput)} disabled style={{ background: '#f0f3ed' }}>
+            <select value={String(expectedOutput)} disabled>
               <option value="0">0</option>
               <option value="1">1</option>
             </select>
           </label>
-          <label>
+          <label className="field">
             Match
-            <select value={String(Number(isMatch))} disabled style={{ background: '#f0f3ed' }}>
+            <select value={String(Number(isMatch))} disabled>
               <option value="0">No</option>
               <option value="1">Yes</option>
             </select>
@@ -104,7 +103,7 @@ export function DebugCircuitSimulator() {
         )}
 
         <div className="controls" style={{ marginTop: 16, gap: 12 }}>
-          <label>
+          <label className="field">
             Truth table step
             <select
               value={String(testIndex)}
@@ -120,8 +119,8 @@ export function DebugCircuitSimulator() {
         </div>
       </section>
 
-      <section>
-        <div className="why" aria-live="polite">
+      <section className="card">
+        <div className="why" aria-live="polite" style={{ marginTop: 0 }}>
           <strong>{explain['debug.observe']}</strong>
           <p>
             For A={currentTest.inputs[0]}, B={currentTest.inputs[1]}, the expected

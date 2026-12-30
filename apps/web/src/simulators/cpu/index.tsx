@@ -207,8 +207,9 @@ function CpuSimulator() {
         {conformanceResult && (
           <div style={{
             marginTop: '0.5rem', padding: '10px', borderRadius: 4,
-            background: conformanceResult.ok ? 'var(--color-success-bg, #dcfce7)' : 'var(--color-error-bg, #fee2e2)',
-            borderLeft: `4px solid ${conformanceResult.ok ? 'var(--color-success, #22c55e)' : 'var(--color-error, #dc2626)'}`,
+            background: conformanceResult.ok ? 'var(--success-bg)' : 'var(--danger-bg)',
+            color: conformanceResult.ok ? 'var(--success-text)' : 'var(--danger-text)',
+            borderLeft: `4px solid ${conformanceResult.ok ? 'var(--success-border)' : 'var(--danger-border)'}`,
           }}>
             <strong>{conformanceResult.ok ? 'Conformance passed' : 'Conformance failed'}</strong>
             <p style={{ margin: '4px 0 0', fontSize: '0.85rem' }}>{conformanceResult.message}</p>

@@ -208,28 +208,28 @@ function CountersSimulator() {
           </p>
         )}
         {isSelfC && mod === 5 && (
-          <div style={{ marginTop: '0.75rem', padding: '10px', borderRadius: 4, background: '#f0fdf4', border: '1px solid #86efac' }}>
+          <div style={{ marginTop: '0.75rem', padding: '10px', borderRadius: 4, background: 'var(--success-bg)', border: '1px solid var(--success-border)' }}>
             <strong style={{ fontSize: '0.85rem' }}>RVCE Exp 7 lock-out sequence (mod 5):</strong>
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' }}>
               {[4, 6, 7, 3, 1].map((v) => (
-                <span key={v} style={{ padding: '2px 8px', borderRadius: 4, background: '#fff', border: '1px solid #22c55e', fontFamily: 'monospace', fontSize: '0.85rem' }}>
+                <span key={v} style={{ padding: '2px 8px', borderRadius: 4, background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--success-border)', fontFamily: 'monospace', fontSize: '0.85rem' }}>
                   {v}
                 </span>
               ))}
-              <span style={{ padding: '2px 8px', borderRadius: 4, background: '#fee2e2', border: '1px solid #dc2626', fontFamily: 'monospace', fontSize: '0.85rem' }}>
+              <span style={{ padding: '2px 8px', borderRadius: 4, background: 'var(--danger-bg)', color: 'var(--danger-text)', border: '1px solid var(--danger-border)', fontFamily: 'monospace', fontSize: '0.85rem' }}>
                 any other → lock out to 4
               </span>
             </div>
-            <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '6px' }}>
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '6px' }}>
               States outside [4, 6, 7, 3, 1] are detected as invalid and forced back to 4 on the
               next clock edge (self-correcting / lock-out behaviour).
             </p>
           </div>
         )}
         {isSelfC && mod !== 5 && (
-          <div style={{ marginTop: '0.75rem', padding: '10px', borderRadius: 4, background: '#f0fdf4', border: '1px solid #86efac' }}>
+          <div style={{ marginTop: '0.75rem', padding: '10px', borderRadius: 4, background: 'var(--success-bg)', border: '1px solid var(--success-border)' }}>
             <strong style={{ fontSize: '0.85rem' }}>Lock-out behaviour:</strong>
-            <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '4px' }}>
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>
               Any state ≥ Mod-{mod} is invalid and locks out to 0 on the next clock edge.
             </p>
           </div>

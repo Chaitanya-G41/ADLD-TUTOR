@@ -561,6 +561,16 @@ textarea {
   width: 100%;
 }
 
+input:not([type='checkbox']):not([type='radio']):not([type='range']):disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--surface-muted);
+  color: var(--text);
+  border-color: var(--border);
+  opacity: 0.92;
+  cursor: default;
+}
+
 textarea {
   width: 100%;
   resize: vertical;

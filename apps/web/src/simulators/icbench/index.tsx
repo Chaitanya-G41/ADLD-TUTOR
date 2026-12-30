@@ -840,13 +840,13 @@ function IcBench() {
               >
                 {clockPulse ? 'CLK ▲' : 'CLK'}
               </button>
-              <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '4px' }}>
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>
                 Connect CLK pin to a counter clock input.
               </p>
             </fieldset>
 
             {/* Seven-segment display (common-anode, driven by 7447) */}
-            <fieldset style={{ border: '1px solid #ccc', borderRadius: 4, padding: '8px' }}>
+            <fieldset style={{ border: '1px solid var(--border)', borderRadius: 4, padding: '8px' }}>
               <legend style={{ fontSize: '0.85rem' }}>7-Segment (common-anode)</legend>
               <div style={{ display: 'flex', gap: '4px', justifyContent: 'center' }}>
                 {[0, 1, 2, 3, 4, 5, 6].map(seg => {
@@ -860,7 +860,7 @@ function IcBench() {
                   );
                 })}
               </div>
-              <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '4px' }}>
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>
                 Connect 7447 segment pins (9–15) to seg a–g.
               </p>
             </fieldset>
@@ -869,7 +869,7 @@ function IcBench() {
           {/* Pin input manual overrides */}
           <div style={{ minWidth: '200px' }}>
             <h2 style={{ fontSize: '1rem' }}>Pin values</h2>
-            <p style={{ fontSize: '0.8rem', color: '#666' }}>Set pin logic levels directly (overrides wires).</p>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Set pin logic levels directly (overrides wires).</p>
             {chip && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
                 {chip.pinDefs
@@ -1004,14 +1004,15 @@ function IcBench() {
               marginTop: '1rem',
               padding: '12px',
               borderRadius: 4,
-              background: checkResult.passed ? 'var(--color-success-bg, #dcfce7)' : 'var(--color-error-bg, #fee2e2)',
-              borderLeft: `4px solid ${checkResult.passed ? 'var(--color-success, #22c55e)' : 'var(--color-error, #dc2626)'}`,
+              background: checkResult.passed ? 'var(--success-bg)' : 'var(--danger-bg)',
+              color: checkResult.passed ? 'var(--success-text)' : 'var(--danger-text)',
+              borderLeft: `4px solid ${checkResult.passed ? 'var(--success-border)' : 'var(--danger-border)'}`,
             }}
           >
             <strong>{checkResult.passed ? 'All checks passed' : 'Check failed'}</strong>
             <p style={{ margin: '4px 0 0' }}>{checkResult.message}</p>
             {!checkResult.passed && checkResult.firstFailRow !== null && (
-              <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#666' }}>
+              <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                 First failure at input row {checkResult.firstFailRow + 1} of {experiment?.truthTable.length}.
                 Check your connections but no correct answer is revealed here.
               </p>

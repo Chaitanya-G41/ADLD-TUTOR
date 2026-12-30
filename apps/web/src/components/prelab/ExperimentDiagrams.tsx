@@ -1478,10 +1478,10 @@ function getExperimentTabs(expKey: string): DiagramTab[] {
         takeaways: [
           'Exp 8 (ALU & Register File): BUS-A & BUS-B feed operands to the ALU; results write back to Registers (R0–R7) over BUS-C.',
           'Exp 9 (Memory & Control Unit): PC addresses Program Memory (ROM) → Instruction Register → Instruction Decoder & Control Unit.',
-          'Exp 10 (Programs 1–4): Executes MOV, ADD, SUB, AND, XOR, NOT instructions step-by-step in CPU.circ.',
+          'Exp 10 (Programs 1–4): Executes MOV, ADD, SUB, AND, XOR, NOT instructions step-by-step in the CPU bench below.',
         ],
         renderSvg: () => (
-          <svg viewBox="0 0 840 355" role="img" aria-label="Multiple Bus CPU organization diagram matching PDF page 50 and CPU.circ" style={SVG_BOX_STYLE}>
+          <svg viewBox="0 0 840 355" role="img" aria-label="Multiple Bus CPU organization diagram matching PDF page 50" style={SVG_BOX_STYLE}>
             {/* Three Vertical Buses: BUS-A, BUS-B, BUS-C */}
             <rect x="200" y="34" width="16" height="162" rx="3" fill="#1b3a44" stroke="#5cd0c8" strokeWidth="2" />
             <text x="208" y="22" textAnchor="middle" fill="#5cd0c8" fontSize="11" fontFamily="var(--font-mono)" fontWeight="700">BUS-A</text>

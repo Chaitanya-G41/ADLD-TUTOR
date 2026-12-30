@@ -222,7 +222,7 @@ function FlipFlopSimulator() {
       <h1>Flip-flops, step by step</h1>
       <p>
         Choose a flip-flop type and trigger, then set the input signals for each clock cycle.
-        Step through the trace to see how Q and Q\u0305 evolve.
+        Step through the trace to see how Q and {'Q\u0305'} evolve.
       </p>
       <section>
         <div className="controls" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 20px', marginBottom: 12 }}>
@@ -247,7 +247,7 @@ function FlipFlopSimulator() {
         {/* Large Q and Q-bar display */}
         <div style={{ display: 'flex', gap: 24, margin: '16px 0', alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 13, color: '#52686c', marginBottom: 4 }}>Q</div>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 4 }}>Q</div>
             <div
               style={{
                 fontSize: 56,
@@ -255,12 +255,12 @@ function FlipFlopSimulator() {
                 fontWeight: 700,
                 lineHeight: 1,
                 padding: '10px 20px',
-                border: '2px solid #d5ddd9',
+                border: '2px solid var(--border)',
                 borderRadius: 8,
-                background: '#fff',
+                background: 'var(--surface)',
                 minWidth: 80,
                 textAlign: 'center',
-                color: qVal === '_' ? '#a3342b' : '#1c303c',
+                color: qVal === '_' ? 'var(--danger-text)' : 'var(--text)',
               }}
               aria-label={`Q is ${qVal === '_' ? 'indeterminate' : qVal}`}
             >
@@ -268,7 +268,7 @@ function FlipFlopSimulator() {
             </div>
           </div>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 13, color: '#52686c', marginBottom: 4 }}>Q\u0305</div>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 4 }}>{'Q\u0305'}</div>
             <div
               style={{
                 fontSize: 56,
@@ -276,12 +276,12 @@ function FlipFlopSimulator() {
                 fontWeight: 700,
                 lineHeight: 1,
                 padding: '10px 20px',
-                border: '2px solid #d5ddd9',
+                border: '2px solid var(--border)',
                 borderRadius: 8,
-                background: '#fff',
+                background: 'var(--surface)',
                 minWidth: 80,
                 textAlign: 'center',
-                color: qBarVal === '_' ? '#a3342b' : '#1c303c',
+                color: qBarVal === '_' ? 'var(--danger-text)' : 'var(--text)',
               }}
               aria-label={`Q-bar is ${qBarVal === '_' ? 'indeterminate' : qBarVal}`}
             >
@@ -296,8 +296,9 @@ function FlipFlopSimulator() {
                 borderRadius: 4,
                 fontWeight: 600,
                 fontSize: 16,
-                background: action === 'invalid' ? '#fce8e6' : action === 'toggle' ? '#e8f4ff' : '#f4f7f5',
-                border: action === 'invalid' ? '1px solid #a3342b' : '1px solid #d5ddd9',
+                color: action === 'invalid' ? 'var(--danger-text)' : 'var(--text)',
+                background: action === 'invalid' ? 'var(--danger-bg)' : action === 'toggle' ? 'var(--info-bg)' : 'var(--surface-muted)',
+                border: action === 'invalid' ? '1px solid var(--danger-border)' : '1px solid var(--border)',
               }}
             >
               {action}
@@ -305,10 +306,10 @@ function FlipFlopSimulator() {
             {action === 'invalid' && (
               <p
                 role="alert"
-                style={{ marginTop: 8, color: '#a3342b', fontWeight: 600, maxWidth: '50ch' }}
+                style={{ marginTop: 8, color: 'var(--danger-text)', fontWeight: 600, maxWidth: '50ch' }}
               >
                 Warning: S = 1 and R = 1 simultaneously is the forbidden combination.
-                The output Q is indeterminate (shown as \u2018_\u2019).
+                The output Q is indeterminate (shown as {'\u2018_\u2019'}).
               </p>
             )}
           </div>

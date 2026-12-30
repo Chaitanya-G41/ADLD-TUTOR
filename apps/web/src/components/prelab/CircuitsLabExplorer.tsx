@@ -239,7 +239,7 @@ function CpuCircExplorer() {
   return (
     <div className="bench" style={{ margin: '12px 0 0' }}>
       <p className="eyebrow" style={{ color: 'var(--bench-muted)', marginBottom: 8 }}>
-        CPU.CIRC SUBCIRCUIT MAP &amp; STEP-BY-STEP EXECUTOR (EXP 8, 9 &amp; 10)
+        4-BIT CPU SUBCIRCUIT MAP &amp; STEP-BY-STEP EXECUTOR (EXP 8, 9 &amp; 10)
       </p>
       <div
         style={{

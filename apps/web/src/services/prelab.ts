@@ -396,7 +396,7 @@ export const PRELAB_TRUTH_TABLES: PracticeQuestion[] = [
   {
     id: 'PRELAB-EXP8-ALU',
     topic: 'U5-ALU',
-    stem: 'Exp 08–10 check (CPU.circ ALU): For A=0101 (5) and B=0011 (3), enter the 4-bit ALU result O for OP=00 (ADD), 01 (AND), 10 (OR), 11 (XOR).',
+    stem: 'Exp 08–10 check (4-Bit ALU): For A=0101 (5) and B=0011 (3), enter the 4-bit ALU result O for OP=00 (ADD), 01 (AND), 10 (OR), 11 (XOR).',
     kind: 'trace',
     expected: ['1000', '0001', '0111', '0110'],
     difficulty: 2,
@@ -524,11 +524,11 @@ export const VIVA_BANK: PreLabVivaQuestion[] = [
     experiment: 'Exp 08–10 · 4-Bit CPU Design',
     icNumber: 'CPU',
     kind: 'mcq',
-    prompt: 'In CPU.circ, what operation does the 4-bit ALU perform when OP = 11?',
+    prompt: 'In the 4-bit CPU ALU design, what operation does the ALU perform when OP = 11?',
     choices: ['4-bit ADD', 'Bitwise AND', 'Bitwise OR', 'Bitwise XOR'],
     expectedAnswer: 'Bitwise XOR',
     explanation:
-      'CPU.circ connects Adder to mux input 00, AND to 01, OR to 10, and XOR to 11.',
+      'The 4:1 ALU output mux connects Adder to 00, AND to 01, OR to 10, and XOR to 11.',
   },
 ];
 

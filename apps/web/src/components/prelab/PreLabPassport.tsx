@@ -40,7 +40,7 @@ export function PreLabPassport({
       <p>
         Switch between Section 1 (all 10 TTL logic gates, how each gate works, and live truth
         tables) and Section 2 (CS234AI Experiments 01–07 plus Combined Exp 08–10 CPU Design with
-        circuit diagrams, filled lab manual truth tables, and CPU.circ walkthrough).
+        circuit diagrams, filled lab manual truth tables, and 4-bit CPU simulator).
       </p>
 
       {/* Section Switcher & Single-Experiment Selector (no page scrolling) */}

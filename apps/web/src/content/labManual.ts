@@ -551,21 +551,20 @@ export const LAB_MANUAL_EXPERIMENTS: LabManualExperiment[] = [
     code: 'Exp 08–10',
     navLabel: 'Exp 8, 9 & 10 · 4-Bit CPU Design',
     title: 'Experiments 8, 9 & 10: 4-Bit CPU Design (ALU, Register File, Control Unit & Assembly)',
-    icsUsed: 'Logisim CPU.circ (ALU, REGFILE R0–R7, 16-bit ROM, IR, PC)',
-    aim: 'Design and simulate a 4-bit Harvard & Multiple-Bus RISC CPU in Logisim supporting 256-word code memory, 16-bit IR, 8 registers (R0–R7), 4-bit ALU, and Assembly Programs 1–4.',
+    icsUsed: '4-Bit CPU Architecture (ALU, REGFILE R0–R7, 16-bit ROM, IR, PC)',
+    aim: 'Design and simulate a 4-bit Harvard & Multiple-Bus RISC CPU supporting 256-word code memory, 16-bit IR, 8 registers (R0–R7), 4-bit ALU, and Assembly Programs 1–4.',
     components: [
-      { item: 'Logisim CPU Project', spec: 'CPU.circ (ALU, REGFILE, main, main2)', qty: '1 file' },
       { item: 'ALU + Register File (Exp 8)', spec: 'Adder, AND, OR, XOR + 8× 4-bit Registers', qty: 'Subcircuits' },
       { item: 'Memory & Control (Exp 9)', spec: '8-bit PC Counter, 16-bit ROM, IR Splitter', qty: 'Datapath' },
       { item: 'Assembly Programs (Exp 10)', spec: 'Programs 1–4 (MOV, ADD, AND, OR, XOR)', qty: '4 programs' },
     ],
     procedure: [
-      'Exp 8 (ALU & REGFILE in CPU.circ): Inspect subcircuit REGFILE (Demux write on RD + Dual Mux read ports RA→A, RB→B) and ALU (OP: 00=ADD, 01=AND, 10=OR, 11=XOR).',
-      'Exp 9 (Memory & Control in CPU.circ): Trace 8-bit PC Counter → 16-bit ROM → 16-bit IR → Splitter extracting RD[3], RB[3], RA[3], OP[2], NUM[4] plus MOV & DATA control signals.',
-      'Exp 10 (Execution): Load the machine code into ROM (e.g. c012 c024 00a6 10a5 20a7 30a0) or step Manual Programs 1–4 and observe R0–R7 / Hex Displays.',
+      'Exp 8 (ALU & REGFILE): Inspect subcircuit REGFILE (Demux write on RD + Dual Mux read ports RA→A, RB→B) and ALU (OP: 00=ADD, 01=AND, 10=OR, 11=XOR).',
+      'Exp 9 (Memory & Control): Trace 8-bit PC Counter → 16-bit ROM → 16-bit IR → Splitter extracting RD[3], RB[3], RA[3], OP[2], NUM[4] plus MOV & DATA control signals.',
+      'Exp 10 (Execution): Step Manual Programs 1–4 in the interactive bench below and observe R0–R7 / Hex Displays.',
     ],
     theoryNotes: [
-      'CPU.circ separates Instruction Memory (16-bit ROM) from 4-bit register data buses (Bus A, Bus B, Bus C) using tri-state Controlled Buffers.',
+      'The Harvard Multiple-Bus design separates Instruction Memory (16-bit ROM) from 4-bit register data buses (Bus A, Bus B, Bus C) using tri-state Controlled Buffers.',
       'Lecture walkthroughs: Dr. K Badarinath "Logisim 4 bit CPU Design Lecture #1" and "Lecture #2" are also linked in Unit 5 Learn tab.',
     ],
     highlightsTitle: 'Manual Assembly Programs (Page 47)',
@@ -575,13 +574,7 @@ export const LAB_MANUAL_EXPERIMENTS: LabManualExperiment[] = [
       'Prog 3: MOV #4,R1 | MOV #8,R2 | ADD R1,R2,R3 | XOR R1,R2,R4 | AND R1,R2,R6',
       'Prog 4: MOV #a,R0 | MOV #b,R1 | ADD R0,R1,R7 | AND R0,R1,R3 | XOR R0,R1,R2',
     ],
-    circFiles: [
-      {
-        label: 'Download CPU.circ',
-        href: '/circuits/CPU.circ',
-        description: 'Complete 4-bit CPU with ALU, REGFILE, PC, ROM, IR & Control Unit',
-      },
-    ],
+    circFiles: [],
     interactiveKind: 'cpu',
     pinQuizIds: ['PIN-7483-1', 'PIN-74153-1'],
     truthTableId: 'PRELAB-EXP8-ALU',
@@ -595,11 +588,11 @@ export const LAB_MANUAL_EXPERIMENTS: LabManualExperiment[] = [
     notebookTemplate: {
       experimentNumber: 'Exp 08–10',
       experimentTitle: '4-Bit CPU Design: ALU, Register File, Control Unit & Assembly',
-      icsUsed: 'Logisim CPU.circ (ALU, REGFILE R0–R7, PC, 16-bit ROM, IR)',
-      aim: 'To design a 4-bit Harvard/Multiple-Bus CPU in Logisim (ALU, R0–R7 Register File, Memory/Control Unit) and execute Assembly Programs 1–4.',
-      components: 'Logisim-evolution v3.7.2 (CPU.circ): PC Counter, 16-bit ROM, IR, Splitter, REGFILE, 4-bit ALU, Controlled Buffers, Hex Displays',
+      icsUsed: '4-Bit CPU (ALU, REGFILE R0–R7, PC, 16-bit ROM, IR)',
+      aim: 'To design a 4-bit Harvard/Multiple-Bus CPU (ALU, R0–R7 Register File, Memory/Control Unit) and execute Assembly Programs 1–4.',
+      components: 'PC Counter, 16-bit ROM, IR, Splitter, REGFILE, 4-bit ALU, Controlled Buffers, Hex Displays',
       circuitDetails:
-        'Exp 8: REGFILE (8x 4-bit regs R0-R7, 3-bit Demux RD, dual 8:1 Mux RA/RB) + ALU (OP: 00=ADD, 01=AND, 10=OR, 11=XOR).\nExp 9: PC -> 16-bit ROM -> IR -> Splitter (RD, RB, RA, OP, NUM) + MOV/DATA tri-state bus control.\nExp 10: CPU.circ ROM = c012 c024 00a6 10a5 20a7 30a0.',
+        'Exp 8: REGFILE (8x 4-bit regs R0-R7, 3-bit Demux RD, dual 8:1 Mux RA/RB) + ALU (OP: 00=ADD, 01=AND, 10=OR, 11=XOR).\nExp 9: PC -> 16-bit ROM -> IR -> Splitter (RD, RB, RA, OP, NUM) + MOV/DATA tri-state bus control.\nExp 10: Sample ROM = c012 c024 00a6 10a5 20a7 30a0.',
       truthTableNotes:
         'Prog 1: MOV #5,R0 | MOV #4,R1 | MOV #A,R2 | ADD R0,R1,R3(9) | AND R3,R2,R4(8)\nProg 2: MOV #3,R1 | MOV #2,R2 | ADD R1,R2,R4(5) | ADD R1,R2,R5(5) | OR R1,R2,R6(3)\nProg 3: MOV #4,R1 | MOV #8,R2 | ADD R1,R2,R3(C) | XOR R1,R2,R4(C) | AND R1,R2,R6(0)\nProg 4: MOV #A,R0 | MOV #B,R1 | ADD R0,R1,R7(5) | AND R0,R1,R3(A) | XOR R0,R1,R2(1)',
     },
@@ -668,8 +661,8 @@ export const CPU_PROGRAMS: CpuProgramPreset[] = [
     ],
   },
   {
-    id: 'cpu-circ-rom',
-    label: 'CPU.circ ROM (c012 c024 00a6...)',
+    id: 'cpu-rom-demo',
+    label: 'ROM Execution Sample (c012 c024 00a6...)',
     steps: [
       { asm: 'MOV #2, R1', machineHex: 'c012', op: 'MOV', rd: 1, imm: 0x2 },
       { asm: 'MOV #4, R2', machineHex: 'c024', op: 'MOV', rd: 2, imm: 0x4 },

@@ -166,7 +166,7 @@ function StepDetail({ explanationKey, state, variables }: StepDetailProps) {
         <strong>Cover:</strong>{' '}
         {cover.map(([t]) => t).join(', ') || '\u2205'}
         {uncovered.length > 0 && (
-          <span style={{ color: '#a3342b' }}>{' '}(uncovered: {uncovered.join(', ')})</span>
+          <span style={{ color: 'var(--danger-text)' }}>{' '}(uncovered: {uncovered.join(', ')})</span>
         )}
       </div>
     );
@@ -227,7 +227,7 @@ function QmSimulator() {
   return (
     <>
       <h1>Quine-McCluskey, step by step</h1>
-      <p>Enter minterms and optional don\u2019t-cares, then step through grouping, combining, prime implicant selection and minimal cover.</p>
+      <p>Enter minterms and optional {'don\u2019t-cares'}, then step through grouping, combining, prime implicant selection and minimal cover.</p>
       <section>
         <div className="controls">
           <label>

@@ -294,8 +294,8 @@ export const MANUAL_TRUTH_TABLES: Record<string, ManualTruthTable[]> = {
   'exp-8-10': [
     {
       id: 'exp8-isa',
-      title: '16-Bit CPU Instruction Set & ALU Opcode Table (CPU.circ)',
-      subtitle: 'Matches the 16-bit instruction format used in CPU.circ and CS234AI Experiments 8, 9 & 10.',
+      title: '16-Bit CPU Instruction Set & ALU Opcode Table',
+      subtitle: 'Matches the 16-bit instruction format used in CS234AI Experiments 8, 9 & 10.',
       formulaNote: '16-bit Instruction = [15:12 Opcode] [11:10 RD] [9:8 RS1] [7:6 RS2] [5:4 Mode/Load] [3:0 Imm4]',
       columns: ['Opcode (Hex)', 'Mnemonic', 'ALU Operation', 'Destination / Effect'],
       rows: [
@@ -313,7 +313,7 @@ export const MANUAL_TRUTH_TABLES: Record<string, ManualTruthTable[]> = {
       id: 'exp8-programs',
       title: 'Experiments 8–10 CPU Lab Programs (1 to 4) Summary Table',
       subtitle: 'Expected final register/memory results for the 4 manual CPU programs.',
-      formulaNote: 'Run each instruction step-by-step in the CPU.circ Explorer above to watch PC, Bus, ALU, Flags, and Register File update live.',
+      formulaNote: 'Run each instruction step-by-step in the CPU Bench Explorer above to watch PC, Bus, ALU, Flags, and Register File update live.',
       columns: ['Program', 'Initial Inputs', 'Operations Executed', 'Expected Final Result'],
       rows: [
         { cells: ['Program 1 (Add/Sub)', 'R0 = 5, R1 = 3', 'R2 ← R0 + R1; R3 ← R0 − R1', 'R2 = 8 (1000), R3 = 2 (0010), Z = 0'], why: 'Verifies both 4-bit addition (5+3=8) and 2s complement subtraction (5−3=2) on the Register File + ALU.' },

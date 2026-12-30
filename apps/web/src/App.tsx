@@ -138,11 +138,7 @@ function AppShell() {
   const isMobile = useIsMobileViewport();
   const backOverride = useBackOverrideState();
 
-  const [dark, setDark] = useState<boolean>(() =>
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches,
-  );
+  const [dark, setDark] = useState<boolean>(false);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [sessionChecked, setSessionChecked] = useState<boolean>(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(
