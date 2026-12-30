@@ -24,6 +24,7 @@ export function PreLabPassport({
 }: {
   session?: AuthSession | null;
 }) {
+  const [activeSection, setActiveSection] = useState<'gates' | 'experiments'>('gates');
   const [selectedExpKey, setSelectedExpKey] = useState<string>(
     LAB_MANUAL_EXPERIMENTS[0].key,
   );
@@ -63,15 +64,14 @@ export function PreLabPassport({
   }, [experimentId, isFacultyOrAdmin]);
 
   function selectExperiment(exp: LabManualExperiment) {
+    setActiveSection('experiments');
     setSelectedExpKey(exp.key);
     setPassportStatus(null);
   }
 
-  function scrollToSection(id: string) {
-    const target = document.getElementById(id);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  function openSection(section: 'gates' | 'experiments') {
+    setActiveSection(section);
+    setPassportStatus(null);
   }
 
   const activeTruthTable =
@@ -132,79 +132,92 @@ export function PreLabPassport({
         circuits, truth-table verification, viva questions, and structured data sheets.
       </p>
 
-      {/* Quick Section & Experiment Heading Navigation */}
-      <nav className="card no-print" aria-label="Lab Preparation quick navigation">
+      {/* Section Switcher & Single-Experiment Selector (no page scrolling) */}
+      <nav className="card no-print" aria-label="Lab Preparation section navigation">
         <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
           <p className="eyebrow" style={{ margin: 0 }}>
-            QUICK NAVIGATION · JUMP TO SECTION OR EXPERIMENT
+            SELECT SECTION OR EXPERIMENT VIEW
           </p>
-          <div className="controls" style={{ gap: 8 }}>
+          <div className="controls" style={{ gap: 8 }} role="tablist" aria-label="Lab Preparation sections">
             <button
               type="button"
-              className="secondary"
-              onClick={() => scrollToSection('section-gates')}
+              role="tab"
+              aria-selected={activeSection === 'gates'}
+              className={activeSection === 'gates' ? '' : 'secondary'}
+              onClick={() => openSection('gates')}
             >
               1. Logic Gates Guide
             </button>
             <button
               type="button"
-              onClick={() => scrollToSection('section-experiments')}
+              role="tab"
+              aria-selected={activeSection === 'experiments'}
+              className={activeSection === 'experiments' ? '' : 'secondary'}
+              onClick={() => openSection('experiments')}
             >
               2. Experiments (Exp 1–10)
             </button>
           </div>
         </div>
 
-        <div className="pill-row" role="tablist" aria-label="Jump to lab experiment">
-          {LAB_MANUAL_EXPERIMENTS.map((exp) => (
-            <button
-              key={exp.key}
-              type="button"
-              role="tab"
-              aria-selected={exp.key === selectedExp.key}
-              className={`filter-pill ${exp.key === selectedExp.key ? 'active' : ''}`}
-              onClick={() => {
-                selectExperiment(exp);
-                scrollToSection('section-experiments');
-              }}
-            >
-              {exp.navLabel}
-            </button>
-          ))}
+        <div className="pill-row" role="tablist" aria-label="Open individual experiment">
+          {LAB_MANUAL_EXPERIMENTS.map((exp) => {
+            const isSelected = activeSection === 'experiments' && exp.key === selectedExp.key;
+            return (
+              <button
+                key={exp.key}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`filter-pill ${isSelected ? 'active' : ''}`}
+                onClick={() => selectExperiment(exp)}
+              >
+                {exp.navLabel}
+              </button>
+            );
+          })}
         </div>
       </nav>
 
-      {/* SECTION 1: GATES */}
-      <GatesPrimer />
+      {/* SECTION 1: GATES ONLY */}
+      {activeSection === 'gates' && (
+        <>
+          <GatesPrimer />
+          <section className="card no-print">
+            <div className="controls" style={{ justifyContent: 'space-between' }}>
+              <div>
+                <p className="eyebrow">NEXT SECTION</p>
+                <h2 style={{ margin: 0 }}>Ready to work on an experiment?</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  selectExperiment(LAB_MANUAL_EXPERIMENTS[0]);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                Open Exp 1 · 7483 Excess-3 →
+              </button>
+            </div>
+          </section>
+        </>
+      )}
 
-      {/* SECTION 2: EXPERIMENTS 1–7 + COMBINED 8, 9, 10 */}
-      <section id="section-experiments" className="card">
-        <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-          <div>
-            <p className="eyebrow">SECTION 2 · CS234AI LAB EXPERIMENTS (EXP 1–10)</p>
-            <h2 style={{ margin: 0 }}>
-              {selectedExp.code} — {selectedExp.title}
-            </h2>
-          </div>
-          <span className={`badge ${passportReady ? 'success' : 'neutral'}`}>
-            {passportReady ? `${selectedExp.code} Ready` : `${selectedExp.code} Pending`}
-          </span>
-        </div>
-
-        <div className="pill-row" role="tablist" aria-label="Select lab experiment">
-          {LAB_MANUAL_EXPERIMENTS.map((exp) => (
-            <button
-              key={exp.key}
-              type="button"
-              role="tab"
-              aria-selected={exp.key === selectedExp.key}
-              className={`filter-pill ${exp.key === selectedExp.key ? 'active' : ''}`}
-              onClick={() => selectExperiment(exp)}
-            >
-              {exp.navLabel}
-            </button>
-          ))}
-        </div>
+      {/* SECTION 2: ONLY THE SELECTED EXPERIMENT */}
+      {activeSection === 'experiments' && (
+        <>
+          <section id="section-experiments" className="card">
+            <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+              <div>
+                <p className="eyebrow">SECTION 2 · CS234AI LAB EXPERIMENT</p>
+                <h2 style={{ margin: 0 }}>
+                  {selectedExp.code} — {selectedExp.title}
+                </h2>
+              </div>
+              <span className={`badge ${passportReady ? 'success' : 'neutral'}`}>
+                {passportReady ? `${selectedExp.code} Ready` : `${selectedExp.code} Pending`}
+              </span>
+            </div>
 
         <div className="topic-meta" style={{ marginBottom: 12 }}>
           <span className="badge">{selectedExp.code}</span>
@@ -350,63 +363,52 @@ export function PreLabPassport({
           </span>
         </div>
 
-        <div className="controls" style={{ marginTop: 14 }}>
-          <label className="field">
-            Lab Experiment (Exp 1–10)
-            <select
-              value={selectedExpKey}
-              onChange={(e) => {
-                const next = LAB_MANUAL_EXPERIMENTS.find((x) => x.key === e.target.value);
-                if (next) selectExperiment(next);
-              }}
-            >
-              {LAB_MANUAL_EXPERIMENTS.map((exp) => (
-                <option key={exp.key} value={exp.key}>
-                  {exp.navLabel}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            disabled={submittingPassport}
-            onClick={handleSubmitPassport}
-          >
-            {submittingPassport ? 'Submitting...' : `Submit ${selectedExp.code} Passport`}
-          </button>
-        </div>
+            <div className="controls" style={{ marginTop: 14, justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>
+                Submitting readiness for <strong>{selectedExp.code}</strong> ({selectedExp.icsUsed})
+              </span>
+              <button
+                type="button"
+                disabled={submittingPassport}
+                onClick={handleSubmitPassport}
+              >
+                {submittingPassport ? 'Submitting...' : `Submit ${selectedExp.code} Passport`}
+              </button>
+            </div>
 
-        {passportStatus && (
-          <div className="notice" role="status" style={{ marginTop: 12 }}>
-            <p>{passportStatus}</p>
-          </div>
-        )}
-
-        {isFacultyOrAdmin && (
-          <div style={{ marginTop: 16 }}>
-            <h3>Faculty Readiness Check ({selectedExp.code})</h3>
-            {readinessList.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 13 }}>
-                No student Lab Preparation submissions recorded for {selectedExp.code} yet.
-              </p>
-            ) : (
-              <div className="table-list">
-                {readinessList.map((entry) => (
-                  <div className="topic-item" key={entry.user_id}>
-                    <div className="topic-meta">
-                      <span className={`badge ${entry.ready ? 'success' : 'warn'}`}>
-                        {entry.ready ? 'Ready' : 'Incomplete'}
-                      </span>
-                      <span className="mono">{entry.user_id}</span>
-                      <small>{entry.submitted_at}</small>
-                    </div>
-                  </div>
-                ))}
+            {passportStatus && (
+              <div className="notice" role="status" style={{ marginTop: 12 }}>
+                <p>{passportStatus}</p>
               </div>
             )}
-          </div>
-        )}
-      </section>
+
+            {isFacultyOrAdmin && (
+              <div style={{ marginTop: 16 }}>
+                <h3>Faculty Readiness Check ({selectedExp.code})</h3>
+                {readinessList.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 13 }}>
+                    No student Lab Preparation submissions recorded for {selectedExp.code} yet.
+                  </p>
+                ) : (
+                  <div className="table-list">
+                    {readinessList.map((entry) => (
+                      <div className="topic-item" key={entry.user_id}>
+                        <div className="topic-meta">
+                          <span className={`badge ${entry.ready ? 'success' : 'warn'}`}>
+                            {entry.ready ? 'Ready' : 'Incomplete'}
+                          </span>
+                          <span className="mono">{entry.user_id}</span>
+                          <small>{entry.submitted_at}</small>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </>
   );
 }
