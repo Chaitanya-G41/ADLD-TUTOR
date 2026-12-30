@@ -83,3 +83,21 @@ def require_roles(*roles: str, require_admin_totp: bool = True):
         return principal
 
     return dependency
+
+
+def require_owner_admin(require_admin_totp: bool = True):
+    role_check = require_roles("admin", require_admin_totp=require_admin_totp)
+
+    def dependency(
+        request: Request,
+        principal: Principal = Depends(role_check),
+    ) -> Principal:
+        owner = get_settings(request).owner_admin_email.strip().lower()
+        if owner and principal.email.strip().lower() != owner:
+            raise HTTPException(
+                status_code=403,
+                detail="Only the primary course administrator can access this resource",
+            )
+        return principal
+
+    return dependency

@@ -19,8 +19,14 @@ def make_test_app(
     tokens: dict | None = None,
     admin_emails: frozenset[str] = frozenset({"admin@rvce.edu.in"}),
     admin_require_totp: bool = False,
+    owner_admin_email: str | None = None,
 ):
     del tokens  # Kept optional only for backward compatibility of helper signature.
+    resolved_owner = (
+        owner_admin_email
+        if owner_admin_email is not None
+        else next(iter(sorted(admin_emails)), "asnemitha.cd25@rvce.edu.in")
+    )
     settings = Settings(
         database_url="",
         redis_url="",
@@ -28,6 +34,7 @@ def make_test_app(
         admin_emails=admin_emails,
         cookie_secure=False,
         admin_require_totp=admin_require_totp,
+        owner_admin_email=resolved_owner,
     )
     store = InMemoryAuthStore(admin_emails=admin_emails)
     sent_otps: dict[tuple[str, str], str] = {}
@@ -263,6 +270,61 @@ class AuthSecurityTests(unittest.TestCase):
                 smtp_from="ADLD Tutor <test@gmail.com>",
             )
             self.assertEqual(send_otp_email("u@rvce.edu.in", "123456", "reset", cfg_brevo)["delivered"], "brevo")
+
+    def test_only_owner_admin_can_access_admin_console_and_allowlist(self):
+        owner_email = "asnemitha.cd25@rvce.edu.in"
+        other_admin_email = "other.admin@rvce.edu.in"
+        app, _ = make_test_app(
+            admin_emails=frozenset({owner_email, other_admin_email}),
+            owner_admin_email=owner_email,
+        )
+        owner_client = TestClient(app)
+        owner_reg = register_via_otp(owner_client, owner_email, "Owner Admin")
+        owner_csrf = owner_reg["csrf_token"]
+
+        other_client = TestClient(app)
+        other_reg = register_via_otp(other_client, other_admin_email, "Other Admin")
+        other_csrf = other_reg["csrf_token"]
+
+        # Owner can read and update allowlist
+        self.assertEqual(owner_client.get("/api/admin/allowlist").status_code, 200)
+        self.assertEqual(
+            owner_client.post(
+                "/api/admin/allowlist",
+                json={"email": "fac.test@rvce.edu.in", "role": "faculty", "sections": ["3A"]},
+                headers={"X-CSRF-Token": owner_csrf},
+            ).status_code,
+            200,
+        )
+        # Owner cannot be demoted even via API
+        self.assertEqual(
+            owner_client.post(
+                "/api/admin/allowlist",
+                json={"email": owner_email, "role": "faculty", "sections": ["3A"]},
+                headers={"X-CSRF-Token": owner_csrf},
+            ).status_code,
+            409,
+        )
+
+        # Even another admin user is blocked from Admin Console & role allowlist
+        self.assertEqual(other_client.get("/api/admin/allowlist").status_code, 403)
+        self.assertEqual(
+            other_client.post(
+                "/api/admin/allowlist",
+                json={"email": "hijack@rvce.edu.in", "role": "admin", "sections": []},
+                headers={"X-CSRF-Token": other_csrf},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            other_client.delete(
+                "/api/admin/allowlist/fac.test@rvce.edu.in",
+                headers={"X-CSRF-Token": other_csrf},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(other_client.get("/api/admin/audit-log").status_code, 403)
+        self.assertEqual(other_client.get("/api/admin/feature-flags").status_code, 403)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,8 @@ interface AuditEntry {
   created_at: string;
 }
 
+const OWNER_ADMIN_EMAIL = 'asnemitha.cd25@rvce.edu.in';
+
 export function AdminConsolePage({ session }: { session: AuthSession | null }) {
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [flagKey, setFlagKey] = useState('');
@@ -38,7 +40,10 @@ export function AdminConsolePage({ session }: { session: AuthSession | null }) {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const isAdmin = session?.role === 'admin' && !session.needsTotp;
+  const isOwner = Boolean(
+    session && session.email.trim().toLowerCase() === OWNER_ADMIN_EMAIL,
+  );
+  const isAdmin = Boolean(session && session.role === 'admin' && !session.needsTotp && isOwner);
 
   async function refreshAdminData() {
     if (!isAdmin) return;
@@ -69,20 +74,21 @@ export function AdminConsolePage({ session }: { session: AuthSession | null }) {
     refreshAdminData();
   }, [isAdmin]);
 
-  if (!session || session.role !== 'admin' || session.needsTotp) {
+  if (!isAdmin) {
     return (
       <section className="card">
         <p className="eyebrow">ADMIN CONSOLE · RESTRICTED</p>
-        <h1>Admin verification required</h1>
+        <h1>Access restricted</h1>
         <p>
-          This console is restricted to verified <code>admin</code> sessions.
+          This console and role allowlist management are restricted to the primary course
+          administrator account.
         </p>
         <div className="controls">
-          <Link className="button" to="/login">
-            Sign in as Admin
-          </Link>
-          <Link className="button secondary" to="/faculty">
+          <Link className="button" to="/faculty">
             Back to Faculty Home
+          </Link>
+          <Link className="button secondary" to="/">
+            Overview
           </Link>
         </div>
       </section>

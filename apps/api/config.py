@@ -4,6 +4,7 @@ import os
 import re
 
 ALLOWED_DOMAIN = "rvce.edu.in"
+PRIMARY_ADMIN_EMAIL = "asnemitha.cd25@rvce.edu.in"
 
 
 def _clean_redis_url(raw: str) -> str:
@@ -37,6 +38,7 @@ class Settings:
     brevo_api_key: str = ""
     session_ttl_seconds: int = 60 * 60 * 24 * 7  # 7 days absolute
     idle_timeout_seconds: int = 60 * 60 * 4      # 4 hours idle
+    owner_admin_email: str = PRIMARY_ADMIN_EMAIL
 
 
 def load_settings() -> Settings:

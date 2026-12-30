@@ -25,6 +25,7 @@ from auth import (
     get_settings,
     get_store,
     require_csrf,
+    require_owner_admin,
     require_roles,
 )
 from password_otp import (
@@ -1164,7 +1165,7 @@ def create_app(
     def admin_reveal_anonymous(
         body: RevealAuthorRequest,
         request: Request,
-        principal: Principal = Depends(require_roles("admin")),
+        principal: Principal = Depends(require_owner_admin()),
         _: Principal = Depends(require_csrf),
     ):
         ip = request.client.host if request.client else None
@@ -1304,7 +1305,7 @@ def create_app(
     def admin_tutor_kill_switch(
         body: TutorKillSwitchRequest,
         request: Request,
-        principal: Principal = Depends(require_roles("admin")),
+        principal: Principal = Depends(require_owner_admin()),
         _: Principal = Depends(require_csrf),
     ):
         before = request.app.state.tutor_store.kill_switch_enabled
@@ -1487,7 +1488,7 @@ def create_app(
     def admin_import_roster(
         body: CsvImportRequest,
         request: Request,
-        principal: Principal = Depends(require_roles("admin")),
+        principal: Principal = Depends(require_owner_admin()),
         _: Principal = Depends(require_csrf),
     ):
         ip = request.client.host if request.client else None
@@ -1500,7 +1501,7 @@ def create_app(
     @app.get("/api/admin/feature-flags")
     def admin_list_flags(
         request: Request,
-        _: Principal = Depends(require_roles("admin")),
+        _: Principal = Depends(require_owner_admin()),
     ):
         return {"flags": get_store(request).feature_flags}
 
@@ -1508,7 +1509,7 @@ def create_app(
     def admin_set_flag(
         body: FeatureFlagRequest,
         request: Request,
-        principal: Principal = Depends(require_roles("admin")),
+        principal: Principal = Depends(require_owner_admin()),
         _: Principal = Depends(require_csrf),
     ):
         ip = request.client.host if request.client else None
@@ -1557,7 +1558,7 @@ def create_app(
     @app.get("/api/admin/allowlist")
     def list_allowlist(
         request: Request,
-        _: Principal = Depends(require_roles("admin")),
+        _: Principal = Depends(require_owner_admin()),
     ):
         return {"entries": get_store(request).roles()}
 
@@ -1565,12 +1566,15 @@ def create_app(
     def add_allowlist(
         body: AllowlistEntryRequest,
         request: Request,
-        principal: Principal = Depends(require_roles("admin")),
+        principal: Principal = Depends(require_owner_admin()),
         _: Principal = Depends(require_csrf),
     ):
         email = body.email.strip().lower()
         if not email.endswith("@rvce.edu.in"):
             raise HTTPException(status_code=400, detail="Only @rvce.edu.in emails allowed")
+        owner = get_settings(request).owner_admin_email.strip().lower()
+        if owner and email == owner and body.role != "admin":
+            raise HTTPException(status_code=409, detail="Primary owner admin role cannot be changed")
         ip = request.client.host if request.client else None
         store = get_store(request)
         sections = {s.strip() for s in body.sections or []}
@@ -1583,7 +1587,7 @@ def create_app(
     @app.get("/api/admin/audit-log")
     def get_audit_log(
         request: Request,
-        _: Principal = Depends(require_roles("admin")),
+        _: Principal = Depends(require_owner_admin()),
     ):
         entries = get_store(request).audit_entries()
         return {
@@ -1607,7 +1611,7 @@ def create_app(
     def deactivate_user(
         user_id: str,
         request: Request,
-        principal: Principal = Depends(require_roles("admin")),
+        principal: Principal = Depends(require_owner_admin()),
         _: Principal = Depends(require_csrf),
     ):
         ip = request.client.host if request.client else None
@@ -2169,7 +2173,7 @@ def create_app(
         email: str,
         request: Request,
         response: Response,
-        principal: Principal = Depends(require_roles("admin")),
+        principal: Principal = Depends(require_owner_admin()),
         __: Principal = Depends(require_csrf),
     ):
         _enforce_rate_limit(request, response, "auth_mutate", principal.user_id)
@@ -2178,7 +2182,8 @@ def create_app(
         before = store.roles().get(normalized)
         if before is None:
             raise HTTPException(status_code=404, detail="Allowlist entry not found")
-        if normalized in get_settings(request).admin_emails:
+        settings = get_settings(request)
+        if normalized in settings.admin_emails or normalized == settings.owner_admin_email.strip().lower():
             raise HTTPException(status_code=409, detail="Manage bootstrap admins through configuration")
         store.change_role(normalized, None, [], principal.user_id, request.client.host if request.client else None)
         return {"ok": True, "email": normalized}

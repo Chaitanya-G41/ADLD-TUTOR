@@ -386,9 +386,12 @@ function AppShell() {
             <NavLink to="/faculty/pilot" onClick={handleNavLinkClick}>
               Pilot Readiness
             </NavLink>
-            <NavLink to="/faculty/admin" onClick={handleNavLinkClick}>
-              Admin Console
-            </NavLink>
+            {session.role === 'admin' &&
+              session.email.trim().toLowerCase() === 'asnemitha.cd25@rvce.edu.in' && (
+                <NavLink to="/faculty/admin" onClick={handleNavLinkClick}>
+                  Admin Console
+                </NavLink>
+              )}
           </nav>
         </div>
         )}

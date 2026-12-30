@@ -136,7 +136,9 @@ export function OverviewPage({ session }: { session: AuthSession | null }) {
           <p>PostgreSQL {data.health.postgres ? 'connected' : 'unavailable'}</p>
           <p>Redis {data.health.redis ? 'connected' : 'unavailable'}</p>
           <div className="controls">
-            <Link className="button" to="/faculty/admin">Manage access</Link>
+            {session?.email.trim().toLowerCase() === 'asnemitha.cd25@rvce.edu.in' && (
+              <Link className="button" to="/faculty/admin">Manage access</Link>
+            )}
             <Link className="button secondary" to="/faculty">Open faculty workspace</Link>
           </div>
         </section>
