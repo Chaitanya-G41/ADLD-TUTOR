@@ -1,5 +1,5 @@
 import type { AuthSession, UserRole } from '../types/domain';
-import { apiFetch, readApiError, setCsrfToken } from './http';
+import { apiFetch, apiFetchWithRetry, readApiError, setCsrfToken } from './http';
 
 interface BackendMeResponse {
   id: string;
@@ -57,7 +57,11 @@ function mapAuthPayload(payload: BackendAuthResponse): {
 
 export async function fetchAuthReadiness(): Promise<AuthReadiness> {
   try {
-    const response = await fetch('/readiness', { credentials: 'include' });
+    const response = await apiFetchWithRetry(
+      '/readiness',
+      {},
+      { attempts: 2, timeoutMs: 18000, retryDelayMs: 2000 },
+    );
     const ct = response.headers.get('content-type') ?? '';
     if (!ct.includes('application/json')) {
       return { ready: false, missingConfig: ['API_PROXY'], backendReachable: false };
@@ -111,7 +115,7 @@ export async function requestEmailOtp(params: {
     return { ok: false, error: 'Only @rvce.edu.in email addresses are allowed.' };
   }
   try {
-    const response = await apiFetch('/api/auth/otp/request', {
+    const response = await apiFetchWithRetry('/api/auth/otp/request', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, purpose: params.purpose }),
@@ -126,7 +130,7 @@ export async function requestEmailOtp(params: {
     const data = (await response.json()) as { delivery?: 'smtp' | 'console' };
     return { ok: true, delivery: data.delivery ?? 'smtp' };
   } catch {
-    return { ok: false, error: 'Could not reach the authentication server.' };
+    return { ok: false, error: 'Server is waking up or unreachable. Please try again in a few seconds.' };
   }
 }
 
@@ -154,7 +158,7 @@ export async function registerWithEmailOtp(params: {
     return { error: 'Please acknowledge the DPDP Act 2023 consent notice before creating your account.' };
   }
   try {
-    const response = await apiFetch('/api/auth/register', {
+    const response = await apiFetchWithRetry('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -173,7 +177,7 @@ export async function registerWithEmailOtp(params: {
     }
     return mapAuthPayload((await response.json()) as BackendAuthResponse);
   } catch {
-    return { error: 'Could not reach /api/auth/register on the backend.' };
+    return { error: 'Server is waking up or unreachable. Please wait a moment and try again.' };
   }
 }
 
@@ -190,7 +194,7 @@ export async function signInWithPassword(params: {
     return { error: 'Enter your password.' };
   }
   try {
-    const response = await apiFetch('/api/auth/login', {
+    const response = await apiFetchWithRetry('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -207,7 +211,7 @@ export async function signInWithPassword(params: {
     }
     return mapAuthPayload((await response.json()) as BackendAuthResponse);
   } catch {
-    return { error: 'Could not reach /api/auth/login on the backend.' };
+    return { error: 'Server is waking up or unreachable. Please wait a moment and try again.' };
   }
 }
 
@@ -227,7 +231,7 @@ export async function resetPasswordWithOtp(params: {
     return { error: 'New password must be at least 8 characters long.' };
   }
   try {
-    const response = await apiFetch('/api/auth/password/reset', {
+    const response = await apiFetchWithRetry('/api/auth/password/reset', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -244,7 +248,7 @@ export async function resetPasswordWithOtp(params: {
     }
     return mapAuthPayload((await response.json()) as BackendAuthResponse);
   } catch {
-    return { error: 'Could not reach /api/auth/password/reset on the backend.' };
+    return { error: 'Server is waking up or unreachable. Please wait a moment and try again.' };
   }
 }
 

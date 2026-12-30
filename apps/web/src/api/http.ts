@@ -32,10 +32,75 @@ export async function apiFetch(
   });
 }
 
+function createTimeoutController(timeoutMs: number, externalSignal?: AbortSignal | null): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      window.clearTimeout(timer);
+      externalSignal?.removeEventListener('abort', onExternalAbort);
+    },
+  };
+}
+
+export async function apiFetchWithRetry(
+  input: string,
+  init: RequestInit = {},
+  options: {
+    attempts?: number;
+    timeoutMs?: number;
+    retryDelayMs?: number;
+    onRetry?: (attempt: number) => void;
+  } = {},
+): Promise<Response> {
+  const attempts = options.attempts ?? 3;
+  const timeoutMs = options.timeoutMs ?? 24000;
+  const retryDelayMs = options.retryDelayMs ?? 2500;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const { signal, cleanup } = createTimeoutController(timeoutMs, init.signal);
+    try {
+      const response = await apiFetch(input, { ...init, signal });
+      cleanup();
+      const isGatewayColdStart =
+        response.status === 502 || response.status === 503 || response.status === 504;
+      if (!isGatewayColdStart || attempt === attempts) {
+        return response;
+      }
+    } catch (err) {
+      cleanup();
+      lastError = err;
+      if (init.signal?.aborted || attempt === attempts) {
+        throw err;
+      }
+    }
+    options.onRetry?.(attempt);
+    await new Promise((resolve) => window.setTimeout(resolve, retryDelayMs));
+  }
+
+  throw lastError instanceof Error ? lastError : new Error('Request failed');
+}
+
 export async function readApiError(
   response: Response,
   fallback: string,
 ): Promise<string> {
+  if (response.status === 502 || response.status === 503 || response.status === 504) {
+    return 'Server is waking up. Please wait a few seconds and try again.';
+  }
   try {
     const ct = response.headers.get('content-type') ?? '';
     if (ct.includes('application/json')) {

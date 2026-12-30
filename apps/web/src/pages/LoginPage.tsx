@@ -38,10 +38,46 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sendingOtp, setSendingOtp] = useState(false);
+  const [wakingSlow, setWakingSlow] = useState(false);
+  const [checkingServer, setCheckingServer] = useState(false);
 
   useEffect(() => {
-    fetchAuthReadiness().then(setReadiness);
+    let cancelled = false;
+    let retryTimer: number | undefined;
+
+    async function checkReadiness() {
+      const res = await fetchAuthReadiness();
+      if (cancelled) return;
+      setReadiness(res);
+      if (!res.backendReachable) {
+        retryTimer = window.setTimeout(() => {
+          void checkReadiness();
+        }, 4000);
+      }
+    }
+
+    void checkReadiness();
+    return () => {
+      cancelled = true;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!submitting && !sendingOtp) {
+      setWakingSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setWakingSlow(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [submitting, sendingOtp]);
+
+  async function handleManualRetryReadiness() {
+    setCheckingServer(true);
+    const res = await fetchAuthReadiness();
+    setReadiness(res);
+    setCheckingServer(false);
+  }
 
   function switchMode(next: AuthMode) {
     setMode(next);
@@ -240,7 +276,12 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
       </p>
 
       <section className="card">
-        <div className="controls" role="tablist" aria-label="Account sign-in options" style={{ marginBottom: 16 }}>
+        <div
+          className="controls auth-tabs"
+          role="tablist"
+          aria-label="Account sign-in options"
+          style={{ marginBottom: 16, gap: 8 }}
+        >
           <button
             type="button"
             role="tab"
@@ -505,11 +546,32 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
           </form>
         )}
 
-        {readiness && !readiness.backendReachable && (
-          <div className="notice danger" role="alert" style={{ marginTop: 14 }}>
+        {wakingSlow && (
+          <div className="notice" role="status" style={{ marginTop: 14 }}>
             <p>
-              Auth backend is unreachable. Start FastAPI on port 8000 before signing in.
+              Waking up the authentication server — on first visit after inactivity this can take
+              30–50 seconds. Please hold on...
             </p>
+          </div>
+        )}
+
+        {readiness && !readiness.backendReachable && (
+          <div className="notice warn" role="status" style={{ marginTop: 14 }}>
+            <div className="controls" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <p style={{ margin: 0 }}>
+                {window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                  ? 'Auth server is offline locally. Start the API on port 8000 — retrying automatically...'
+                  : 'Waking up the authentication server (can take ~30–50s on first load). Retrying automatically...'}
+              </p>
+              <button
+                type="button"
+                className="secondary"
+                disabled={checkingServer}
+                onClick={handleManualRetryReadiness}
+              >
+                {checkingServer ? 'Checking...' : 'Retry now'}
+              </button>
+            </div>
           </div>
         )}
 
