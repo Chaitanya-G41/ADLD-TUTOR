@@ -1,6 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { LAB_MANUAL_EXPERIMENTS } from '../../content/labManual';
 import { getActiveSnapshot } from '../../services/snapshot';
 import type { LabNotebookEntry } from '../../types/domain';
+
+const NOTEBOOK_PREFILL_KEY = 'adld_notebook_prefill_v1';
 
 interface ExperimentEditorProps {
   initialEntry: LabNotebookEntry | null;
@@ -27,6 +30,29 @@ function makeBlankEntry(): LabNotebookEntry {
   };
 }
 
+function readPrefilledEntry(): LabNotebookEntry | null {
+  try {
+    const raw = window.sessionStorage.getItem(NOTEBOOK_PREFILL_KEY);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(NOTEBOOK_PREFILL_KEY);
+    const parsed = JSON.parse(raw) as Partial<LabNotebookEntry>;
+    return {
+      ...makeBlankEntry(),
+      experimentNumber: parsed.experimentNumber || 'Exp 1',
+      experimentTitle: parsed.experimentTitle || '',
+      icsUsed: parsed.icsUsed || '',
+      date: parsed.date || new Date().toISOString().slice(0, 10),
+      aim: parsed.aim || '',
+      components: parsed.components || '',
+      circuitDetails: parsed.circuitDetails || '',
+      truthTableNotes: parsed.truthTableNotes || '',
+      observations: parsed.observations || '',
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function ExperimentEditor({
   initialEntry,
   onSave,
@@ -35,13 +61,45 @@ export function ExperimentEditor({
   const [draft, setDraft] = useState<LabNotebookEntry>(
     () => initialEntry ?? makeBlankEntry(),
   );
+  const prevInitialRef = useRef<LabNotebookEntry | null>(initialEntry ?? null);
+  const [templateKey, setTemplateKey] = useState<string>(LAB_MANUAL_EXPERIMENTS[0]?.key ?? 'exp-1');
+  const [templateNotice, setTemplateNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setDraft(initialEntry ?? makeBlankEntry());
+    if (initialEntry) {
+      setDraft(initialEntry);
+      setTemplateNotice(null);
+    } else {
+      const prefilled = readPrefilledEntry();
+      if (prefilled) {
+        setDraft(prefilled);
+        setTemplateNotice(`Pre-filled ${prefilled.experimentNumber} from Lab Preparation.`);
+      } else if (prevInitialRef.current) {
+        setDraft(makeBlankEntry());
+        setTemplateNotice(null);
+      }
+    }
+    prevInitialRef.current = initialEntry ?? null;
     setError(null);
   }, [initialEntry]);
+
+  function applyManualTemplate() {
+    const target = LAB_MANUAL_EXPERIMENTS.find((item) => item.key === templateKey);
+    if (!target) return;
+    setDraft((prev) => ({
+      ...prev,
+      experimentNumber: target.notebookTemplate.experimentNumber,
+      experimentTitle: target.notebookTemplate.experimentTitle,
+      icsUsed: target.notebookTemplate.icsUsed,
+      aim: target.notebookTemplate.aim,
+      components: target.notebookTemplate.components,
+      circuitDetails: target.notebookTemplate.circuitDetails,
+      truthTableNotes: target.notebookTemplate.truthTableNotes,
+    }));
+    setTemplateNotice(`Loaded CS234AI manual template for ${target.code}.`);
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -79,6 +137,42 @@ export function ExperimentEditor({
           </button>
         )}
       </div>
+
+      {!initialEntry && (
+        <div
+          className="controls"
+          style={{
+            marginBottom: 14,
+            padding: 12,
+            borderRadius: 'var(--r-sm)',
+            background: 'var(--bg-soft)',
+            alignItems: 'flex-end',
+          }}
+        >
+          <label className="field" style={{ flex: '1 1 280px', marginBottom: 0 }}>
+            <span>CS234AI Lab Manual Template (Exp 1–7 & Exp 8–10 CPU Design)</span>
+            <select
+              value={templateKey}
+              onChange={(e) => setTemplateKey(e.target.value)}
+            >
+              {LAB_MANUAL_EXPERIMENTS.map((exp) => (
+                <option key={exp.key} value={exp.key}>
+                  {exp.code} — {exp.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="secondary" onClick={applyManualTemplate}>
+            Load manual template
+          </button>
+        </div>
+      )}
+
+      {templateNotice && (
+        <div className="notice success" role="status" style={{ marginBottom: 12 }}>
+          <p>{templateNotice}</p>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="table-list">
         <div className="controls">

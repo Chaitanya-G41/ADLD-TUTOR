@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { gradeQuestionLocally } from '../../api/practice';
 import {
+  LAB_MANUAL_EXPERIMENTS,
+  type LabManualExperiment,
+} from '../../content/labManual';
+import {
   fetchFacultyPrelabReadiness,
   fetchPrelabPassport,
   PRELAB_TRUTH_TABLES,
@@ -9,7 +13,9 @@ import {
 } from '../../services/prelab';
 import type { AuthSession, GradeVerdict } from '../../types/domain';
 import { QuestionRenderer } from '../practice/QuestionRenderer';
+import { CircuitsLabExplorer } from './CircuitsLabExplorer';
 import { DataRecordingSheet } from './DataRecordingSheet';
+import { GatesPrimer } from './GatesPrimer';
 import { PinQuiz } from './PinQuiz';
 import { VivaPractice } from './VivaPractice';
 
@@ -18,13 +24,20 @@ export function PreLabPassport({
 }: {
   session?: AuthSession | null;
 }) {
+  const [selectedExpKey, setSelectedExpKey] = useState<string>(
+    LAB_MANUAL_EXPERIMENTS[0].key,
+  );
   const [ttAnswers, setTtAnswers] = useState<Record<string, string[]>>({});
   const [ttVerdicts, setTtVerdicts] = useState<Record<string, GradeVerdict>>({});
-  const [experimentId, setExperimentId] = useState<number>(1);
   const [passportStatus, setPassportStatus] = useState<string | null>(null);
   const [passportReady, setPassportReady] = useState<boolean>(false);
   const [submittingPassport, setSubmittingPassport] = useState(false);
   const [readinessList, setReadinessList] = useState<FacultyPrelabReadinessEntry[]>([]);
+
+  const selectedExp: LabManualExperiment =
+    LAB_MANUAL_EXPERIMENTS.find((e) => e.key === selectedExpKey) ??
+    LAB_MANUAL_EXPERIMENTS[0];
+  const experimentId = selectedExp.passportId;
 
   const isFacultyOrAdmin =
     session?.role === 'faculty' || session?.role === 'admin';
@@ -49,32 +62,49 @@ export function PreLabPassport({
     };
   }, [experimentId, isFacultyOrAdmin]);
 
-  function checkTruthTable(qIndex: number) {
-    const q = PRELAB_TRUTH_TABLES[qIndex];
+  function selectExperiment(exp: LabManualExperiment) {
+    setSelectedExpKey(exp.key);
+    setPassportStatus(null);
+  }
+
+  function scrollToSection(id: string) {
+    const target = document.getElementById(id);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  const activeTruthTable =
+    PRELAB_TRUTH_TABLES.find((q) => q.id === selectedExp.truthTableId) ??
+    PRELAB_TRUTH_TABLES[0];
+  const activeVerdict = ttVerdicts[activeTruthTable.id] ?? null;
+
+  function checkActiveTruthTable() {
     const ans =
-      ttAnswers[q.id] ?? (q.truthTable?.rows.map(() => '0') ?? ['0', '0', '0', '0']);
-    const verdict = gradeQuestionLocally(q, ans);
-    setTtVerdicts((prev) => ({ ...prev, [q.id]: verdict }));
+      ttAnswers[activeTruthTable.id] ??
+      (activeTruthTable.truthTable?.rows.map(() => '0') ?? ['0', '0', '0', '0']);
+    const verdict = gradeQuestionLocally(activeTruthTable, ans);
+    setTtVerdicts((prev) => ({ ...prev, [activeTruthTable.id]: verdict }));
   }
 
   async function handleSubmitPassport() {
     setSubmittingPassport(true);
     setPassportStatus(null);
     const pinAnswers: Record<string, string> = {};
-    for (const q of PRELAB_TRUTH_TABLES) {
-      const verdict = ttVerdicts[q.id];
-      if (verdict) {
-        pinAnswers[q.id] = verdict.correct ? 'verified' : 'attempted';
-      }
-    }
-    if (Object.keys(pinAnswers).length === 0) {
+    const verdict = ttVerdicts[activeTruthTable.id];
+    if (verdict) {
+      pinAnswers[activeTruthTable.id] = verdict.correct ? 'verified' : 'attempted';
+    } else {
       pinAnswers.passport_check = 'completed';
     }
-    const truthTableRows = PRELAB_TRUTH_TABLES.map((q) => ({
-      question_id: q.id,
-      answers: ttAnswers[q.id] ?? [],
-      correct: ttVerdicts[q.id]?.correct ?? false,
-    }));
+
+    const truthTableRows = [
+      {
+        question_id: activeTruthTable.id,
+        answers: ttAnswers[activeTruthTable.id] ?? [],
+        correct: ttVerdicts[activeTruthTable.id]?.correct ?? false,
+      },
+    ];
 
     const res = await submitPrelabPassport({
       experimentId,
@@ -83,105 +113,256 @@ export function PreLabPassport({
     });
     setSubmittingPassport(false);
     if (!res.ok) {
-      setPassportStatus(res.error ?? 'Could not submit Pre-Lab Passport.');
+      setPassportStatus(res.error ?? 'Could not submit Lab Preparation Passport.');
       return;
     }
     setPassportReady(Boolean(res.ready));
     setPassportStatus(
-      `Experiment ${experimentId} Pre-Lab Passport submitted (${res.ready ? 'Ready for bench' : 'Draft'}).`,
+      `${selectedExp.code} Lab Preparation Passport submitted (${res.ready ? 'Ready for bench' : 'Draft'}).`,
     );
   }
 
   return (
     <>
-      <p className="eyebrow">LABORATORY PREPARATION · PHASE 3</p>
-      <h1>Pre-Lab Passport</h1>
+      <p className="eyebrow">LABORATORY PREPARATION · CS234AI (2025 SCHEME)</p>
+      <h1>Lab Preparation &amp; Passport</h1>
       <p>
-        Verify IC pinouts, complete active-LOW / TTL truth tables, practice viva
-        questions, and record lab measurements before and during your bench session.
+        Review all 10 TTL logic gates and how each gate works first, then jump directly to any
+        experiment (Exp 01–07 and Combined Exp 08–10 CPU Design) with IC pinouts, Logisim
+        circuits, truth-table verification, viva questions, and structured data sheets.
       </p>
 
-      <PinQuiz />
+      {/* Quick Section & Experiment Heading Navigation */}
+      <nav className="card no-print" aria-label="Lab Preparation quick navigation">
+        <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+          <p className="eyebrow" style={{ margin: 0 }}>
+            QUICK NAVIGATION · JUMP TO SECTION OR EXPERIMENT
+          </p>
+          <div className="controls" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => scrollToSection('section-gates')}
+            >
+              1. Logic Gates Guide
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('section-experiments')}
+            >
+              2. Experiments (Exp 1–10)
+            </button>
+          </div>
+        </div>
 
-      <section className="card">
-        <p className="eyebrow">PRE-LAB SECTION B · TRUTH-TABLE PRACTICE</p>
-        <h2>Verify Gate &amp; Decoder Truth Tables</h2>
-        <div className="table-list">
-          {PRELAB_TRUTH_TABLES.map((q, idx) => {
-            const verdict = ttVerdicts[q.id] ?? null;
-            return (
-              <div key={q.id} className="topic-item">
-                <div className="topic-meta">
-                  <span className="badge">{q.id}</span>
-                  <span className="badge neutral">{q.co}</span>
-                </div>
-                <strong style={{ margin: '6px 0 10px' }}>{q.stem}</strong>
+        <div className="pill-row" role="tablist" aria-label="Jump to lab experiment">
+          {LAB_MANUAL_EXPERIMENTS.map((exp) => (
+            <button
+              key={exp.key}
+              type="button"
+              role="tab"
+              aria-selected={exp.key === selectedExp.key}
+              className={`filter-pill ${exp.key === selectedExp.key ? 'active' : ''}`}
+              onClick={() => {
+                selectExperiment(exp);
+                scrollToSection('section-experiments');
+              }}
+            >
+              {exp.navLabel}
+            </button>
+          ))}
+        </div>
+      </nav>
 
-                <QuestionRenderer
-                  question={q}
-                  value={ttAnswers[q.id] ?? (q.truthTable?.rows.map(() => '0') ?? [])}
-                  onChange={(next) =>
-                    setTtAnswers((prev) => ({
-                      ...prev,
-                      [q.id]: Array.isArray(next) ? next : [],
-                    }))
-                  }
-                  verdict={verdict}
-                />
+      {/* SECTION 1: GATES */}
+      <GatesPrimer />
 
-                <div className="controls" style={{ marginTop: 12 }}>
-                  <button type="button" onClick={() => checkTruthTable(idx)}>
-                    Verify truth table
-                  </button>
-                </div>
+      {/* SECTION 2: EXPERIMENTS 1–7 + COMBINED 8, 9, 10 */}
+      <section id="section-experiments" className="card">
+        <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+          <div>
+            <p className="eyebrow">SECTION 2 · CS234AI LAB EXPERIMENTS (EXP 1–10)</p>
+            <h2 style={{ margin: 0 }}>
+              {selectedExp.code} — {selectedExp.title}
+            </h2>
+          </div>
+          <span className={`badge ${passportReady ? 'success' : 'neutral'}`}>
+            {passportReady ? `${selectedExp.code} Ready` : `${selectedExp.code} Pending`}
+          </span>
+        </div>
 
-                {verdict && (
-                  <div
-                    className={`notice ${verdict.correct ? 'success' : 'danger'}`}
-                    role="status"
-                  >
-                    <p>
-                      <strong>
-                        {verdict.correct ? 'Truth table verified!' : 'Check outputs:'}
-                      </strong>{' '}
-                      Score {Math.round(verdict.partial_credit * 100)}%
-                      {verdict.first_wrong_position !== null
-                        ? ` · First mismatch at row #${verdict.first_wrong_position + 1}`
-                        : ''}
-                    </p>
-                  </div>
-                )}
+        <div className="pill-row" role="tablist" aria-label="Select lab experiment">
+          {LAB_MANUAL_EXPERIMENTS.map((exp) => (
+            <button
+              key={exp.key}
+              type="button"
+              role="tab"
+              aria-selected={exp.key === selectedExp.key}
+              className={`filter-pill ${exp.key === selectedExp.key ? 'active' : ''}`}
+              onClick={() => selectExperiment(exp)}
+            >
+              {exp.navLabel}
+            </button>
+          ))}
+        </div>
+
+        <div className="topic-meta" style={{ marginBottom: 12 }}>
+          <span className="badge">{selectedExp.code}</span>
+          <span className="badge neutral">ICs / Tool: {selectedExp.icsUsed}</span>
+        </div>
+
+        <p style={{ fontSize: 15 }}>
+          <strong>Aim:</strong> {selectedExp.aim}
+        </p>
+
+        <div className="split-grid" style={{ marginTop: 14 }}>
+          <div className="table-list">
+            <div className="topic-item" style={{ margin: 0 }}>
+              <strong>Components Required</strong>
+              <div className="kmap-wrap" style={{ marginTop: 6 }}>
+                <table className="truth-table" style={{ maxWidth: '100%', fontSize: 13 }}>
+                  <thead>
+                    <tr>
+                      <th>Component</th>
+                      <th>Specification</th>
+                      <th>Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedExp.components.map((comp) => (
+                      <tr key={comp.item}>
+                        <td>{comp.item}</td>
+                        <td className="mono">{comp.spec}</td>
+                        <td>{comp.qty}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            );
-          })}
+            </div>
+
+            <div className="topic-item" style={{ margin: 0 }}>
+              <strong>Procedure</strong>
+              <ol style={{ margin: '6px 0 0', paddingLeft: 20, fontSize: 14 }}>
+                {selectedExp.procedure.map((step, idx) => (
+                  <li key={idx} style={{ marginBottom: 4 }}>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+
+          <div className="table-list">
+            <div className="topic-item" style={{ margin: 0 }}>
+              <strong>Theory &amp; Key Manual Notes</strong>
+              {selectedExp.theoryNotes.map((note, idx) => (
+                <p key={idx} style={{ margin: '6px 0 0', fontSize: 13.5 }}>
+                  {note}
+                </p>
+              ))}
+            </div>
+
+            <div className="topic-item" style={{ margin: 0 }}>
+              <strong>{selectedExp.highlightsTitle}</strong>
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13 }}>
+                {selectedExp.highlights.map((hl) => (
+                  <li key={hl} className="mono" style={{ marginBottom: 4 }}>
+                    {hl}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <CircuitsLabExplorer
+          kind={selectedExp.interactiveKind}
+          circFiles={selectedExp.circFiles}
+        />
+      </section>
+
+      {/* Truth-Table Verification for Selected Experiment */}
+      <section className="card">
+        <p className="eyebrow">TRUTH-TABLE &amp; TRACE VERIFICATION · {selectedExp.code}</p>
+        <h2>Verify {selectedExp.code} Expected Outputs</h2>
+        <div className="topic-item">
+          <div className="topic-meta">
+            <span className="badge">{activeTruthTable.id}</span>
+            <span className="badge neutral">{activeTruthTable.co}</span>
+          </div>
+          <strong style={{ margin: '6px 0 10px' }}>{activeTruthTable.stem}</strong>
+
+          <QuestionRenderer
+            question={activeTruthTable}
+            value={
+              ttAnswers[activeTruthTable.id] ??
+              (activeTruthTable.truthTable?.rows.map(() => '0') ?? [])
+            }
+            onChange={(next) =>
+              setTtAnswers((prev) => ({
+                ...prev,
+                [activeTruthTable.id]: Array.isArray(next) ? next : [],
+              }))
+            }
+            verdict={activeVerdict}
+          />
+
+          <div className="controls" style={{ marginTop: 12 }}>
+            <button type="button" onClick={checkActiveTruthTable}>
+              Verify truth table
+            </button>
+          </div>
+
+          {activeVerdict && (
+            <div
+              className={`notice ${activeVerdict.correct ? 'success' : 'danger'}`}
+              role="status"
+            >
+              <p>
+                <strong>
+                  {activeVerdict.correct ? 'Truth table verified!' : 'Check outputs:'}
+                </strong>{' '}
+                Score {Math.round(activeVerdict.partial_credit * 100)}%
+                {activeVerdict.first_wrong_position !== null
+                  ? ` · First mismatch at row #${activeVerdict.first_wrong_position + 1}`
+                  : ''}
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
-      <VivaPractice />
+      <PinQuiz preferredPinId={selectedExp.pinQuizIds[0]} />
 
-      <DataRecordingSheet />
+      <VivaPractice preferredIc={selectedExp.vivaFilter[0]} />
+
+      <DataRecordingSheet selectedExperiment={selectedExp} />
 
       <section className="card">
         <div className="controls" style={{ justifyContent: 'space-between' }}>
           <div>
-            <p className="eyebrow">PRE-LAB READINESS SYNC</p>
-            <h2 style={{ margin: 0 }}>Submit Pre-Lab Passport</h2>
+            <p className="eyebrow">LAB PREPARATION READINESS SYNC</p>
+            <h2 style={{ margin: 0 }}>Submit Lab Preparation Passport</h2>
           </div>
           <span className={`badge ${passportReady ? 'success' : 'neutral'}`}>
-            {passportReady ? `Exp ${experimentId} Ready` : `Exp ${experimentId} Pending`}
+            {passportReady ? `${selectedExp.code} Ready` : `${selectedExp.code} Pending`}
           </span>
         </div>
 
         <div className="controls" style={{ marginTop: 14 }}>
           <label className="field">
-            Lab Experiment (1–12)
+            Lab Experiment (Exp 1–10)
             <select
-              value={experimentId}
-              onChange={(e) => setExperimentId(Number(e.target.value))}
+              value={selectedExpKey}
+              onChange={(e) => {
+                const next = LAB_MANUAL_EXPERIMENTS.find((x) => x.key === e.target.value);
+                if (next) selectExperiment(next);
+              }}
             >
-              {Array.from({ length: 12 }, (_, idx) => idx + 1).map((num) => (
-                <option key={num} value={num}>
-                  Experiment {num}
+              {LAB_MANUAL_EXPERIMENTS.map((exp) => (
+                <option key={exp.key} value={exp.key}>
+                  {exp.navLabel}
                 </option>
               ))}
             </select>
@@ -191,7 +372,7 @@ export function PreLabPassport({
             disabled={submittingPassport}
             onClick={handleSubmitPassport}
           >
-            {submittingPassport ? 'Submitting...' : `Submit Exp ${experimentId} Passport`}
+            {submittingPassport ? 'Submitting...' : `Submit ${selectedExp.code} Passport`}
           </button>
         </div>
 
@@ -203,10 +384,10 @@ export function PreLabPassport({
 
         {isFacultyOrAdmin && (
           <div style={{ marginTop: 16 }}>
-            <h3>Faculty Readiness Check (Experiment {experimentId})</h3>
+            <h3>Faculty Readiness Check ({selectedExp.code})</h3>
             {readinessList.length === 0 ? (
               <p style={{ margin: 0, fontSize: 13 }}>
-                No student Pre-Lab submissions recorded for Experiment {experimentId} yet.
+                No student Lab Preparation submissions recorded for {selectedExp.code} yet.
               </p>
             ) : (
               <div className="table-list">

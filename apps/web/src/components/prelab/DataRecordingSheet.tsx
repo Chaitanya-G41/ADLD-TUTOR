@@ -1,35 +1,53 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import type { LabManualExperiment } from '../../content/labManual';
 import { fetchDataRecords, saveDataRecord } from '../../services/prelab';
 import type { DataRecordEntry, DataRecordRow } from '../../types/domain';
 
-function makeBlankEntry(): DataRecordEntry {
+function makeEntryFromExperiment(exp?: LabManualExperiment): DataRecordEntry {
   return {
     id: `rec-${Date.now()}`,
-    experimentNumber: 'Exp 1',
-    experimentTitle: '',
-    icUsed: '7400, 7408',
+    experimentNumber: exp?.code ?? 'Exp 01',
+    experimentTitle: exp?.title ?? '',
+    icUsed: exp?.icsUsed ?? '7400, 7408',
     date: new Date().toISOString().slice(0, 10),
     status: 'draft',
-    rows: [
-      { inputs: '0, 0', expectedOutput: '', observedOutput: '' },
-      { inputs: '0, 1', expectedOutput: '', observedOutput: '' },
-      { inputs: '1, 0', expectedOutput: '', observedOutput: '' },
-      { inputs: '1, 1', expectedOutput: '', observedOutput: '' },
-    ],
+    rows: exp?.defaultSheetRows
+      ? exp.defaultSheetRows.map((row) => ({ ...row }))
+      : [
+          { inputs: '0, 0', expectedOutput: '', observedOutput: '' },
+          { inputs: '0, 1', expectedOutput: '', observedOutput: '' },
+          { inputs: '1, 0', expectedOutput: '', observedOutput: '' },
+          { inputs: '1, 1', expectedOutput: '', observedOutput: '' },
+        ],
     observations: '',
     updatedAt: new Date().toISOString(),
   };
 }
 
-export function DataRecordingSheet() {
+export function DataRecordingSheet({
+  selectedExperiment,
+}: {
+  selectedExperiment?: LabManualExperiment;
+}) {
+  const navigate = useNavigate();
   const [records, setRecords] = useState<DataRecordEntry[]>([]);
-  const [draft, setDraft] = useState<DataRecordEntry>(() => makeBlankEntry());
+  const [draft, setDraft] = useState<DataRecordEntry>(() =>
+    makeEntryFromExperiment(selectedExperiment),
+  );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchDataRecords().then(setRecords);
   }, []);
+
+  useEffect(() => {
+    if (!selectedExperiment) return;
+    setDraft(makeEntryFromExperiment(selectedExperiment));
+    setStatusMessage(null);
+    setError(null);
+  }, [selectedExperiment]);
 
   function updateRow(idx: number, field: keyof DataRecordRow, value: string) {
     setDraft((prev) => ({
@@ -55,24 +73,47 @@ export function DataRecordingSheet() {
     );
     setRecords(nextList);
     if (!syncedToBackend) {
-      setError(
-        saveError ?? 'Could not sync data sheet to Pre-Lab Passport backend (/api/lab/prelab).',
-      );
+      setError(saveError ?? 'Could not save data sheet.');
       return;
     }
     setDraft(nextEntry);
     setStatusMessage(
       status === 'draft'
-        ? 'Data sheet draft synced to Pre-Lab Passport backend.'
-        : 'Data sheet saved and synced to Pre-Lab Passport backend.',
+        ? 'Observation sheet draft saved.'
+        : 'Observation sheet saved and synced to Lab Preparation Passport.',
     );
+  }
+
+  function handleSendToNotebook() {
+    const formattedRows = draft.rows
+      .map(
+        (r) =>
+          `${r.inputs} -> Expected: ${r.expectedOutput || '—'} | Observed: ${r.observedOutput || 'pending'}`,
+      )
+      .join('\n');
+    const tpl = selectedExperiment?.notebookTemplate;
+    window.sessionStorage.setItem(
+      'adld_notebook_prefill_v1',
+      JSON.stringify({
+        experimentNumber: draft.experimentNumber,
+        experimentTitle: draft.experimentTitle || tpl?.experimentTitle || '',
+        icsUsed: draft.icUsed || tpl?.icsUsed || '',
+        date: draft.date,
+        aim: tpl?.aim ?? '',
+        components: tpl?.components ?? '',
+        circuitDetails: tpl?.circuitDetails ?? '',
+        truthTableNotes: formattedRows || tpl?.truthTableNotes || '',
+        observations: draft.observations,
+      }),
+    );
+    navigate('/lab-notebook');
   }
 
   return (
     <section className="card">
       <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
         <div>
-          <p className="eyebrow">PRE-LAB SECTION D · DATA RECORDING SHEET</p>
+          <p className="eyebrow">DATA RECORDING SHEET</p>
           <h2 style={{ margin: 0 }}>Structured Lab Observation Sheet</h2>
         </div>
         <div className="controls no-print" style={{ gap: 8 }}>
@@ -80,12 +121,15 @@ export function DataRecordingSheet() {
             type="button"
             className="secondary"
             onClick={() => {
-              setDraft(makeBlankEntry());
+              setDraft(makeEntryFromExperiment(selectedExperiment));
               setStatusMessage(null);
               setError(null);
             }}
           >
-            + New sheet
+            + Reset sheet
+          </button>
+          <button type="button" className="secondary" onClick={handleSendToNotebook}>
+            Send to Lab Notebook →
           </button>
           <button type="button" className="secondary" onClick={() => window.print()}>
             Print sheet

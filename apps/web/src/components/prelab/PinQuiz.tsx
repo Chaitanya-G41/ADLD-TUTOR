@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PIN_QUIZ_BANK } from '../../services/prelab';
 import type { PreLabPinQuestion } from '../../types/domain';
 
@@ -130,10 +130,20 @@ function DipDiagram({
   );
 }
 
-export function PinQuiz() {
+export function PinQuiz({ preferredPinId }: { preferredPinId?: string }) {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState('');
   const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    if (!preferredPinId) return;
+    const found = PIN_QUIZ_BANK.findIndex((item) => item.id === preferredPinId);
+    if (found >= 0) {
+      setIndex(found);
+      setSelected('');
+      setChecked(false);
+    }
+  }, [preferredPinId]);
 
   const question = PIN_QUIZ_BANK[index];
   const isCorrect = checked && selected === question.expectedChoice;
@@ -148,7 +158,7 @@ export function PinQuiz() {
     <section className="card">
       <div className="controls" style={{ justifyContent: 'space-between' }}>
         <div>
-          <p className="eyebrow">PRE-LAB SECTION A · IC PIN IDENTIFICATION</p>
+          <p className="eyebrow">IC PIN IDENTIFICATION</p>
           <h2>
             IC {question.icNumber} — {question.icName}
           </h2>

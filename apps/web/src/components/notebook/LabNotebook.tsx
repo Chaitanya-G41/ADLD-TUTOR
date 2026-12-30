@@ -54,8 +54,8 @@ export function LabNotebook() {
           <p className="eyebrow">EXPERIMENT RECORD · PHASE 3</p>
           <h1>Student Lab Notebook</h1>
           <p>
-            Maintain chronological ADLD lab records with truth tables, observations, and
-            simulator snapshots.
+            CS234AI Lab Record (Exp 1–7 &amp; combined Exp 8–10 4-Bit CPU Design). Load a manual
+            template below or send your verified data sheet directly from Lab Preparation.
           </p>
         </div>
         <div className="controls" style={{ gap: 8 }}>

@@ -1,10 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { VIVA_BANK } from '../../services/prelab';
 
-export function VivaPractice() {
-  const [icFilter, setIcFilter] = useState<string>('ALL');
+export function VivaPractice({ preferredIc }: { preferredIc?: string }) {
+  const [icFilter, setIcFilter] = useState<string>(preferredIc ?? 'ALL');
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (preferredIc) {
+      setIcFilter(preferredIc);
+    }
+  }, [preferredIc]);
 
   const icOptions = ['ALL', ...Array.from(new Set(VIVA_BANK.map((v) => v.icNumber)))];
   const items =
@@ -16,7 +22,7 @@ export function VivaPractice() {
     <section className="card">
       <div className="controls" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
         <div>
-          <p className="eyebrow">PRE-LAB SECTION C · VIVA PRACTICE BANK</p>
+          <p className="eyebrow">VIVA PRACTICE BANK</p>
           <h2 style={{ margin: 0 }}>Lab Viva Questions</h2>
         </div>
 
@@ -75,6 +81,7 @@ export function VivaPractice() {
               ) : (
                 <textarea
                   rows={2}
+                  aria-label={`Viva response for ${item.prompt}`}
                   placeholder="Write your viva explanation before checking the expected key..."
                   value={val}
                   onChange={(e) =>

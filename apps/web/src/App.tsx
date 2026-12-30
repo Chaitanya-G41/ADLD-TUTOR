@@ -344,7 +344,7 @@ function AppShell() {
               Doubt Hub
             </NavLink>
             <NavLink to="/prelab" onClick={handleNavLinkClick}>
-              Pre-Lab
+              Lab Preparation
             </NavLink>
             <NavLink to="/lab-notebook" onClick={handleNavLinkClick}>
               Lab Notebook
@@ -444,6 +444,7 @@ function AppShell() {
           <Route path="/announcements" element={<StudentAnnouncementsPage />} />
           <Route path="/doubts" element={<DoubtHubPage session={session} />} />
           <Route path="/prelab" element={<PreLabPage session={session} />} />
+          <Route path="/lab-preparation" element={<PreLabPage session={session} />} />
           <Route path="/lab-notebook" element={<LabNotebookPage />} />
 
           <Route path="/faculty" element={<FacultyOverviewPage session={session} />} />

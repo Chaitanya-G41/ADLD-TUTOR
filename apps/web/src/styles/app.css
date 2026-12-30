@@ -1968,3 +1968,23 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.gate-guide-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .gate-guide-grid {
+    grid-template-columns: 1fr;
+  }
+}

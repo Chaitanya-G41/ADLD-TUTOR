@@ -161,9 +161,38 @@ export const PIN_QUIZ_BANK: PreLabPinQuestion[] = [
 
 export const PRELAB_TRUTH_TABLES: PracticeQuestion[] = [
   {
+    id: 'PRELAB-EXP1-XS3',
+    topic: 'U1-CODES',
+    stem: 'Exp 01 check (IC 7483): Enter the 4-bit Excess-3 output E3 E2 E1 E0 for BCD inputs 0, 1, 5, 9 (Cin=0, adds 0011).',
+    kind: 'trace',
+    expected: ['0011', '0100', '1000', '1100'],
+    difficulty: 1,
+    co: 'CO1',
+    uiFormat: 'truth_table',
+    truthTable: {
+      inputs: ['B3', 'B2', 'B1', 'B0'],
+      outputLabel: 'Excess-3 (E3..E0)',
+      rows: [
+        ['0', '0', '0', '0'],
+        ['0', '0', '0', '1'],
+        ['0', '1', '0', '1'],
+        ['1', '0', '0', '1'],
+      ],
+    },
+    hints: [
+      'Excess-3 = BCD + 0011 (decimal 3).',
+      '0000 + 0011 = 0011; 0001 + 0011 = 0100.',
+      '0101 (5) + 0011 (3) = 1000 (8); 1001 (9) + 0011 (3) = 1100 (12).',
+      'Expected outputs: [0011, 0100, 1000, 1100].',
+    ],
+    status: 'published',
+    ai_generated: false,
+    version: 1,
+  },
+  {
     id: 'PRELAB-7400-NAND',
     topic: 'U2-COMBINATIONAL',
-    stem: 'Pre-lab check (IC 7400): Fill the 2-input NAND gate output column Y = ~(A·B).',
+    stem: 'Gates check (IC 7400): Fill the 2-input NAND gate output column Y = ~(A·B).',
     kind: 'trace',
     expected: ['1', '1', '1', '0'],
     difficulty: 1,
@@ -184,6 +213,35 @@ export const PRELAB_TRUTH_TABLES: PracticeQuestion[] = [
       'Y = 0 only when both inputs A and B are 1.',
       'Rows (0,0), (0,1), (1,0) all output 1.',
       'Output vector: [1, 1, 1, 0].',
+    ],
+    status: 'published',
+    ai_generated: false,
+    version: 1,
+  },
+  {
+    id: 'PRELAB-EXP3-CMP1',
+    topic: 'U2-COMPARATORS',
+    stem: 'Exp 03 check (Comparator): Enter 1 if A = B and 0 otherwise for each 1-bit pair (A, B).',
+    kind: 'trace',
+    expected: ['1', '0', '0', '1'],
+    difficulty: 1,
+    co: 'CO2',
+    uiFormat: 'truth_table',
+    truthTable: {
+      inputs: ['A', 'B'],
+      outputLabel: 'A = B',
+      rows: [
+        ['0', '0'],
+        ['0', '1'],
+        ['1', '0'],
+        ['1', '1'],
+      ],
+    },
+    hints: [
+      'A = B is realized by an XNOR gate: (A ⊕ B)\'.',
+      'Equality holds when both bits are 0 or both bits are 1.',
+      'Rows (0,0) and (1,1) output 1; mismatched rows output 0.',
+      'Output vector: [1, 0, 0, 1].',
     ],
     status: 'published',
     ai_generated: false,
@@ -306,6 +364,64 @@ export const PRELAB_TRUTH_TABLES: PracticeQuestion[] = [
     ai_generated: false,
     version: 1,
   },
+  {
+    id: 'PRELAB-EXP7-LOCKOUT',
+    topic: 'U3-COUNTERS',
+    stem: 'Exp 07b check (Sequence 4-6-7-3-1-4): Enter the forced 3-bit binary Next State for unused states 000(0), 010(2), 101(5) and valid state 100(4).',
+    kind: 'trace',
+    expected: ['001', '011', '110', '110'],
+    difficulty: 2,
+    co: 'CO3',
+    uiFormat: 'truth_table',
+    truthTable: {
+      inputs: ['Q2', 'Q1', 'Q0'],
+      outputLabel: 'Next (Q2 Q1 Q0)',
+      rows: [
+        ['0', '0', '0'],
+        ['0', '1', '0'],
+        ['1', '0', '1'],
+        ['1', '0', '0'],
+      ],
+    },
+    hints: [
+      'From the manual lockout diagram: unused states 0→1, 2→3, 5→6.',
+      'Valid loop follows 4 → 6 → 7 → 3 → 1 → 4.',
+      '000→001 (1), 010→011 (3), 101→110 (6), 100→110 (6).',
+      'Expected outputs: [001, 011, 110, 110].',
+    ],
+    status: 'published',
+    ai_generated: false,
+    version: 1,
+  },
+  {
+    id: 'PRELAB-EXP8-ALU',
+    topic: 'U5-ALU',
+    stem: 'Exp 08–10 check (CPU.circ ALU): For A=0101 (5) and B=0011 (3), enter the 4-bit ALU result O for OP=00 (ADD), 01 (AND), 10 (OR), 11 (XOR).',
+    kind: 'trace',
+    expected: ['1000', '0001', '0111', '0110'],
+    difficulty: 2,
+    co: 'CO4',
+    uiFormat: 'truth_table',
+    truthTable: {
+      inputs: ['OP1', 'OP0'],
+      outputLabel: 'ALU Out (4-bit)',
+      rows: [
+        ['0', '0'],
+        ['0', '1'],
+        ['1', '0'],
+        ['1', '1'],
+      ],
+    },
+    hints: [
+      'OP=00 selects Adder (5 + 3 = 8 = 1000).',
+      'OP=01 selects AND (0101 & 0011 = 0001).',
+      'OP=10 selects OR (0101 | 0011 = 0111).',
+      'OP=11 selects XOR (0101 ^ 0011 = 0110).',
+    ],
+    status: 'published',
+    ai_generated: false,
+    version: 1,
+  },
 ];
 
 export const VIVA_BANK: PreLabVivaQuestion[] = [
@@ -361,6 +477,59 @@ export const VIVA_BANK: PreLabVivaQuestion[] = [
     explanation:
       '/PRE and /CLR are active-LOW. Pulling both to 0 forces both Q and /Q to 1 simultaneously, which is an indeterminate/disallowed state.',
   },
+  {
+    id: 'VIVA-74153-5',
+    experiment: 'Exp 02 · Multiplexer Adder/Subtractor',
+    icNumber: '74153',
+    kind: 'mcq',
+    prompt: 'In IC 74153, how are the select lines S1 and S0 connected internally between MUX A and MUX B?',
+    choices: [
+      'Completely independent select pins for MUX A and MUX B',
+      'Internally shorted together so both MUX A and MUX B share A (S1) and B (S0)',
+      'Hardwired internally to GND and Vcc',
+      'Available only when Ea is HIGH',
+    ],
+    expectedAnswer: 'Internally shorted together so both MUX A and MUX B share A (S1) and B (S0)',
+    explanation:
+      '74153 provides shared S1 and S0 inputs driving both 4:1 multiplexers simultaneously, allowing Sum & Carry (or Diff & Borrow) on one IC.',
+  },
+  {
+    id: 'VIVA-74139-6',
+    experiment: 'Exp 04 · Binary to Gray (74139)',
+    icNumber: '74139',
+    kind: 'short',
+    prompt: 'Why is a 7420 4-input NAND gate used at the outputs of IC 74139 to generate G0 and G1?',
+    expectedAnswer: '74139 outputs are active-LOW minterms, so NANDing active-LOW minterms gives active-HIGH SOP',
+    explanation:
+      'By De Morgan’s law, feeding active-LOW decoder outputs (m̄) into a NAND gate computes OR of positive minterms: ∑m.',
+  },
+  {
+    id: 'VIVA-74192-7',
+    experiment: 'Exp 06 · Programmable Counter (74192)',
+    icNumber: '74192',
+    kind: 'mcq',
+    prompt: 'When pulsing CLKU to count up on IC 74192, what logic level must CLKD and CLR be held at?',
+    choices: [
+      'CLKD = 0, CLR = 1',
+      'CLKD = 1, CLR = 0',
+      'CLKD = 0, CLR = 0',
+      'CLKD = 1, CLR = 1',
+    ],
+    expectedAnswer: 'CLKD = 1, CLR = 0',
+    explanation:
+      'The unused clock pin (CLKD during up-count) must stay HIGH (1), while active-HIGH CLR stays LOW (0) and active-LOW /LOAD stays HIGH (1).',
+  },
+  {
+    id: 'VIVA-CPU-8',
+    experiment: 'Exp 08–10 · 4-Bit CPU Design',
+    icNumber: 'CPU',
+    kind: 'mcq',
+    prompt: 'In CPU.circ, what operation does the 4-bit ALU perform when OP = 11?',
+    choices: ['4-bit ADD', 'Bitwise AND', 'Bitwise OR', 'Bitwise XOR'],
+    expectedAnswer: 'Bitwise XOR',
+    explanation:
+      'CPU.circ connects Adder to mux input 00, AND to 01, OR to 10, and XOR to 11.',
+  },
 ];
 
 export interface PrelabPassportSubmissionResult {
@@ -382,7 +551,7 @@ export function parseExperimentNumber(raw: string): number | null {
   const match = raw.match(/\d+/);
   if (!match) return null;
   const num = Number.parseInt(match[0], 10);
-  return Number.isInteger(num) && num >= 1 && num <= 12 ? num : null;
+  return Number.isInteger(num) && num >= 1 && num <= 10 ? num : null;
 }
 
 export async function submitPrelabPassport(params: {
