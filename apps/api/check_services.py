@@ -49,7 +49,8 @@ def check_sessions():
     admin = "probe@rvce.edu.in"
     config = Settings(os.environ["TEST_DATABASE_URL"].replace(
         "postgresql:", "postgresql+asyncpg:"), os.environ["TEST_REDIS_URL"],
-        "https://testserver", frozenset({admin}), True, admin_require_totp=True)
+        "https://testserver", frozenset({admin}), True, admin_require_totp=True,
+        owner_admin_email=admin)
     sent_otps = {}
 
     def otp_sender(email, code, purpose, _cfg):
