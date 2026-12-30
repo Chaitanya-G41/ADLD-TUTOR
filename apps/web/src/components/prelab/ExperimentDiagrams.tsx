@@ -1302,7 +1302,7 @@ function getExperimentTabs(expKey: string): DiagramTab[] {
       },
       {
         id: 'exp6-usr-diag',
-        label: 'Part B · Universal Shift Register (registers.circ)',
+        label: 'Part B · Universal Shift Register & Ring/Johnson',
         caption: 'Manual Page 15 Observation Sheet Diagram: 4 D Flip-Flops fed by 4:1 MUXes for SISO, SIPO, PISO, PIPO, Ring (Q0→D3), and Johnson (Q0′→D3) modes.',
         takeaways: [
           'Mode S1,S0 = 00 Hold | 01 Shift Right (Serial In at MSB) | 10 Shift Left (Serial In at LSB) | 11 Parallel Load (P3..P0).',
@@ -1481,57 +1481,108 @@ function getExperimentTabs(expKey: string): DiagramTab[] {
           'Exp 10 (Programs 1–4): Executes MOV, ADD, SUB, AND, XOR, NOT instructions step-by-step in CPU.circ.',
         ],
         renderSvg: () => (
-          <svg viewBox="0 0 820 310" role="img" aria-label="Multiple Bus CPU organization diagram matching PDF page 50 and CPU.circ" style={SVG_BOX_STYLE}>
+          <svg viewBox="0 0 840 355" role="img" aria-label="Multiple Bus CPU organization diagram matching PDF page 50 and CPU.circ" style={SVG_BOX_STYLE}>
             {/* Three Vertical Buses: BUS-A, BUS-B, BUS-C */}
-            <rect x="205" y="30" width="16" height="162" rx="3" fill="#1b3a44" stroke="#5cd0c8" strokeWidth="2" />
-            <text x="213" y="20" textAnchor="middle" fill="#5cd0c8" fontSize="11" fontFamily="var(--font-mono)" fontWeight="700">BUS-A</text>
+            <rect x="200" y="34" width="16" height="162" rx="3" fill="#1b3a44" stroke="#5cd0c8" strokeWidth="2" />
+            <text x="208" y="22" textAnchor="middle" fill="#5cd0c8" fontSize="11" fontFamily="var(--font-mono)" fontWeight="700">BUS-A</text>
 
-            <rect x="265" y="30" width="16" height="162" rx="3" fill="#1b3a44" stroke="#5cd0c8" strokeWidth="2" />
-            <text x="273" y="20" textAnchor="middle" fill="#5cd0c8" fontSize="11" fontFamily="var(--font-mono)" fontWeight="700">BUS-B</text>
+            <rect x="262" y="34" width="16" height="162" rx="3" fill="#1b3a44" stroke="#5cd0c8" strokeWidth="2" />
+            <text x="270" y="22" textAnchor="middle" fill="#5cd0c8" fontSize="11" fontFamily="var(--font-mono)" fontWeight="700">BUS-B</text>
 
-            <rect x="655" y="30" width="16" height="162" rx="3" fill="#1b3a44" stroke="#38e59d" strokeWidth="2" />
-            <text x="663" y="20" textAnchor="middle" fill="#38e59d" fontSize="11" fontFamily="var(--font-mono)" fontWeight="700">BUS-C</text>
+            <rect x="655" y="34" width="16" height="162" rx="3" fill="#1b3a44" stroke="#38e59d" strokeWidth="2" />
+            <text x="663" y="22" textAnchor="middle" fill="#38e59d" fontSize="11" fontFamily="var(--font-mono)" fontWeight="700">BUS-C</text>
 
             {/* Registers Bank */}
-            <rect x="355" y="34" width="215" height="62" rx="6" fill="#1f4f42" stroke="#38e59d" strokeWidth="2" />
-            <text x="462" y="62" textAnchor="middle" fill="#eef6f4" fontSize="14" fontFamily="var(--font-mono)" fontWeight="700">Registers (R0–R7)</text>
-            <text x="462" y="82" textAnchor="middle" fill="#9fe0b5" fontSize="11" fontFamily="var(--font-mono)">Dual Read (A,B) · Write (C)</text>
-            <line x1="221" y1="54" x2="355" y2="54" stroke="#5cd0c8" strokeWidth="2" />
-            <line x1="281" y1="74" x2="355" y2="74" stroke="#5cd0c8" strokeWidth="2" />
-            <line x1="570" y1="64" x2="655" y2="64" stroke="#38e59d" strokeWidth="2" />
+            <rect x="355" y="38" width="225" height="62" rx="6" fill="#1f4f42" stroke="#38e59d" strokeWidth="2" />
+            <text x="467" y="65" textAnchor="middle" fill="#eef6f4" fontSize="14" fontFamily="var(--font-mono)" fontWeight="700">Registers (R0–R7)</text>
+            <text x="467" y="85" textAnchor="middle" fill="#9fe0b5" fontSize="11" fontFamily="var(--font-mono)">Dual Read (A,B) · Write (C)</text>
 
-            {/* ALU Trapezoid/Box */}
-            <rect x="395" y="114" width="165" height="68" rx="6" fill="#17333d" stroke="#38e59d" strokeWidth="2.5" />
-            <text x="477" y="144" textAnchor="middle" fill="#eef6f4" fontSize="16" fontFamily="var(--font-mono)" fontWeight="700">4-Bit ALU</text>
-            <text x="477" y="166" textAnchor="middle" fill="#5cd0c8" fontSize="11" fontFamily="var(--font-mono)">ADD, SUB, AND, OR, XOR</text>
-            <line x1="221" y1="134" x2="395" y2="134" stroke="#5cd0c8" strokeWidth="2" />
-            <line x1="281" y1="158" x2="395" y2="158" stroke="#5cd0c8" strokeWidth="2" />
-            <line x1="560" y1="148" x2="655" y2="148" stroke="#38e59d" strokeWidth="2.5" />
+            {/* Bidirectional/directional arrows between Regs and Buses */}
+            {/* Regs -> BUS-A */}
+            <line x1="222" y1="56" x2="355" y2="56" stroke="#5cd0c8" strokeWidth="2" />
+            <polygon points="224,51 216,56 224,61" fill="#5cd0c8" />
+            {/* Regs -> BUS-B */}
+            <line x1="284" y1="78" x2="355" y2="78" stroke="#5cd0c8" strokeWidth="2" />
+            <polygon points="286,73 278,78 286,83" fill="#5cd0c8" />
+            {/* BUS-C -> Regs */}
+            <line x1="586" y1="68" x2="655" y2="68" stroke="#38e59d" strokeWidth="2" />
+            <polygon points="588,63 580,68 588,73" fill="#38e59d" />
 
-            {/* Bottom Control & Fetch Row */}
-            <rect x="52" y="220" width="130" height="64" rx="6" fill="#17333d" stroke="#5cd0c8" strokeWidth="2" />
-            <text x="117" y="248" textAnchor="middle" fill="#eef6f4" fontSize="13" fontFamily="var(--font-mono)" fontWeight="700">PC (256 Loc)</text>
-            <text x="117" y="268" textAnchor="middle" fill="#b7d2cd" fontSize="10" fontFamily="var(--font-mono)">Program Counter</text>
+            {/* 4-Bit ALU Box */}
+            <rect x="395" y="118" width="168" height="68" rx="6" fill="#17333d" stroke="#38e59d" strokeWidth="2.5" />
+            <text x="479" y="147" textAnchor="middle" fill="#eef6f4" fontSize="16" fontFamily="var(--font-mono)" fontWeight="700">4-Bit ALU</text>
+            <text x="479" y="168" textAnchor="middle" fill="#5cd0c8" fontSize="11" fontFamily="var(--font-mono)">ADD, SUB, AND, OR, XOR</text>
 
-            <line x1="182" y1="252" x2="225" y2="252" stroke="#5cd0c8" strokeWidth="2" />
+            {/* BUS-A -> ALU, BUS-B -> ALU, ALU -> BUS-C */}
+            <line x1="216" y1="138" x2="389" y2="138" stroke="#5cd0c8" strokeWidth="2" />
+            <polygon points="387,133 395,138 387,143" fill="#5cd0c8" />
+            <line x1="278" y1="162" x2="389" y2="162" stroke="#5cd0c8" strokeWidth="2" />
+            <polygon points="387,157 395,162 387,167" fill="#5cd0c8" />
+            <line x1="563" y1="152" x2="649" y2="152" stroke="#38e59d" strokeWidth="2.5" />
+            <polygon points="647,147 655,152 647,157" fill="#38e59d" />
 
-            <rect x="225" y="220" width="170" height="64" rx="6" fill="#17333d" stroke="#5cd0c8" strokeWidth="2" />
-            <text x="310" y="248" textAnchor="middle" fill="#eef6f4" fontSize="13" fontFamily="var(--font-mono)" fontWeight="700">Program Memory</text>
-            <text x="310" y="268" textAnchor="middle" fill="#b7d2cd" fontSize="10" fontFamily="var(--font-mono)">1024 × 16-bit ROM</text>
+            {/* Bottom Fetch-Decode-Control Chain */}
+            {/* PC */}
+            <rect x="36" y="232" width="128" height="64" rx="6" fill="#17333d" stroke="#5cd0c8" strokeWidth="2" />
+            <text x="100" y="260" textAnchor="middle" fill="#eef6f4" fontSize="13" fontFamily="var(--font-mono)" fontWeight="700">PC (256 Loc)</text>
+            <text x="100" y="280" textAnchor="middle" fill="#b7d2cd" fontSize="10" fontFamily="var(--font-mono)">Program Counter</text>
 
-            <line x1="395" y1="252" x2="435" y2="252" stroke="#f5b952" strokeWidth="2" />
+            {/* PC -> Program Memory */}
+            <line x1="164" y1="264" x2="196" y2="264" stroke="#5cd0c8" strokeWidth="2" />
+            <polygon points="194,259 202,264 194,269" fill="#5cd0c8" />
 
-            <rect x="435" y="210" width="160" height="42" rx="6" fill="#2b2210" stroke="#f5b952" strokeWidth="2" />
-            <text x="515" y="235" textAnchor="middle" fill="#f5d88a" fontSize="11.5" fontFamily="var(--font-mono)" fontWeight="700">Decoder &amp; Control</text>
+            {/* Program Memory */}
+            <rect x="202" y="232" width="166" height="64" rx="6" fill="#17333d" stroke="#5cd0c8" strokeWidth="2" />
+            <text x="285" y="260" textAnchor="middle" fill="#eef6f4" fontSize="13" fontFamily="var(--font-mono)" fontWeight="700">Program Memory</text>
+            <text x="285" y="280" textAnchor="middle" fill="#b7d2cd" fontSize="10" fontFamily="var(--font-mono)">1024 × 16-bit ROM</text>
 
-            <rect x="435" y="260" width="160" height="34" rx="6" fill="#17333d" stroke="#f5b952" strokeWidth="1.8" />
-            <text x="515" y="281" textAnchor="middle" fill="#eef6f4" fontSize="11" fontFamily="var(--font-mono)">Instruction Register (16b)</text>
+            {/* Program Memory -> Instruction Register */}
+            <line x1="368" y1="280" x2="404" y2="280" stroke="#f5b952" strokeWidth="2" />
+            <polygon points="402,275 410,280 402,285" fill="#f5b952" />
 
-            {/* Control Signals arrow up */}
-            <line x1="595" y1="231" x2="625" y2="231" stroke="#f5b952" strokeWidth="2" />
-            <line x1="625" y1="231" x2="625" y2="178" stroke="#f5b952" strokeWidth="2" strokeDasharray="4 3" />
-            <text x="640" y="220" fill="#f5b952" fontSize="10.5" fontFamily="var(--font-mono)">Control Signals →</text>
-            <text x="640" y="236" fill="#f5b952" fontSize="10.5" fontFamily="var(--font-mono)">ALU, Regs &amp; Buses</text>
+            {/* Instruction Register (Wide box so wording fits completely inside) */}
+            <rect x="410" y="262" width="225" height="36" rx="6" fill="#17333d" stroke="#f5b952" strokeWidth="2" />
+            <text x="522" y="284" textAnchor="middle" fill="#eef6f4" fontSize="11" fontFamily="var(--font-mono)" fontWeight="700">
+              Instruction Register (16-bit)
+            </text>
+
+            {/* Upward arrow: Instruction Register -> Decoder & Control */}
+            <line x1="522" y1="262" x2="522" y2="246" stroke="#f5b952" strokeWidth="2" />
+            <polygon points="517,248 522,240 527,248" fill="#f5b952" />
+
+            {/* Decoder & Control Box */}
+            <rect x="410" y="200" width="225" height="40" rx="6" fill="#2b2210" stroke="#f5b952" strokeWidth="2" />
+            <text x="522" y="224" textAnchor="middle" fill="#f5d88a" fontSize="12" fontFamily="var(--font-mono)" fontWeight="700">
+              Decoder &amp; Control Unit
+            </text>
+
+            {/* Solid Connected Control Lines from Decoder & Control to ALU, Registers, BUS-C, and PC */}
+            {/* Control -> ALU (bottom) */}
+            <line x1="479" y1="200" x2="479" y2="192" stroke="#f5b952" strokeWidth="2" />
+            <polygon points="474,194 479,186 484,194" fill="#f5b952" />
+
+            {/* Control bus out right to Registers & BUS-C */}
+            <line x1="635" y1="220" x2="725" y2="220" stroke="#f5b952" strokeWidth="2" />
+            <circle cx="725" cy="220" r="3.5" fill="#f5b952" />
+            {/* Up to Registers (side at y=68 -> bottom right y=92) */}
+            <line x1="725" y1="220" x2="725" y2="90" stroke="#f5b952" strokeWidth="2" />
+            <line x1="725" y1="90" x2="586" y2="90" stroke="#f5b952" strokeWidth="2" />
+            <polygon points="588,85 580,90 588,95" fill="#f5b952" />
+            {/* Tap into BUS-C */}
+            <line x1="725" y1="176" x2="677" y2="176" stroke="#f5b952" strokeWidth="2" />
+            <polygon points="679,171 671,176 679,181" fill="#f5b952" />
+
+            <text x="736" y="138" fill="#f5b952" fontSize="10.5" fontFamily="var(--font-mono)" fontWeight="700">Control</text>
+            <text x="736" y="154" fill="#f5b952" fontSize="10.5" fontFamily="var(--font-mono)">Signals:</text>
+            <text x="736" y="170" fill="#b7d2cd" fontSize="10" fontFamily="var(--font-mono)">ALU, Regs,</text>
+            <text x="736" y="185" fill="#b7d2cd" fontSize="10" fontFamily="var(--font-mono)">Bus &amp; PC</text>
+
+            {/* Control down & left to PC (Inc / Branch) */}
+            <path d="M 725 220 L 725 322 L 100 322 L 100 302" fill="none" stroke="#f5b952" strokeWidth="2" />
+            <polygon points="95,304 100,296 105,304" fill="#f5b952" />
+            <text x="412" y="340" textAnchor="middle" fill="#f5b952" fontSize="10.5" fontFamily="var(--font-mono)">
+              Control Feedback to PC (Next / Branch), ALU Opcode &amp; Register Write-Enable
+            </text>
           </svg>
         ),
       },

@@ -19,7 +19,6 @@ import {
 } from './navigation';
 import { AccountPage } from './pages/AccountPage';
 import { DoubtHubPage } from './pages/DoubtHubPage';
-import { LabNotebookPage } from './pages/LabNotebookPage';
 import { LoginPage } from './pages/LoginPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { OverviewPage } from './pages/OverviewPage';
@@ -346,9 +345,6 @@ function AppShell() {
             <NavLink to="/prelab" onClick={handleNavLinkClick}>
               Lab Preparation
             </NavLink>
-            <NavLink to="/lab-notebook" onClick={handleNavLinkClick}>
-              Lab Notebook
-            </NavLink>
           </nav>
         ) : (
           <nav aria-label="Sign-in navigation">
@@ -445,7 +441,6 @@ function AppShell() {
           <Route path="/doubts" element={<DoubtHubPage session={session} />} />
           <Route path="/prelab" element={<PreLabPage session={session} />} />
           <Route path="/lab-preparation" element={<PreLabPage session={session} />} />
-          <Route path="/lab-notebook" element={<LabNotebookPage />} />
 
           <Route path="/faculty" element={<FacultyOverviewPage session={session} />} />
           <Route path="/faculty/videos" element={<YouTubeQueuePage session={session} />} />

@@ -1,12 +1,9 @@
 import { useState } from 'react';
-import { gradeQuestionLocally } from '../../api/practice';
 import {
   LAB_MANUAL_EXPERIMENTS,
   type LabManualExperiment,
 } from '../../content/labManual';
-import { PRELAB_TRUTH_TABLES } from '../../services/prelab';
-import type { AuthSession, GradeVerdict } from '../../types/domain';
-import { QuestionRenderer } from '../practice/QuestionRenderer';
+import type { AuthSession } from '../../types/domain';
 import { CircuitsLabExplorer } from './CircuitsLabExplorer';
 import { ExperimentDiagrams } from './ExperimentDiagrams';
 import { FilledTruthTables } from './FilledTruthTables';
@@ -22,8 +19,6 @@ export function PreLabPassport({
   const [selectedExpKey, setSelectedExpKey] = useState<string>(
     LAB_MANUAL_EXPERIMENTS[0].key,
   );
-  const [ttAnswers, setTtAnswers] = useState<Record<string, string[]>>({});
-  const [ttVerdicts, setTtVerdicts] = useState<Record<string, GradeVerdict>>({});
 
   const selectedExp: LabManualExperiment =
     LAB_MANUAL_EXPERIMENTS.find((e) => e.key === selectedExpKey) ??
@@ -38,19 +33,6 @@ export function PreLabPassport({
     setActiveSection(section);
   }
 
-  const activeTruthTable =
-    PRELAB_TRUTH_TABLES.find((q) => q.id === selectedExp.truthTableId) ??
-    PRELAB_TRUTH_TABLES[0];
-  const activeVerdict = ttVerdicts[activeTruthTable.id] ?? null;
-
-  function checkActiveTruthTable() {
-    const ans =
-      ttAnswers[activeTruthTable.id] ??
-      (activeTruthTable.truthTable?.rows.map(() => '0') ?? ['0', '0', '0', '0']);
-    const verdict = gradeQuestionLocally(activeTruthTable, ans);
-    setTtVerdicts((prev) => ({ ...prev, [activeTruthTable.id]: verdict }));
-  }
-
   return (
     <>
       <p className="eyebrow">LABORATORY PREPARATION · CS234AI (2025 SCHEME)</p>
@@ -58,7 +40,7 @@ export function PreLabPassport({
       <p>
         Switch between Section 1 (all 10 TTL logic gates, how each gate works, and live truth
         tables) and Section 2 (CS234AI Experiments 01–07 plus Combined Exp 08–10 CPU Design with
-        circuit diagrams, Logisim files, and filled lab manual truth tables).
+        circuit diagrams, filled lab manual truth tables, and CPU.circ walkthrough).
       </p>
 
       {/* Section Switcher & Single-Experiment Selector (no page scrolling) */}
@@ -226,56 +208,6 @@ export function PreLabPassport({
           />
 
           <FilledTruthTables expKey={selectedExp.key} />
-
-          <section className="card">
-            <p className="eyebrow">INTERACTIVE SELF-CHECK · {selectedExp.code}</p>
-            <h2>Practice {selectedExp.code} Truth Table</h2>
-            <div className="topic-item">
-              <div className="topic-meta">
-                <span className="badge">{activeTruthTable.id}</span>
-                <span className="badge neutral">{activeTruthTable.co}</span>
-              </div>
-              <strong style={{ margin: '6px 0 10px' }}>{activeTruthTable.stem}</strong>
-
-              <QuestionRenderer
-                question={activeTruthTable}
-                value={
-                  ttAnswers[activeTruthTable.id] ??
-                  (activeTruthTable.truthTable?.rows.map(() => '0') ?? [])
-                }
-                onChange={(next) =>
-                  setTtAnswers((prev) => ({
-                    ...prev,
-                    [activeTruthTable.id]: Array.isArray(next) ? next : [],
-                  }))
-                }
-                verdict={activeVerdict}
-              />
-
-              <div className="controls" style={{ marginTop: 12 }}>
-                <button type="button" onClick={checkActiveTruthTable}>
-                  Verify truth table
-                </button>
-              </div>
-
-              {activeVerdict && (
-                <div
-                  className={`notice ${activeVerdict.correct ? 'success' : 'danger'}`}
-                  role="status"
-                >
-                  <p>
-                    <strong>
-                      {activeVerdict.correct ? 'Truth table verified!' : 'Check outputs:'}
-                    </strong>{' '}
-                    Score {Math.round(activeVerdict.partial_credit * 100)}%
-                    {activeVerdict.first_wrong_position !== null
-                      ? ` · First mismatch at row #${activeVerdict.first_wrong_position + 1}`
-                      : ''}
-                  </p>
-                </div>
-              )}
-            </div>
-          </section>
 
           <PinQuiz preferredPinId={selectedExp.pinQuizIds[0]} />
         </>

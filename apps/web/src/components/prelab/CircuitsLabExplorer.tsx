@@ -50,7 +50,7 @@ function RegistersSimPanel() {
   return (
     <div className="bench" style={{ margin: '12px 0 0' }}>
       <p className="eyebrow" style={{ color: 'var(--bench-muted)' }}>
-        INTERACTIVE LOGISIM BENCH · REGISTERS.CIRC &amp; LAB.CIRC (EXP 6B)
+        INTERACTIVE SHIFT REGISTER &amp; COUNTER BENCH (EXP 6B)
       </p>
       <div className="bits" aria-label="Shift register Q3 to Q0 LEDs">
         {q.map((bit, idx) => (
@@ -155,7 +155,7 @@ function CountersSimPanel() {
   return (
     <div className="bench" style={{ margin: '12px 0 0' }}>
       <p className="eyebrow" style={{ color: 'var(--bench-muted)' }}>
-        INTERACTIVE LOGISIM BENCH · LAB.CIRC SYNCHRONOUS COUNTERS (EXP 7)
+        INTERACTIVE SYNCHRONOUS COUNTER BENCH (EXP 7)
       </p>
       <div className="bits" aria-label="Counter state LEDs">
         {bin.map((b, idx) => (

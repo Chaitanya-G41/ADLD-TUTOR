@@ -449,41 +449,30 @@ export const LAB_MANUAL_EXPERIMENTS: LabManualExperiment[] = [
     code: 'Exp 06',
     navLabel: 'Exp 6 · 74192 & Shift Reg',
     title: 'Programmable Up/Down Counter (IC 74192) & Universal Shift Register / Ring / Johnson Counters',
-    icsUsed: 'IC 74192, IC 7404, IC 7420, D Flip-Flops (registers.circ & lab.circ)',
+    icsUsed: 'IC 74192, IC 7404, IC 7420, D Flip-Flops & 4:1 MUX',
     aim: 'To realize Mod-10/Mod-6/Mod-4 Up/Down counters using IC 74192, and design a 4-bit Universal Shift Register (SISO, SIPO, PISO, PIPO), Ring Counter, and Johnson Counter in Logisim.',
     components: [
       { item: 'Decade Up/Down Counter', spec: 'IC 74192 (Vcc=Pin 16, GND=Pin 8)', qty: '1 No' },
       { item: 'NOT & 4-Input NAND', spec: 'IC 7404, IC 7420', qty: '1 No each' },
-      { item: 'Logisim Circuits', spec: 'registers.circ & lab.circ (D FFs + 4:1 MUX)', qty: 'Simulator' },
+      { item: 'Universal Shift Register', spec: '4× D Flip-Flops + 4× 4:1 MUX (Simulator)', qty: 'Simulator' },
     ],
     procedure: [
       'Exp 6a (74192): Clear counter (CLR=1→0); pulse CLKU (Pin 5) with CLKD=1 for Up count, or pulse CLKD (Pin 4) with CLKU=1 for Down count.',
       'For Mod-6 (2→7) set P3..P0=0010 and decode state 8 via 7420 to /LOAD; for Mod-4 (8→5) set P3..P0=1000 and decode state 4 to /LOAD.',
-      'Exp 6b (registers.circ & lab.circ): Open the Logisim files to verify SISO, SIPO, PISO, PIPO and the 4-mode Universal Shift Register.',
+      'Exp 6b (Shift Register Simulator): Verify SISO, SIPO, PISO, PIPO and the 4-mode Universal Shift Register using the bench below.',
       'Verify Ring Counter (preload 1000, Q0→D3, 4 states) and Johnson Counter (preload 0000, Q0′→D3, 8 states).',
     ],
     theoryNotes: [
-      'In registers.circ, four D Flip-Flops + 4:1 multiplexers implement Hold, Shift Right, Shift Left, and Parallel Load modes.',
+      'Four D Flip-Flops + 4:1 multiplexers implement Hold (00), Shift Right (01), Shift Left (10), and Parallel Load (11) modes.',
       'Ring Counter circulates N states (4 states for 4 FFs); Johnson (Twisted Ring) feeds Q0′ back to D3 for 2N = 8 unique states.',
     ],
-    highlightsTitle: 'Logisim Circuits Included (registers.circ & lab.circ)',
+    highlightsTitle: 'Counter & Shift Register Configurations',
     highlights: [
-      'registers.circ: SISO (1010), SIPO (1100), PISO/PIPO, 4-bit USR (4 modes)',
-      'lab.circ: 4-bit Universal Shift Register with M[1:0], P3..P0, SIL',
+      'Shift Modes: SISO, SIPO, PISO, PIPO & 4-bit USR (M1,M0)',
+      'Ring (Q0→D3): 4 states | Johnson (Q0′→D3): 8 states',
       'Mod-6 Up (2→7) & Mod-4 Down (8→5) on IC 74192',
     ],
-    circFiles: [
-      {
-        label: 'Download registers.circ',
-        href: '/circuits/registers.circ',
-        description: 'SISO, SIPO, PISO, PIPO & 4-bit Universal Shift Register (Exp 6b)',
-      },
-      {
-        label: 'Download lab.circ',
-        href: '/circuits/lab.circ',
-        description: 'Universal Shift Register + Flip-Flop Counters (Exp 6b & Exp 7)',
-      },
-    ],
+    circFiles: [],
     interactiveKind: 'registers',
     pinQuizIds: ['PIN-74192-1'],
     truthTableId: 'PRELAB-74192-COUNT',
@@ -497,11 +486,11 @@ export const LAB_MANUAL_EXPERIMENTS: LabManualExperiment[] = [
     notebookTemplate: {
       experimentNumber: 'Exp 06',
       experimentTitle: 'Up/Down Counter (74192) & Universal Shift Register / Ring / Johnson',
-      icsUsed: 'IC 74192, IC 7404, IC 7420, D FFs (registers.circ, lab.circ)',
-      aim: 'To verify programmable Up/Down counting using IC 74192 and SISO/SIPO/PISO/PIPO, Ring, and Johnson counters using Logisim.',
-      components: 'IC 74192 (1), IC 7404 (1), IC 7420 (1), Logisim-evolution (registers.circ, lab.circ)',
+      icsUsed: 'IC 74192, IC 7404, IC 7420, D FFs & 4:1 MUX',
+      aim: 'To verify programmable Up/Down counting using IC 74192 and SISO/SIPO/PISO/PIPO, Ring, and Johnson counters.',
+      components: 'IC 74192 (1), IC 7404 (1), IC 7420 (1), 4× D-FFs + 4× 4:1 MUX',
       circuitDetails:
-        '74192: CLR=Pin 14, /LOAD=Pin 11, CLKU=Pin 5, CLKD=Pin 4. Mod-6 (2->7) & Mod-4 (8->5) decode stop state to /LOAD.\nShift Register (registers.circ): 4 D Flip-Flops + 4x 4:1 Muxes. Ring: D3=Q0; Johnson: D3=Q0\'.',
+        '74192: CLR=Pin 14, /LOAD=Pin 11, CLKU=Pin 5, CLKD=Pin 4. Mod-6 (2->7) & Mod-4 (8->5) decode stop state to /LOAD.\nShift Register: 4 D Flip-Flops + 4x 4:1 Muxes. Ring: D3=Q0; Johnson: D3=Q0\'.',
       truthTableNotes:
         'Ring (preload 1000): 1000 -> 0100 -> 0010 -> 0001 -> 1000\nJohnson (preload 0000): 0000 -> 1000 -> 1100 -> 1110 -> 1111 -> 0111 -> 0011 -> 0001 -> 0000',
     },
@@ -512,17 +501,16 @@ export const LAB_MANUAL_EXPERIMENTS: LabManualExperiment[] = [
     code: 'Exp 07',
     navLabel: 'Exp 7 · Mod-N Sync',
     title: 'Design of Mod-N Synchronous Counters using JK/D/T Flip-Flops (Simulator)',
-    icsUsed: 'J-K / T Flip-Flops, AND, OR Gates (lab.circ)',
+    icsUsed: 'J-K / T Flip-Flops, AND, OR Gates (Simulator)',
     aim: 'To design and test a synchronous Decade (Mod-10) counter and a custom sequence 4-6-7-3-1-4 synchronous counter with lockout avoidance.',
     components: [
-      { item: 'JK / T / D Flip-Flops & Gates', spec: 'AND, OR, NOT Gates', qty: 'Simulator' },
-      { item: 'Logisim Circuit File', spec: 'lab.circ (Sequential Counter Designs)', qty: 'Simulator' },
+      { item: 'JK / T / D Flip-Flops & Gates', spec: 'AND, OR, NOT Gates (Simulator)', qty: 'Simulator' },
     ],
     procedure: [
       'Draw the 10-state transition diagram (0000 → 1001 → 0000) and derive JK excitation table + K-maps.',
       'Simplify Decade Counter inputs: J0=1, K0=1, J1=Q3′Q0, K1=Q3′Q0, J2=Q1Q0, K2=Q1Q0, J3=Q2Q1Q0, K3=Q0.',
       'For sequence 4-6-7-3-1-4: force unused states (5→6, 2→3, 0→1) to prevent lockout.',
-      'Simulate all states in Logisim (lab.circ) and verify transition sequence on LEDs Q3..Q0 / Q2..Q0.',
+      'Simulate all states in the counter bench below and verify transition sequence on LEDs Q3..Q0 / Q2..Q0.',
     ],
     theoryNotes: [
       'In a synchronous counter, all flip-flops share a common clock pulse, eliminating cumulative ripple delay.',
@@ -534,13 +522,7 @@ export const LAB_MANUAL_EXPERIMENTS: LabManualExperiment[] = [
       '4-6-7-3-1-4 Loop: J2=Q1′Q0, K2=Q1Q0, J1=Q2, K1=Q2′Q0, J0=Q2′+Q1, K0=Q1′',
       'Lockout Recovery: 0→1, 2→3, 5→6',
     ],
-    circFiles: [
-      {
-        label: 'Download lab.circ',
-        href: '/circuits/lab.circ',
-        description: 'Flip-Flop Sequential Counters used in Exp 7',
-      },
-    ],
+    circFiles: [],
     interactiveKind: 'counters',
     pinQuizIds: ['PIN-7476-1'],
     truthTableId: 'PRELAB-EXP7-LOCKOUT',
@@ -554,9 +536,9 @@ export const LAB_MANUAL_EXPERIMENTS: LabManualExperiment[] = [
     notebookTemplate: {
       experimentNumber: 'Exp 07',
       experimentTitle: 'Mod-N & Custom Sequence (4-6-7-3-1) Synchronous Counters',
-      icsUsed: 'JK/T Flip-Flops, AND, OR Gates (lab.circ)',
+      icsUsed: 'JK/T Flip-Flops, AND, OR Gates',
       aim: 'To design, minimize with K-maps, and simulate a synchronous Mod-10 Decade counter and a 4-6-7-3-1-4 counter with lockout recovery.',
-      components: 'JK/T Flip-Flops, AND/OR Gates, Logisim Simulator (lab.circ)',
+      components: 'JK/T Flip-Flops, AND/OR Gates (Simulator)',
       circuitDetails:
         'Common CLK across all flip-flops.\nCustom sequence 4-6-7-3-1-4 (0->1, 2->3, 5->6):\nJ2=Q1\'Q0, K2=Q1Q0 | J1=Q2, K1=Q2\'Q0 | J0=Q2\'+Q1, K0=Q1\'.',
       truthTableNotes:

@@ -137,7 +137,6 @@ const ROUTES = [
   '/topic/U1-SIGNED',
   '/doubts',
   '/prelab',
-  '/lab-notebook',
   '/login',
   '/onboarding',
   '/faculty',

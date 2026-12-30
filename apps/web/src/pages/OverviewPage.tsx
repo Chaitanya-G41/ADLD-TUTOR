@@ -248,8 +248,7 @@ export function OverviewPage({ session }: { session: AuthSession | null }) {
         </section>
         <section className="card">
           <h2>Lab progress</h2>
-          <p><Link to="/prelab">Lab preparation submitted</Link> {data.prelabs.length} of 8</p>
-          <p><Link to="/lab-notebook">Experiments recorded</Link> {data.notebook.length}</p>
+          <p><Link to="/prelab">Open Lab Preparation</Link> (Gates + Exp 1–10)</p>
         </section>
         <section className="card">
           <h2>Lowest mastery</h2>

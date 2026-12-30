@@ -38,8 +38,8 @@ const PILOT_TASKS = [
     route: '/doubts',
   },
   {
-    step: '5. Pre-Lab & Lab Notebook',
-    detail: 'Complete IC Pin Quiz + Truth-Table check on /prelab and log one experiment in /lab-notebook.',
+    step: '5. Lab Preparation',
+    detail: 'Verify TTL gates, circuit diagrams, filled truth tables, and IC Pin Quiz on /prelab.',
     route: '/prelab',
   },
 ];

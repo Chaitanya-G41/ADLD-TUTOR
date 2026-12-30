@@ -47,7 +47,6 @@ export const ROUTE_PARENT_DEFINITIONS: ReadonlyArray<{
   { pattern: '/announcements', parent: null, match: (p) => p === '/announcements' },
   { pattern: '/doubts', parent: null, match: (p) => p === '/doubts' },
   { pattern: '/prelab', parent: null, match: (p) => p === '/prelab' },
-  { pattern: '/lab-notebook', parent: null, match: (p) => p === '/lab-notebook' },
   {
     pattern: '/login',
     parent: { to: '/', label: 'Overview' },
