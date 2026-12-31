@@ -356,7 +356,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
           <form onSubmit={handleRegisterSubmit} className="table-list">
             <div className="field">
               <label htmlFor="register-rvce-email">RVCE Email (@rvce.edu.in)</label>
-              <div className="controls">
+              <div className="controls auth-email-row">
                 <input
                   id="register-rvce-email"
                   type="email"
@@ -365,7 +365,6 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                   placeholder="name.cd25@rvce.edu.in"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  style={{ flex: 1 }}
                 />
                 <button
                   type="button"
@@ -465,7 +464,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
           <form onSubmit={handleResetSubmit} className="table-list">
             <div className="field">
               <label htmlFor="reset-rvce-email">RVCE Email (@rvce.edu.in)</label>
-              <div className="controls">
+              <div className="controls auth-email-row">
                 <input
                   id="reset-rvce-email"
                   type="email"
@@ -474,7 +473,6 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                   placeholder="name.cd25@rvce.edu.in"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  style={{ flex: 1 }}
                 />
                 <button
                   type="button"

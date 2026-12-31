@@ -98,9 +98,6 @@ export async function readApiError(
   response: Response,
   fallback: string,
 ): Promise<string> {
-  if (response.status === 502 || response.status === 503 || response.status === 504) {
-    return 'Server is waking up. Please wait a few seconds and try again.';
-  }
   try {
     const ct = response.headers.get('content-type') ?? '';
     if (ct.includes('application/json')) {
@@ -119,10 +116,15 @@ export async function readApiError(
           .join('; ');
         if (formatted) return formatted;
       }
-      return payload.reason ?? payload.message ?? fallback;
+      if (payload.reason || payload.message) {
+        return payload.reason ?? payload.message ?? fallback;
+      }
     }
   } catch {
     // Ignore JSON parse errors on non-JSON responses.
+  }
+  if (response.status === 502 || response.status === 503 || response.status === 504) {
+    return 'Server is waking up. Please wait a few seconds and try again.';
   }
   return fallback;
 }

@@ -533,6 +533,7 @@ button:disabled {
 .field,
 .sim-host label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   font-size: 14px;
   font-weight: 500;
@@ -727,12 +728,19 @@ textarea {
 }
 
 .auth-card {
+  width: 100%;
   max-width: 540px;
   margin: 24px auto;
 }
 
+.auth-email-row > input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
 .table-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -1972,6 +1980,20 @@ textarea {
 
   .auth-tabs > button {
     flex: 1 1 auto;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .auth-email-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .auth-email-row > input,
+  .auth-email-row > button {
+    width: 100%;
+    flex: 0 0 auto;
   }
 
   .queue-direct-add-grid {
